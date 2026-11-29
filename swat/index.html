@@ -535,7 +535,7 @@ function rackets(){
 function showScore(){$('score').textContent=duo()?'🔵 '+scores[0]:score;$('score2').textContent='🩷 '+scores[1];}
 function addPts(k,n,x,y){
   if(duo()){scores[k]=Math.max(0,scores[k]+n);score=scores[0];}else score=Math.max(0,score+n);showScore();
-  if(story&&story.total)$('best').textContent=rankOf(score,story.total)[0];   // live rank
+  if(story&&story.total&&ranked())$('best').textContent=rankOf(score,story.total)[0];   // live rank (secret level only)
   floaters.push({x,y,txt:(n>0?'+':'')+n,col:n<0?'#F0604D':duo()?(k?'#FF9FC6':'#7FC8F8'):'#FFD84D',life:1});
 }
 function iceBurst(sp){FX.crack();for(let i=0;i<8;i++){const a=Math.random()*6.3;puffs.push({x:sp.x,y:sp.y,vx:Math.cos(a)*sp.s*4,vy:Math.sin(a)*sp.s*4,r:sp.s*.22,life:.5,ice:true});}}
@@ -617,7 +617,7 @@ async function play(){
   G=story?0:goal.get();gb=null;$('t-left').textContent=G?goalText().left:UI[lang].left;
   $('time').textContent=G||RL();loadBest();$('t-best').textContent=UI[lang].best;$('hud').classList.add('on');$('stopx').classList.add('on');
   $('hud').classList.toggle('duo',duo());$('score2').hidden=!duo();$('best-pill').hidden=duo()||!!G;showScore();
-  if(story){$('best').textContent=rankOf(0,story.total)[0];$('t-best').textContent=ST[lang].rank;}
+  if(story){if(ranked()){$('best').textContent=rankOf(0,story.total)[0];$('t-best').textContent=ST[lang].rank;}else $('best-pill').hidden=true;}
   if(!camTried){
     camTried=true;msg(UI[lang].ready);state='ready';
     try{tracker=await camLoad(()=>startPoseTracker(video,{numPoses:2,players:()=>duo()?2:1}));camOK=true;mode='camera';}
@@ -913,6 +913,8 @@ const PASS=.7;   // (unused since 26 Nov — replaced by ranks)
    level, whatever the rank (Claude's call). Best rank per level is kept on the device ('sw-rank'). An S rank offers a printable trophy. */
 const RANKS=[['S',.95,'#FFD84D'],['A',.85,'#9BE07A'],['B',.7,'#7FC8F8'],['C',.55,'#F7B267'],['D',0,'#E6E1D8']];
 const rankOf=(sc,tot)=>RANKS.find(r=>sc/Math.max(1,tot)>=r[1]-1e-9);
+/* 29 Nov (Edgar): the RANK and the printable trophy belong to the secret party level only. Story levels just end with a cheer + points. */
+const ranked=()=>!!story&&story.i===PARTY_I;
 function bestRanks(){try{return JSON.parse(LS.get('sw-rank','{}'))||{};}catch(e){return {};}}
 function saveRank(i,R){const b=bestRanks(),order='SABCD';if(!b[i]||order.indexOf(R)<order.indexOf(b[i])){b[i]=R;LS.set('sw-rank',JSON.stringify(b));}}
 const ST={
@@ -1042,8 +1044,8 @@ function storyStrike(x,y,txt){
 function heartPath(r){const p=new Path2D();p.moveTo(0,r*.9);p.bezierCurveTo(-r*1.4,-r*.1,-r*.7,-r*1.1,0,-r*.4);p.bezierCurveTo(r*.7,-r*1.1,r*1.4,-r*.1,0,r*.9);p.closePath();return p;}
 function storyEnd(win){
   if(state!=='play')return;state='won';wonT=tNow;story.win=win;const u=ST[lang];
-  story.rank=win?rankOf(score,story.total)[0]:null;
-  if(win){if(story.i<PARTY_I&&story.i+1>storyProg())LS.set('sw-story',String(story.i+1));saveRank(story.i,story.rank);SFX.star();showLevel(u.rankT(story.rank)+' '+u.cheer[story.rank],2000);
+  story.rank=win&&ranked()?rankOf(score,story.total)[0]:null;
+  if(win){if(story.i<PARTY_I&&story.i+1>storyProg())LS.set('sw-story',String(story.i+1));if(story.rank)saveRank(story.i,story.rank);SFX.star();story.cheer=u.done[Math.floor(Math.random()*u.done.length)];showLevel(story.rank?u.rankT(story.rank)+' '+u.cheer[story.rank]:story.cheer,2000);
     for(let i=0;i<26;i++)pops.push({x:W/2,y:H*.35,vx:(Math.random()-.5)*900,vy:(Math.random()-.8)*900,life:1.4});}
   else showLevel(u.fail,2000);
   for(const sp of spiders)if(sp.state!=='fly')sp.state='up';   // everyone climbs back up to bed
@@ -1054,13 +1056,13 @@ function showStoryResult(){
   state='over';hideRun();
   const u=ST[lang],i=story.i,win=story.win;
   const R=story.rank,pc=Math.min(100,Math.round(score/Math.max(1,story.total)*100));
-  $('se-title').textContent=win?u.rankT(R)+' '+u.cheer[R]:u.noLives;
-  $('se-score').textContent=win?R:score;$('se-score').style.color=win?RANKS.find(r=>r[0]===R)[2]:'';$('se-score').style.webkitTextStroke=win?'3px #3B2B2A':'';
-  $('se-sub').textContent=win?'':u.got;
+  $('se-title').textContent=win?(R?u.rankT(R)+' '+u.cheer[R]:story.cheer||u.done[0]):u.noLives;
+  $('se-score').textContent=R||score;$('se-score').style.color=R?RANKS.find(r=>r[0]===R)[2]:'';$('se-score').style.webkitTextStroke=R?'3px #3B2B2A':'';
+  $('se-sub').textContent=R?'':u.got;
   $('se-line').textContent=u.pct(pc,story.total)+(win&&i<LAST?' · '+u.opened:'');
   $('se-next').textContent=i===PARTY_I?u.again:win?(i<LAST?u.next:i===LAST?u.last:u.levels):u.retry;
   $('se-map').textContent=i===PARTY_I?u.home:u.levels;$('se-map').hidden=false;
-  $('se-trophy').hidden=!(win&&R==='S');$('se-trophy').textContent=u.trophy;
+  $('se-trophy').hidden=!(win&&R==='S'&&i===PARTY_I);$('se-trophy').textContent=u.trophy;
   $('send').hidden=false;SFX.chime();
 }
 $('se-next').onclick=()=>{audio();SFX.tink();$('send').hidden=true;
@@ -1113,7 +1115,7 @@ function buildMap(){
     if(ic.two){drawSpider(c,17,30,11,'n',face,0,1);drawSpider(c,39,30,11,'n',face,0,1);}else if(ic.t==='m')drawMace(c,28,29,15,0);else drawSpider(c,28,31,15,ic.t,face,0,SPIDER[ic.t].hp);
     const n=document.createElement('span');n.textContent=ic.party?'🎉':(i+1)+(ic.e?' '+ic.e:'');b.append(cv,n);
     if(ic.party)b.classList.add('party');
-    if(i<p||i>p){const st=document.createElement('span');st.className='st';st.textContent=i<p?(bestRanks()[i]||'⭐'):ic.party?'❓':'🔒';if(i<p&&bestRanks()[i]){st.classList.add('rk');st.style.background=RANKS.find(r=>r[0]===bestRanks()[i])[2];}b.append(st);}
+    if(i<p||i>p){const st=document.createElement('span');st.className='st';st.textContent=i<p?'⭐':ic.party?'❓':'🔒';b.append(st);}
     b.onclick=()=>{if(i>p){SFX.tink();b.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:220});return;}audio();SFX.tink();startLevel(i);};
     g.append(b);});
 }

@@ -912,8 +912,15 @@ function bubble(txt,x,y,fs,fill='#fff'){
   ctx.fillStyle=INK;ctx.fillText(txt,x,y+1);ctx.restore();
 }
 function bigText(txt,x,y,fs,col='#FFD84D',sc=1){
-  ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.font=`900 ${fs}px Grandstander,Fredoka,sans-serif`;ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.lineJoin='round';ctx.lineWidth=fs*.14;ctx.strokeStyle=INK;ctx.fillStyle=INK;ctx.fillText(txt,0,fs*.08);ctx.strokeText(txt,0,0);ctx.fillStyle=col;ctx.fillText(txt,0,0);ctx.restore();
+  /* 29 Nov (Edgar): always fits the screen — long messages shrink, and break onto 2 lines if they would get too small */
+  const maxW=W*.9,F=f=>`900 ${f}px Grandstander,Fredoka,sans-serif`;ctx.save();ctx.font=F(fs);let lines=[txt];
+  if(ctx.measureText(txt).width>maxW){const ws=txt.split(' ');
+    if(ws.length>1&&ctx.measureText(txt).width*.62>maxW*.55){let best=1,bd=1e9;for(let i=1;i<ws.length;i++){const d=Math.abs(ctx.measureText(ws.slice(0,i).join(' ')).width-ctx.measureText(ws.slice(i).join(' ')).width);if(d<bd){bd=d;best=i;}}lines=[ws.slice(0,best).join(' '),ws.slice(best).join(' ')];}
+    const w=Math.max(...lines.map(l=>ctx.measureText(l).width));if(w>maxW)fs*=maxW/w;}
+  ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.font=F(fs);ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineJoin='round';ctx.lineWidth=fs*.14;ctx.strokeStyle=INK;
+  lines.forEach((l,i)=>{const ly=(i-(lines.length-1)/2)*fs*1.1;ctx.fillStyle=INK;ctx.fillText(l,0,ly+fs*.08);ctx.strokeText(l,0,ly);ctx.fillStyle=col;ctx.fillText(l,0,ly);});ctx.restore();
 }
 /* 14 Nov (Edgar): the game is played with the phone SIDEWAYS. The statue stands on a card on the left;
    the player plays in the rest of the picture, so their face and arms stay visible. */
@@ -1078,7 +1085,7 @@ function drawDemo(){
 }
 
 // test hook (Claude only, ?storytest): jump straight to a story page without a camera
-if(new URLSearchParams(location.search).has('storytest'))window.__st=(i,ph,bm)=>{if(bm)bodyMode=bm;story=true;who='solo';sp=i;$('start').hidden=true;storyPage();if(ph)setPhase(ph);if(ph==='copy')meters[0]=.5;};
+if(new URLSearchParams(location.search).has('storytest'))window.__say=(t,d)=>say(t,d);if(new URLSearchParams(location.search).has('storytest'))window.__st=(i,ph,bm)=>{if(bm)bodyMode=bm;story=true;who='solo';sp=i;$('start').hidden=true;storyPage();if(ph)setPhase(ph);if(ph==='copy')meters[0]=.5;};
 setLang(lang);loadBest();
 requestAnimationFrame(frame);
 </script>

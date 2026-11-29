@@ -20,8 +20,10 @@
 .best{font:700 15px Fredoka,sans-serif;margin:-4px 0 8px;text-align:center;min-height:18px}
 .vs-names{display:flex;justify-content:center;gap:28px;font:700 15px Fredoka,sans-serif;margin:-2px 0 10px}
 .seg button.locked{opacity:.55;background:repeating-linear-gradient(0deg,#f3eefa,#f3eefa)}
-.crazy-info{background:#F3EAFB;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;margin:4px 0 8px;font:600 14px Fredoka,sans-serif}
-.crazy-info.shake{animation:shk .45s}
+.play-row{display:flex;gap:10px;align-items:stretch}.play-row .btn{flex:1;min-width:0;margin:0;display:flex;align-items:center;justify-content:center;line-height:1.05}   /* 29 Nov (Edgar): 🦇 Crazy bats sits next to Play */
+.play-row #play{margin:0}.btn.crazy{background:#B79CF2;font-size:26px}.btn.crazy.locked{background:#E4DAF6;color:var(--ink);-webkit-text-stroke:0}
+.btn.crazy.shake{animation:shk .45s}
+.crazy-hint{background:#F3EAFB;border:3px solid var(--ink);border-radius:16px;padding:6px 12px;margin:8px 0 0;font:700 15px Fredoka,sans-serif;text-align:center}.crazy-hint[hidden]{display:none}
 @keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .tvask{z-index:12;max-width:420px}.tvask p{font:600 18px Fredoka,sans-serif;margin:0 0 12px}
 .win{z-index:13;max-width:460px;padding-top:6px;max-height:none;overflow:visible}
@@ -74,7 +76,8 @@ body.casting .toast{visibility:hidden}
 <div class="card home" id="start">
   <h1 id="t-title">Fruit Bat</h1>
   <p class="sub" id="t-sub"></p>
-  <button class="btn" id="play"><span id="t-play">Play</span></button>
+  <div class="play-row"><button class="btn" id="play"><span id="t-play">Play</span></button><button class="btn crazy" id="crazy-btn"><span id="t-crazy">🦇 Crazy bats</span></button></div>
+  <p class="crazy-hint" id="crazy-hint" hidden></p>
   <div class="levels modes" id="modes">
     <button class="lv" data-m="solo"><canvas width="220" height="128"></canvas><b id="t-solo"></b></button>
     <button class="lv" data-m="duo"><canvas width="220" height="128"></canvas><b id="t-duo"></b></button>
@@ -89,8 +92,7 @@ body.casting .toast{visibility:hidden}
       <div class="g-row"><span id="t-until">Play until</span>
         <div class="seg" id="until-seg"><button data-v="levels"></button><button data-v="time"></button></div></div>
       <div class="g-row"><span id="t-speed">Speed</span>
-        <div class="seg" id="speed-seg"><button data-v="normal"></button><button data-v="fast"></button><button data-v="crazy"></button></div></div>
-      <div class="crazy-info" id="crazy-info"></div>
+        <div class="seg" id="speed-seg"><button data-v="normal"></button><button data-v="fast"></button></div></div>
       <div class="g-row"><span id="t-trk">Bats</span>
         <div class="seg" id="trk-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-path">Show flight path</span>
@@ -145,7 +147,7 @@ body.casting .toast{visibility:hidden}
    · From the top, straight down over the fruit -> STEP to the side.
    · 3 dodges = next level, and a new fruit (what fruit bats really eat). 10 levels; a bat every 4 s at level 1,
      every 2 s at level 10 (fast: 3.2 s -> 1.6 s, bats overlap now and then).
-   · Settings: play until all 10 levels / 1 minute; speed normal / fast / crazy bats (locked until all 10 levels are done).
+   · Settings: play until all 10 levels / 1 minute; speed normal / fast. 29 Nov: 🦇 Crazy bats is its own button next to Play (locked until all 10 levels are done).
    · Grab = the bat flies off munching; a new fruit drops onto the head after 1 s. No points are taken off.
    Only the head is tracked (where it is + how big the shoulders are). Nothing is recorded or sent. */
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,camLoad,timeoutP,goalText,fmtTime,goalBest,lockOn} from '../shared/kit.js';
@@ -166,9 +168,8 @@ const UI={
  en:{title:"Fruit Bat",sub:"Keep the fruit on your head — don't let the bat get it!",subT:"Dodge as many bats as you can in 1 minute!",play:"Play",solo:"1 player",duo:"2 players",
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
   until:"Play until",levels:"🏁 All 10 levels",time:"⏱ 1 minute",speed:"Speed",normal:"Normal",fast:"Fast",crazy:"🦇 Crazy bats",crazyL:"🔒 Crazy bats",
-  crazyLocked:"🔒 Crazy bats is locked. To open it: in “Play until” choose “🏁 All 10 levels” and finish level 10 (normal or fast). Then come back here to Settings ⚙️ → Speed and tap “🦇 Crazy bats”.",
-  crazyOpen:"🦇 Crazy bats is open! Bats come faster, sometimes two at once. Turn it on here: Speed → “🦇 Crazy bats”.",
-  unlocked:"🦇 New! Crazy bats is open. Turn it on in Settings ⚙️ → Speed.",
+  crazyLocked:"🔒 Finish all 10 levels to open Crazy bats!",
+    unlocked:"🦇 New! Crazy bats is open. Tap “🦇 Crazy bats” next to Play.",
   music:"Music",amb:"Evening sounds",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
   g1:"A fruit hangs on a branch at the top. The child stands up and touches it with the head, and it hops on and follows the head. Then the bats come for it. Before each bat, a round bat sign appears where it will come from and its edge fills up (2.5 s normal, 1.5 s fast). A bat from the side at fruit height: duck under it. A low bat from the side: stand up tall (so the child can't just stay down). A bat from the top: step to the side. Diagonal bats from a top corner come at levels 8–10. When all the bats for a fruit are dodged, it hops into the basket; 3 fruits in the basket = the next level and a new fruit; 10 levels. From level 5 a fruit sometimes has 2 bats coming for it, from level 8 always 2. If a bat gets the fruit, a new one grows on the branch — no points are taken off. 2 players: each has their own bats on their half; in “All 10 levels” the first to finish wins.",
   g2:"★ Stand the phone or tablet up sideways, at about chest height of the child. Before the game a see-through outline shows where to stand (from the belt up, head in the middle): step into it and hold still until it fills green. If the child walks much closer or farther, the bats wait until they're back in place.",
@@ -182,7 +183,7 @@ const UI={
   g6:"★ Bats — 🎯 Tracking (default): from level 3, while the sign fills it follows the fruit (side bats move up and down, top bats left and right, corner bats turn their aim); when the sign is full the bat stops, waits a short moment and flies to where the fruit was — so the child can't just find one safe spot. If the child stays crouched for more than 2 seconds, more bats come from the top. 📏 Predictable: bats keep their lane (high, low, from the top anywhere in the middle half of the screen).",
   path:"Show flight path",
   g5:"★ Show flight path (help, off by default): instead of the round sign, the bat waits at the edge of the screen looking where it will go, and white lines grow along its path. When the lines reach the other side, it flies exactly that way. Good for younger children or when it is hard to see where the bat will fly.",
-  winT:"You unlocked CRAZY BATS!",winP:"Faster bats — and sometimes 2 or 3 at once! Turn it on any time: Settings ⚙️ → Speed → 🦇 Crazy bats.",winGo:"🦇 Play it now!",winLater:"Later",
+  winT:"You unlocked CRAZY BATS!",winP:"Faster bats — and sometimes 2 or 3 at once! Tap “🦇 Crazy bats” next to Play any time.",winGo:"🦇 Play it now!",winLater:"Later",
   yum:"Yum!",phew:"Phew!",pick:"Touch the fruit with your head",
   tv:"TV delay",tvOff:"Off",tvq:"Playing on the TV? The picture on a TV comes a little late. Turn on the TV delay so the bats are fair?",tvYes:"Yes, 1 second",tvNo:"No",
   g4:"★ TV delay: when the phone is mirrored to a TV, the TV picture comes about ½–1½ seconds late, so the child sees the bat late. With the TV delay on, the game judges each dodge against where the bat was that long ago — fair, and nothing looks different. A web page can't tell by itself that the screen is being mirrored, so it's set here (the game also asks after you open 📺).",level:n=>"Level "+n,allDone:"All 10 levels!",
@@ -191,9 +192,8 @@ const UI={
  he:{title:"עטלף הפירות",sub:"שמרו על הפרי שעל הראש — אל תתנו לעטלף לקחת אותו!",subT:"התחמקו מכמה שיותר עטלפים בדקה אחת!",play:"שחקו",solo:"שחקן אחד",duo:"2 שחקנים",
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
   until:"משחקים עד",levels:"🏁 כל 10 השלבים",time:"⏱ דקה אחת",speed:"מהירות",normal:"רגיל",fast:"מהיר",crazy:"🦇 עטלפים משוגעים",crazyL:"🔒 עטלפים משוגעים",
-  crazyLocked:"🔒 עטלפים משוגעים נעול. כדי לפתוח: ב„משחקים עד” בחרו „🏁 כל 10 השלבים” וסיימו את שלב 10 (רגיל או מהיר). אחר כך חזרו לכאן, להגדרות ⚙️ ← מהירות, ולחצו על „🦇 עטלפים משוגעים”.",
-  crazyOpen:"🦇 עטלפים משוגעים פתוח! העטלפים מהירים יותר, ולפעמים שניים בבת אחת. מפעילים כאן: מהירות ← „🦇 עטלפים משוגעים”.",
-  unlocked:"🦇 חדש! עטלפים משוגעים נפתח. מפעילים בהגדרות ⚙️ ← מהירות.",
+  crazyLocked:"🔒 מסיימים את כל 10 השלבים ופותחים את העטלפים המשוגעים!",
+  unlocked:"🦇 חדש! עטלפים משוגעים נפתח. לוחצים על „🦇 עטלפים משוגעים” ליד „לשחק”.",
   music:"מוזיקה",amb:"צלילי ערב",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
   g1:"פרי תלוי על ענף למעלה. הילד נעמד ונוגע בו עם הראש, הפרי קופץ על הראש ונע איתו. ואז העטלפים באים לקחת אותו. לפני כל עטלף מופיע סימן עגול של עטלף במקום שממנו הוא יגיע, והשוליים שלו מתמלאים (2.5 שניות ברגיל, 1.5 במהיר). עטלף מהצד בגובה הפרי: מתכופפים מתחתיו. עטלף נמוך מהצד: נעמדים זקוף (כדי שלא אפשר פשוט להישאר למטה). עטלף מלמעלה: זזים הצידה. עטלפים באלכסון מפינה עליונה מגיעים בשלבים 8–10. כשמתחמקים מכל העטלפים של פרי, הוא קופץ לסל; 3 פירות בסל = השלב הבא ופרי חדש; 10 שלבים. משלב 5 לפעמים באים 2 עטלפים על פרי אחד, משלב 8 תמיד 2. אם עטלף לוקח את הפרי, פרי חדש צומח על הענף — לא מורידים נקודות. 2 שחקנים: לכל אחד העטלפים שלו בחצי שלו; ב„כל 10 השלבים” מי שמסיים ראשון מנצח.",
   g2:"★ העמידו את הטלפון או הטאבלט לרוחב, בערך בגובה החזה של הילד. לפני המשחק צורה שקופה מראה איפה לעמוד (מהחגורה ומעלה, הראש באמצע): נכנסים לתוכה ומחזיקים בלי לזוז עד שהיא מתמלאת בירוק. אם הילד מתקרב או מתרחק הרבה, העטלפים מחכים עד שהוא חוזר למקום.",
@@ -207,7 +207,7 @@ const UI={
   g6:"★ עטלפים — 🎯 עוקבים (ברירת מחדל): משלב 3, בזמן שהסימן מתמלא העטלף עוקב אחרי הפרי (עטלף מהצד זז למעלה ולמטה, עטלף מלמעלה ימינה ושמאלה, עטלף מהפינה מכוון מחדש); כשהסימן מלא הוא עוצר, מחכה רגע קצר ועף למקום שבו היה הפרי — כך שהילד לא יכול פשוט למצוא מקום בטוח אחד. אם הילד נשאר כפוף יותר מ-2 שניות, יבואו יותר עטלפים מלמעלה. 📏 צפויים: העטלפים שומרים על המסלול שלהם (גבוה, נמוך, מלמעלה מכל מקום בחצי האמצעי של המסך).",
   path:"הצגת מסלול העוף",
   g5:"★ הצגת מסלול העוף (עזרה, כבוי כברירת מחדל): במקום הסימן העגול, העטלף מחכה בקצה המסך ומסתכל לאן הוא יעוף, וקווים לבנים גדלים לאורך המסלול שלו. כשהקווים מגיעים לצד השני, הוא עף בדיוק בדרך הזאת. טוב לילדים צעירים או כשקשה לראות לאן העטלף יעוף.",
-  winT:"פתחתם את העטלפים המשוגעים!",winP:"עטלפים מהירים יותר — ולפעמים 2 או 3 בבת אחת! מפעילים מתי שרוצים: הגדרות ⚙️ ← מהירות ← 🦇 עטלפים משוגעים.",winGo:"🦇 לשחק עכשיו!",winLater:"אחר כך",
+  winT:"פתחתם את העטלפים המשוגעים!",winP:"עטלפים מהירים יותר — ולפעמים 2 או 3 בבת אחת! לוחצים על „🦇 עטלפים משוגעים” ליד „לשחק” מתי שרוצים.",winGo:"🦇 לשחק עכשיו!",winLater:"אחר כך",
   yum:"יאמי!",phew:"פיו!",pick:"געו בפרי עם הראש",
   tv:"השהיית טלוויזיה",tvOff:"כבוי",tvq:"משחקים מול הטלוויזיה? התמונה בטלוויזיה מגיעה קצת באיחור. להפעיל השהיית טלוויזיה כדי שהעטלפים יהיו הוגנים?",tvYes:"כן, שנייה אחת",tvNo:"לא",
   g4:"★ השהיית טלוויזיה: כשהטלפון משוכפל לטלוויזיה, התמונה בטלוויזיה מגיעה בערך חצי שנייה עד שנייה וחצי באיחור, ולכן הילד רואה את העטלף מאוחר. כשההשהיה פועלת, המשחק בודק כל התחמקות לפי המקום שבו העטלף היה לפני הזמן הזה — הוגן, ושום דבר לא נראה אחרת. דף אינטרנט לא יכול לדעת לבד שהמסך משוכפל, לכן מגדירים את זה כאן (המשחק גם שואל אחרי שפותחים את 📺).",level:n=>"שלב "+n,allDone:"כל 10 השלבים!",
@@ -219,10 +219,11 @@ let lang=LS.get('bamboo-lang','en'); if(!UI[lang])lang='en';
 let mode=LS.get('bat-mode','solo'); if(!['solo','duo'].includes(mode))mode='solo';
 let until=LS.get('bat-until','levels'); if(!['levels','time'].includes(until))until='levels';
 let crazyOpen=LS.get('bat-crazy','0')==='1';
-let speed=LS.get('bat-speed','normal'); if(!SPEED[speed]||(speed==='crazy'&&!crazyOpen))speed='normal';
+let baseSpeed=LS.get('bat-speed','normal'); if(baseSpeed!=='fast')baseSpeed='normal';   // the Speed setting: normal / fast
+let speed=baseSpeed;   // this game's speed: baseSpeed, or 'crazy' when started with the 🦇 button
 const QS=new URLSearchParams(location.search),FAKE=QS.has('fake')||QS.has('bot'),BOT=QS.has('bot'),SPEEDUP=+QS.get('speedup')||1;   // ?fake = drag a finger as the head; ?bot = plays by itself (testing)
 if(QS.has('unlock')){crazyOpen=true;}
-if(FAKE){if(SPEED[QS.get('speed')])speed=QS.get('speed');if(QS.get('mode'))mode=QS.get('mode');if(QS.get('until'))until=QS.get('until');}   // test overrides
+if(FAKE){if(SPEED[QS.get('speed')])speed=QS.get('speed');if(speed!=='crazy')baseSpeed=speed;if(QS.get('mode'))mode=QS.get('mode');if(QS.get('until'))until=QS.get('until');}   // test overrides
 S.track='orchard'; S.amb='night'; S.ambOn=LS.get('bat-amb','1')==='1';
 const syncSound=bindSound(()=>UI[lang],{ambKey:'bat-amb'});
 let casting=false;
@@ -246,11 +247,11 @@ if(FAKE&&QS.get('track'))tracking=QS.get('track')==='1';
 function segs(){
   const u=UI[lang];
   document.querySelectorAll('#until-seg button').forEach(b=>{b.textContent=u[b.dataset.v];b.setAttribute('aria-pressed',b.dataset.v===until);});
-  document.querySelectorAll('#speed-seg button').forEach(b=>{const v=b.dataset.v,lock=v==='crazy'&&!crazyOpen;b.textContent=lock?u.crazyL:u[v];b.classList.toggle('locked',lock);b.setAttribute('aria-pressed',v===speed);});
+  document.querySelectorAll('#speed-seg button').forEach(b=>{const v=b.dataset.v;b.textContent=u[v];b.setAttribute('aria-pressed',v===baseSpeed);});
+  {const cb=$('crazy-btn');cb.classList.toggle('locked',!crazyOpen);$('t-crazy').textContent=crazyOpen?u.crazy:u.crazyL;}
   document.querySelectorAll('#trk-seg button').forEach(b=>{b.textContent=b.dataset.v==='1'?u.trkOn:u.trkOff;b.setAttribute('aria-pressed',(b.dataset.v==='1')===tracking);});
   document.querySelectorAll('#path-seg button').forEach(b=>{b.textContent=b.dataset.v==='1'?u.on:u.off;b.setAttribute('aria-pressed',(b.dataset.v==='1')===showPath);});
   document.querySelectorAll('#tv-seg button').forEach(b=>{if(b.dataset.v==='0')b.textContent=u.tvOff;b.setAttribute('aria-pressed',+b.dataset.v===tvLag);});
-  $('crazy-info').textContent=crazyOpen?u.crazyOpen:u.crazyLocked;
   document.querySelectorAll('#modes .lv').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
   let bt='';
   if(mode==='solo'){if(until==='time'){const b=+LS.get(bestKey(),'0')||0;if(b)bt=u.best(b);}else{const g=goalBest('bat-'+speed,LEVELS);if(g.best)bt=u.bestT(fmtTime(g.best));}}
@@ -288,9 +289,7 @@ function setLang(l){
 }
 $('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
 document.querySelectorAll('#until-seg button').forEach(b=>b.onclick=()=>{until=b.dataset.v;LS.set('bat-until',until);SFX.tink();segs();});
-document.querySelectorAll('#speed-seg button').forEach(b=>b.onclick=()=>{
-  if(b.dataset.v==='crazy'&&!crazyOpen){audio();tone({f0:300,f1:200,dur:.18,type:'triangle',vol:.15});const e=$('crazy-info');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');return;}
-  speed=b.dataset.v;LS.set('bat-speed',speed);SFX.tink();segs();});
+document.querySelectorAll('#speed-seg button').forEach(b=>b.onclick=()=>{baseSpeed=speed=b.dataset.v;LS.set('bat-speed',baseSpeed);SFX.tink();segs();});
 document.querySelectorAll('#trk-seg button').forEach(b=>b.onclick=()=>{tracking=b.dataset.v==='1';LS.set('bat-track',tracking?'1':'0');SFX.tink();segs();});
 document.querySelectorAll('#path-seg button').forEach(b=>b.onclick=()=>{showPath=b.dataset.v==='1';LS.set('bat-path',showPath?'1':'0');SFX.tink();segs();});
 document.querySelectorAll('#tv-seg button').forEach(b=>b.onclick=()=>{tvLag=+b.dataset.v;LS.set('bat-tvlag',String(tvLag));SFX.tink();segs();});
@@ -471,7 +470,10 @@ async function play(){
 }
 function hideGuides(){guide.hide();guides.forEach(g=>g.hide());}
 function startCount(){state='count';countT=tNow;lastCount=9;}
-$('play').onclick=play;$('again').onclick=()=>play();
+$('play').onclick=()=>{speed=baseSpeed;play();};$('again').onclick=()=>play();   // Play again keeps this game's speed
+$('crazy-btn').onclick=()=>{
+  if(!crazyOpen){audio();tone({f0:300,f1:200,dur:.18,type:'triangle',vol:.15});const e=$('crazy-btn');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');const h=$('crazy-hint');h.textContent=UI[lang].crazyLocked;h.hidden=false;clearTimeout(h.tm);h.tm=setTimeout(()=>h.hidden=true,4000);return;}
+  speed='crazy';play();};
 $('menu').onclick=()=>{$('end').hidden=true;$('start').hidden=false;state='menu';segs();if(!$('hs').hidden)showHS();};
 $('stopx').onclick=()=>endGame(true);
 
@@ -545,7 +547,7 @@ function drawWinPreview(){   // not a screenshot — a drawn "Crazy bats" scene
   drawWarn(c,w*.07,hh*.78,36,.7,{x:1,y:0},t);
   c.save();c.direction='ltr';c.font='900 64px Grandstander,Fredoka,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=7;c.strokeStyle=INK;c.strokeText('🦇 ×3',w*.84,hh*.84);c.fillStyle='#FFD84D';c.fillText('🦇 ×3',w*.84,hh*.84);c.restore();
 }
-$('win-go').onclick=()=>{winOn=false;$('win').hidden=true;speed='crazy';LS.set('bat-speed','crazy');segs();play();};
+$('win-go').onclick=()=>{winOn=false;$('win').hidden=true;speed='crazy';segs();play();};
 $('win-later').onclick=()=>{winOn=false;$('win').hidden=true;$('end').hidden=false;};
 if(QS.has('win'))setTimeout(()=>{lastRes={mode:'solo',until:'levels',a:30,b:0,la:10,lb:0,da:true,db:false,secs:126,newBest:false,gb:null,unlocked:true};fillEnd();$('start').hidden=true;showWin();},800);
 function confetti(){for(let i=0;i<40;i++)pops.push({x:W*(.2+Math.random()*.6),y:H*.35,vx:(Math.random()-.5)*W*.9,vy:-H*(.4+Math.random()*.7),life:1.6+Math.random()*.6,c:['#FFD84D','#FF9FB0','#7DCB6B','#B79CF2'][i%4]});}
@@ -820,7 +822,7 @@ function icons(){
     return {s,gy,fy:gy-s*2.75};
   }
   const B=(c,x,y,s,t,o)=>drawBat(c,x,y,s,t,{...o});
-  setupHowTo({lang:()=>lang,play:()=>play(),steps:[
+  setupHowTo({lang:()=>lang,play:()=>{speed=baseSpeed;play();},before:'.play-row',steps:[
     {dur:3.4,cap:{en:'Touch the fruit with your head 🥭',he:'נוגעים בפרי עם הראש 🥭'},draw(c,w,h,t,k){const s=SZ(w,h),fr=s*.5,fy=h*.92-s*2.75,x=w*.32+w*.18*ease(Math.min(1,k/.45));
       const on=k>.5;drawBranch(c,w*.5,fy-fr*.3,fr,'mango',t,{empty:on,glow:on?0:1});scene(c,w,h,t,{x,fruit:on?'mango':null,mood:'yay'});}},
     {dur:3.6,cap:{en:'A bat from the side? Duck! 🦇',he:'עטלף מהצד? מתכופפים! 🦇'},draw(c,w,h,t,k){const d=k>.15&&k<.8;const S2=scene(c,w,h,t,{x:w*.5,pose:d?'mid':'stand',mood:d?'oh':'yay'});const bx=-S2.s+(w+S2.s*2)*ease(Math.min(1,k/.85));B(c,bx,S2.fy,S2.s*.6,t,{mood:bx>w*.5?'aww':'hungry',look:1,tilt:.12,trail:{x:1,y:0}});}},
