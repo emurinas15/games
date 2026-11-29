@@ -798,7 +798,10 @@ function drawPops(dt){
 }
 /* menu: a child with a fruit on the head ducks under a bat, on a loop */
 function drawDemo(){
-  const s=Math.min(W*.06,H*.09),gy=H*.86,cx=W*.5,T=3.6,k=(tNow%T)/T;
+  // 29 Nov (Edgar): upright phone — the start card covers the bottom, so the demo plays in the free space above it
+  const st=$('start'),top=st&&!st.hidden?st.getBoundingClientRect().top:H,free=top-90;
+  let s=Math.min(W*.06,H*.09),gy=H*.86;if(gy>top-8&&free>120){s=Math.min(W*.11,free/3.6);gy=top-14;}
+  const cx=W*.5,T=3.6,k=(tNow%T)/T;
   const duck=k>.3&&k<.72,dk=duck?Math.min(1,(k-.3)*12,(.72-k)*12):0;
   const r=drawKid(ctx,cx,gy,s,dk>.5?'mid':'stand','#BFE3FF',tNow);
   const fr=s*.55,fy=r.headY-fr*.85;drawFruit(ctx,cx,fy,fr,FRUITS[Math.floor(tNow/T)%FRUITS.length],tNow,{mood:k>.25&&k<.6?'oh':k>.6&&k<.85?'yay':'happy'});
