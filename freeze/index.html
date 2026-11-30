@@ -247,6 +247,9 @@ const dAng=(a,b)=>Math.abs(((a-b+540)%360)-180);
 // ONE tolerance for every segment. 15 Nov (Edgar: "barely saw my legs and accepted almost every pose"):
 // every segment the pose uses must be SEEN (standing: both legs too) — an unseen part no longer counts as a pass;
 // every arm segment must match, a leaning pose must be leaned, and only MISS[strict] other segments may be off.
+// 30 Nov: how far a pose is from a target, in degrees (average over the body parts seen; arms count 1.5×) — picks the closest animal in Jungle Scene
+function poseErr(T,P){const keys=bodyMode==='full'?[...ARMS,...LEGS,'tr']:[...ARMS,'tr'];let sum=0,w=0;
+  for(const k of keys){if(T[k]==null||P[k]==null)continue;const q=ARMS.includes(k)?1.5:1;sum+=dAng(T[k],P[k])*q;w+=q;}return w?sum/w:999;}
 function compare(T,P,tol){
   const keys=bodyMode==='full'?[...ARMS,...LEGS,'tr']:[...ARMS,'tr'];let n=0,bad=0,unseen=0,armsOk=true,legsUnseen=false;const by={};
   for(const k of keys){if(T[k]==null)continue;
@@ -768,21 +771,30 @@ function drawScene(){
   ctx.restore();
   ctx.save();ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.stroke(clip);ctx.restore();
   const fs=Math.max(15,Math.min(22,R.w*.045)),by=R.y+R.h+fs*1.05,m=scene.cast[scene.i];
-  if(m&&!fin)bubble((lang==='he'?'מחקים: ':'Copy: ')+animalName(m.target),R.x+R.w/2,by,fs,'#E6F7DE');
-  bubble(u.sceneN(scene.cast.filter(c=>c.done).length,SC_N),R.x+R.w+8+(W-R.x-R.w-8)/2,R.y+fs*1.4,fs,'#fff');
+  // freestyle: any grey animal; once the camera sees the player, the label names the closest one (the glowing one)
+  if(m&&!fin)bubble(people[0]||TESTP?(lang==='he'?'הכי קרוב: ':'Closest: ')+animalName(m.target):(lang==='he'?'מחקים חיה אפורה — איזו שרוצים!':'Copy any grey animal!'),R.x+R.w/2,by,fs,'#E6F7DE');
+  // 30 Nov (Edgar): the counter sits on the scene (top-right corner of the card), never over the player
+  {const t=u.sceneN(scene.cast.filter(c=>c.done).length,SC_N);ctx.save();ctx.font=`700 ${fs}px Fredoka,sans-serif`;const tw=ctx.measureText(t).width+fs*1.4;ctx.restore();bubble(t,R.x+R.w-tw/2-12,R.y+fs*1.25+8,fs,'#fff');}
 }
 function sceneUpdate(dt,u){
   phaseT+=dt;if(phase!=='finale')scene.time+=dt;
-  if(phase==='copy'){const m=scene.cast[scene.i],p=people[0];lastMatch=[];
-    if(p){const r=compare(m.target.pose,poseOf(p),TOL[strict]);lastMatch[0]={r,p};if(r.legsUnseen&&tNow-feetHintT>3){feetHintT=tNow;say(u.feet,1.4);}
-      if(r.ok){meters[0]=Math.min(1,meters[0]+dt/1.2);fillTick+=dt;if(fillTick>.2){fillTick=0;FX.fill(meters[0]);}}else meters[0]=Math.max(0,meters[0]-dt*.4);}
-    else meters[0]=Math.max(0,meters[0]-dt*.4);
+  /* 30 Nov (Edgar): FREESTYLE — no order. Each frame the player's pose is compared with every grey animal; the closest
+     one glows and fills while the copy holds. A small margin (8°) stops the glow jumping between two similar poses. */
+  if(phase==='copy'){const p=people[0]||(TESTP&&{test:1});lastMatch=[];
+    const left=scene.cast.map((m,j)=>j).filter(j=>!scene.cast[j].done);
+    if(p){const P=p.test?TESTP:poseOf(p),res=left.map(j=>({j,r:compare(scene.cast[j].target.pose,P,TOL[strict]),e:poseErr(scene.cast[j].target.pose,P)}));
+      const best=res.reduce((a,b)=>(b.r.ok&&!a.r.ok)||(b.r.ok===a.r.ok&&b.e<a.e)?b:a),cur=res.find(x=>x.j===scene.i);
+      if(!cur||(best.r.ok&&!cur.r.ok)||(best.r.ok===cur.r.ok&&best.e<cur.e-8))scene.i=best.j;
+      const F=res.find(x=>x.j===scene.i);if(!p.test)lastMatch[0]={r:F.r,p};if(F.r.legsUnseen&&tNow-feetHintT>3){feetHintT=tNow;say(u.feet,1.4);}
+      for(const j of left){const m=scene.cast[j];if(j===scene.i&&F.r.ok){m.fill=Math.min(1,(m.fill||0)+dt/1.2);fillTick+=dt;if(fillTick>.2){fillTick=0;FX.fill(m.fill);}}else m.fill=Math.max(0,(m.fill||0)-dt*.4);}}
+    else for(const j of left)scene.cast[j].fill=Math.max(0,(scene.cast[j].fill||0)-dt*.4);
+    meters[0]=scene.cast[scene.i].fill||0;const m=scene.cast[scene.i];
     if(meters[0]>=1){m.done=true;m.revealT=tNow;FX.great();say(pick(u.great),1.2);voice(ANIMALS[m.a].id,ANIMALS[m.a].id==='lion'?'ROAR':'');
       const R=sceneRect(),F=sceneFig(ctx,scene.i,R,R.h/600);for(let k=0;k<16;k++)pops.push({x:F.cx,y:F.cy,vx:(Math.random()-.5)*W*.6,vy:-H*(.3+Math.random()*.5),life:1.2});
       setPhase('cheer');}}
-  else if(phase==='cheer'){if(phaseT>1.3){scene.i++;meters=[0,0];lastMatch=[];
-    if(scene.i>=SC_N){setPhase('finale');scene.finT=tNow;themeGag(scene.theme);say(THEMES[scene.theme].end[lang],3);for(let k=0;k<40;k++)pops.push({x:W*.3,y:H*.3,vx:(Math.random()-.5)*W,vy:-H*(.4+Math.random()*.6),life:2});}
-    else setPhase('copy');}}
+  else if(phase==='cheer'){if(phaseT>1.3){meters=[0,0];lastMatch=[];const nx=scene.cast.findIndex(c=>!c.done);
+    if(nx<0){scene.i=SC_N;setPhase('finale');scene.finT=tNow;themeGag(scene.theme);say(THEMES[scene.theme].end[lang],3);for(let k=0;k<40;k++)pops.push({x:W*.3,y:H*.3,vx:(Math.random()-.5)*W,vy:-H*(.4+Math.random()*.6),life:2});}
+    else{scene.i=nx;setPhase('copy');}}}
   else if(phase==='finale'){if(phaseT>4)endGame(false);}
 }
 
@@ -1084,6 +1096,8 @@ function drawDemo(){
   ]});
 }
 
+let TESTP=null;   // test hook: a fake player pose for Jungle Scene
+if(new URLSearchParams(location.search).has('storytest'))window.__sc=(pose)=>{if(!scene){scene=newScene();story=false;who='solo';$('start').hidden=true;state='play';setPhase('copy');}TESTP=pose;return scene.cast.map(c=>ANIMALS[c.a].id+':'+JSON.stringify(c.target.pose));};
 // test hook (Claude only, ?storytest): jump straight to a story page without a camera
 if(new URLSearchParams(location.search).has('storytest'))window.__say=(t,d)=>say(t,d);if(new URLSearchParams(location.search).has('storytest'))window.__st=(i,ph,bm)=>{if(bm)bodyMode=bm;story=true;who='solo';sp=i;$('start').hidden=true;storyPage();if(ph)setPhase(ph);if(ph==='copy')meters[0]=.5;};
 setLang(lang);loadBest();
