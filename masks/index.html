@@ -220,8 +220,16 @@ function soft(c,x,y,rx,ry,col,a,rot=0){c.save();c.translate(x,y);c.rotate(rot);c
    A.oval = the face outline (MediaPipe face-oval points) in face units; cartoon faces fall back to an ellipse.
    Strong at the edge, fading inward; the middle of the face stays clear. */
 const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
-function ovalPath(A,grow=1){const pts=A.oval||Array.from({length:36},(_,i)=>{const a=i/36*Math.PI*2-Math.PI/2;return {x:Math.cos(a),y:Math.sin(a)*A.hh};});
-  const n=pts.length,P=i=>{const q=pts[(i+n)%n];return {x:q.x*grow,y:q.y*grow};},p=new Path2D();
+// head outline: the real face outline, blended into a smooth round head shape on big turns (past ~25°, fully by ~50°),
+// because the tracker's outline points fold over on the far side (2 Dec 17:32, Edgar: "more than 45° the mask gets distorted")
+function ovalPath(A,grow=1){const n=36;
+  const ellPts=dir=>Array.from({length:n},(_,i)=>{const a=-Math.PI/2+dir*i/n*Math.PI*2,yw=Math.max(-.7,Math.min(.7,A.yaw||0));return {x:Math.cos(a)*1.0-Math.sin(yw)*.35,y:Math.sin(a)*A.hh};});
+  let pts;
+  if(A.oval&&A.oval.length===n){let ar=0;for(let i=0;i<n;i++){const a=A.oval[i],b=A.oval[(i+1)%n];ar+=a.x*b.y-b.x*a.y;}
+    const w=Math.max(0,Math.min(1,(Math.abs(A.yaw||0)-.42)/.45)),E=ellPts(ar>=0?1:-1);
+    pts=A.oval.map((q,i)=>({x:q.x+(E[i].x-q.x)*w,y:q.y+(E[i].y-q.y)*w}));}
+  else pts=ellPts(1);
+  const P=i=>{const q=pts[(i+n)%n];return {x:q.x*grow,y:q.y*grow};},p=new Path2D();
   let a=P(0),b=P(1);p.moveTo((a.x+b.x)/2,(a.y+b.y)/2);
   for(let i=1;i<=n;i++){const q=P(i),r=P(i+1);p.quadraticCurveTo(q.x,q.y,(q.x+r.x)/2,(q.y+r.y)/2);}p.closePath();return p;}
 function tint(c,A,col,a=.4){return;   // 2 Dec 17:15 (Edgar): "drop the coloured shadow"
@@ -339,7 +347,7 @@ const MASKS=[
     earAt(c,A,d*.74,.55,T+.14,a,()=>{shade(c,ell(0,-.22,.46,.44),'#B3AAA4',lw,0,-.22,.46);
       const g=c.createRadialGradient(-.05,-.25,.02,0,-.2,.3);g.addColorStop(0,'#FFD6E0');g.addColorStop(.7,'#F6A8BB');g.addColorStop(1,'#E88AA2');c.fillStyle=g;c.fill(ell(0,-.2,.3,.29));});}
    muzzle(c,A,'#FFFFFF',.7);blush(c,A);whiskers(c,A,lw,3,.72);
-   const U=A.UL;shade(c,ell(U.x,U.y+.09,.06,.08),'#FFFFFF',lw*.7,U.x,U.y+.09,.08,{lo:.1});
+   const U=A.UL;for(const d of [-1,1])shade(c,ell(U.x+d*.048,U.y+.085,.045,.075),'#FFFFFF',lw*.7,U.x+d*.048,U.y+.085,.075,{lo:.1});   // two front teeth
    gloss(c,A.N.x,A.N.y,.09,.075,'#FF8FA8',lw);
    {const k=actK(A);if(k>=0)food(c,'cheese',A.M.x+.02,A.M.y+.04,k,lw);}}},
  {id:'panda',en:'Panda',he:'פנדה',skin:'#FFFFFF',sound:()=>{[0,.2,.4].forEach(a=>{tone({f0:330,f1:220,dur:.09,type:'triangle',vol:.22,at:a});noise({dur:.05,freq:1500,vol:.12,at:a+.02});});},
@@ -448,16 +456,26 @@ function fullHead(c,A,m,lw,t){
   const head=ovalPath(A,1.1);shade(c,head,skin,lw,0,-.15,A.hh*1.2,{hi:.3,lo:.2});
   // soft cheeks of fur colour so it looks round
   soft(c,-.55,.25,.35,.3,'#FFFFFF',.18);soft(c,.55,.25,.35,.3,'#FFFFFF',.18);
-  if(m.id!=='frog')for(const E of [A.EL,A.ER]){const b=E===A.EL?F.bL:F.bR,open=1-Math.max(0,Math.min(1,(b-.2)/.45));
-    if(open>.18){const ry=.17*open;shade(c,ell(E.x,E.y,.13,ry),'#2b2118',0,E.x,E.y,.17,{hi:.25,lo:0});
-      c.save();c.beginPath();c.ellipse(E.x,E.y,.13,ry,0,0,7);c.clip();c.fillStyle='#fff';c.fill(ell(E.x-.045,E.y-.06,.05,.05));c.fill(ell(E.x+.05,E.y+.05,.022,.022));c.restore();}
-    else{c.strokeStyle=INK;c.lineWidth=lw*1.5;c.lineCap='round';c.beginPath();c.arc(E.x,E.y+.04,.1,Math.PI*1.15,Math.PI*1.85);c.stroke();}
-    const by=E.y-.27-Math.max(0,F.brow)*.14;c.strokeStyle=mix(skin,'k',.5);c.lineWidth=lw*1.4;c.beginPath();c.moveTo(E.x-.09,by+.02);c.quadraticCurveTo(E.x,by-.04,E.x+.09,by+.02);c.stroke();}
+  const sm=Math.max(0,Math.min(1,(F.smile-.15)/.5));   // smile 0..1, easy to reach
+  if(sm>.05){for(const E of [A.EL,A.ER])soft(c,E.x+(E===A.EL?-.1:.1),E.y+.34,.24,.15,'#FF6F8C',.55*sm);}   // rosy cheeks
+  const yw=Math.max(-.7,Math.min(.7,A.yaw||0));
+  if(m.id!=='frog')for(const E of [A.EL,A.ER]){const d=E===A.EL?-1:1,b=E===A.EL?F.bL:F.bR,open=1-Math.max(0,Math.min(1,(b-.12)/.3)),sx=Math.max(.45,1-Math.max(0,d*Math.sin(yw))*.9);
+    c.save();c.translate(E.x,E.y);c.scale(sx,1);
+    if(open>.25&&sm<.7){const ry=.17*open*(1-sm*.35);shade(c,ell(0,0,.13,ry),'#2b2118',0,0,0,.17,{hi:.25,lo:0});
+      c.save();c.beginPath();c.ellipse(0,0,.13,ry,0,0,7);c.clip();c.fillStyle='#fff';c.fill(ell(-.045,-.06,.05,.05));c.fill(ell(.05,.05,.022,.022));c.restore();}
+    else if(sm>=.7&&open>.25){c.strokeStyle=INK;c.lineWidth=lw*1.7;c.lineCap='round';c.beginPath();c.arc(0,.06,.11,Math.PI*1.12,Math.PI*1.88);c.stroke();}   // happy ^ ^ eyes
+    else{c.strokeStyle=INK;c.lineWidth=lw*1.7;c.lineCap='round';c.beginPath();c.arc(0,-.05,.11,Math.PI*.15,Math.PI*.85);c.stroke();   // closed eyes ‿ with lashes
+      for(const k of [-1,0,1]){const a=Math.PI*(.5+k*.25),x=Math.cos(a)*.11,y=-.05+Math.sin(a)*.11;c.beginPath();c.moveTo(x,y);c.lineTo(x*1.25,y+.05);c.stroke();}}
+    c.restore();
+    const by=E.y-.27-Math.max(0,F.brow)*.14;c.strokeStyle=mix(skin,'k',.5);c.lineWidth=lw*1.4;c.beginPath();c.moveTo(E.x-.09*sx,by+.02);c.quadraticCurveTo(E.x,by-.04,E.x+.09*sx,by+.02);c.stroke();}
   if(m.id==='duck'||m.id==='elephant')return;   // bill / trunk cover the mouth
-  const M=A.M,j=Math.max(0,Math.min(1,(F.jaw-.06)/.45)),s=Math.max(0,Math.min(1,F.smile)),w=.13+.06*s;
-  if(j>.1){const h=.04+j*.2,p=new Path2D();p.moveTo(M.x-w,M.y-.02);p.quadraticCurveTo(M.x,M.y-.05-s*.03,M.x+w,M.y-.02);p.quadraticCurveTo(M.x+w*.9,M.y+h,M.x,M.y+h);p.quadraticCurveTo(M.x-w*.9,M.y+h,M.x-w,M.y-.02);
-    shade(c,p,'#8A2E2E',lw,M.x,M.y+h*.4,.15,{hi:.15,lo:.2});c.save();c.clip(p);c.fillStyle='#FF7C93';c.fill(ell(M.x,M.y+h,.09,.06));c.restore();}
-  else{c.strokeStyle=INK;c.lineWidth=lw*1.3;c.lineCap='round';c.beginPath();c.moveTo(M.x-w,M.y-.01-s*.03);c.quadraticCurveTo(M.x,M.y+.05+s*.07,M.x+w,M.y-.01-s*.03);c.stroke();}
+  const M=A.M,j=Math.max(0,Math.min(1,(F.jaw-.06)/.45)),w=.14+.1*sm;
+  if(j>.1||sm>.45){   // open mouth: round when the jaw opens, a wide grin with teeth when smiling
+    const h=Math.max(.04+j*.2,sm*.13),lift=sm*.06,p=new Path2D();p.moveTo(M.x-w,M.y-.02-lift);p.quadraticCurveTo(M.x,M.y-.03,M.x+w,M.y-.02-lift);p.quadraticCurveTo(M.x+w*.85,M.y+h,M.x,M.y+h);p.quadraticCurveTo(M.x-w*.85,M.y+h,M.x-w,M.y-.02-lift);
+    shade(c,p,'#8A2E2E',lw,M.x,M.y+h*.4,.15,{hi:.15,lo:.2});c.save();c.clip(p);
+    if(sm>.45){c.fillStyle='#FFFFFF';c.fillRect(M.x-w,M.y-.1,w*2,.06+lift*.2);}
+    c.fillStyle='#FF7C93';c.fill(ell(M.x,M.y+h,.1,.065));c.restore();c.lineWidth=lw;c.strokeStyle=INK;c.stroke(p);}
+  else{c.strokeStyle=INK;c.lineWidth=lw*1.3;c.lineCap='round';c.beginPath();c.moveTo(M.x-w,M.y-.01-sm*.05);c.quadraticCurveTo(M.x,M.y+.05+sm*.1,M.x+w,M.y-.01-sm*.05);c.stroke();}
 }
 function drawMask(c,A,id,st,t,pop=1,alpha=1,part){const m=MASK[id];if(!m||pop<=0.01)return;
   c.save();c.globalAlpha=alpha;c.translate(A.cx,A.cy);c.rotate(A.rot);
@@ -543,11 +561,12 @@ function track(now){
     E.jaw+=((g.jawOpen||0)-E.jaw)*k;
     E.smile+=((((g.mouthSmileLeft||0)+(g.mouthSmileRight||0))/2)-E.smile)*k;
     E.brow+=(Math.max(g.browInnerUp||0,((g.browOuterUpLeft||0)+(g.browOuterUpRight||0))/2)-E.brow)*k;
-    E.eyes+=(Math.min(g.eyeBlinkLeft||0,g.eyeBlinkRight||0)-E.eyes)*k;
     E.kiss+=((g.mouthPucker||0)-E.kiss)*k;
-    E.bL=g.eyeBlinkRight||0;E.bR=g.eyeBlinkLeft||0;}   // mirrored picture: screen-left eye = the child's right eye
+    // closed eyes, relative to this child's own open-eye level (learned while open), so closing always reads clearly
+    const rb=g.eyeBlinkRight||0,lb=g.eyeBlinkLeft||0;E.b0=E.b0==null?Math.min(rb,lb):E.b0+(Math.min(rb,lb,E.b0+.05)-E.b0)*.02;
+    E.bL=Math.max(0,Math.min(1,(rb-E.b0)/.35));E.bR=Math.max(0,Math.min(1,(lb-E.b0)/.35));E.eyes=Math.min(E.bL,E.bR);}   // mirrored picture: screen-left eye = the child's right eye
 }
-function withX(A){const cy=Math.cos(A.yaw),sy=Math.sin(A.yaw),sp=Math.sin(A.pitch||0);A.X=(lx,z)=>lx*cy-z*sy;A.Y=(ly,z)=>ly+z*sp;A.E=A.E||NOE;return A;}
+function withX(A){const yw=Math.max(-.7,Math.min(.7,A.yaw)),cy=Math.cos(yw),sy=Math.sin(yw),sp=Math.sin(A.pitch||0);A.X=(lx,z)=>lx*cy-z*sy;A.Y=(ly,z)=>ly+z*sp;A.E=A.E||NOE;return A;}
 const NOE={jaw:0,smile:0,brow:0,eyes:0,kiss:0,act:-1,actT:-9};
 
 /* no camera: a cartoon child; drag sideways to turn the head */
@@ -663,7 +682,7 @@ function updateTricks(dt){
   // 3) eyebrows up → ears jump, little stars
   if(edge('brow',brow>.28,brow<.14)){st.vy-=5;SFX.boing();for(const d of [-1,1]){const p=faceTo(A,d*.5,-A.hh-.3);spawn('star',p.x,p.y,A.u,2);}}
   // 4) both eyes closed for a moment → Zzz
-  if(E.eyes>.55){trick.eyesT+=dt;if(trick.eyesT>.35&&edge('eyes',true,false)){tone({f0:200,f1:150,dur:.6,type:'sine',vol:.1});}}
+  if(E.eyes>.5){trick.eyesT+=dt;if(trick.eyesT>.35&&edge('eyes',true,false)){tone({f0:200,f1:150,dur:.6,type:'sine',vol:.1});}}
   else{if(trick.eyes){trick.eyes=false;SFX.sparkle();}trick.eyesT=0;}
   if(trick.eyes&&tNow-trick.lastFx>.55){trick.lastFx=tNow;const p=faceTo(A,.6,-A.hh);spawn('z',p.x,p.y,A.u);}
   // 5) fish lips → bubbles
