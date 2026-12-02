@@ -113,7 +113,7 @@ const UI={
   g2:"★ Stand the phone upright at the child's eye level, about 30–60 cm away, so the whole face and a little space above the head are in the picture. A turn counts after the head goes past the chosen angle and then comes back to the middle, so every mask is one full turn out and back.",
   g3:"★ Any side: any turn counts (the animal still peeks from alternating sides as a hint). Animal's side: only a turn toward the side the animal peeks from counts, so turns alternate left and right. Touch: tapping the screen switches the mask — for children who aren't turning yet, or for a grown-up to play along.",
   tricks:"Face tricks",masktype:"Mask",fullM:"Full mask",stickM:"Stickers only",
-  g5:"★ Face tricks: opening the mouth makes the animal do its thing (the bunny munches a carrot, the lion roars, the frog catches the fly, the elephant sprays water, the duck's bill opens with the mouth). A big smile sends up hearts, raised eyebrows make the ears jump, closed eyes make the animal fall asleep (Zzz), fish lips blow bubbles. Hints appear one by one during play. Sticking out the tongue and showing the hands aren't detected — the face tracker doesn't see the tongue, and hand tracking would slow the mask down.",
+  g5:"★ Face tricks: opening the mouth makes the animal do its thing (the bunny munches a carrot, the lion roars, the frog catches the fly, the elephant sprays water, the duck's bill opens with the mouth). A big smile sends up hearts, raised eyebrows make the ears jump, fish lips blow bubbles. Hints appear one by one during play. Sticking out the tongue and showing the hands aren't detected — the face tracker doesn't see the tongue, and hand tracking would slow the mask down.",
   hOpen:"Open your mouth wide! 😮",hSmile:"Big smile! 😁",hBrow:"Raise your eyebrows! 😲",hEyes:"Close your eyes… 😴",hFish:"Make fish lips! 🐟",
   g4:"★ Show numbers is for the therapist: the head turn in degrees (0 = looking straight at the phone). This is a game estimate, not a measurement.",
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0",
@@ -128,7 +128,7 @@ const UI={
   g2:"★ העמידו את הטלפון ישר בגובה העיניים של הילד, במרחק של כ־30–60 ס״מ, כך שכל הפנים ומעט מקום מעל הראש נראים בתמונה. סיבוב נספר אחרי שהראש עובר את הזווית שנבחרה וחוזר לאמצע, כך שכל מסכה היא סיבוב שלם הצידה וחזרה.",
   g3:"★ כל צד: כל סיבוב נספר (החיה עדיין מציצה מצדדים מתחלפים כרמז). הצד של החיה: נספר רק סיבוב לצד שממנו החיה מציצה, כך שהסיבובים מתחלפים ימינה ושמאלה. מגע: נגיעה במסך מחליפה מסכה — לילדים שעוד לא מסובבים את הראש, או למבוגר שמשחק יחד.",
   tricks:"טריקים בפנים",masktype:"מסכה",fullM:"מסכה מלאה",stickM:"רק מדבקות",
-  g5:"★ טריקים בפנים: פתיחת הפה גורמת לחיה לעשות את שלה (הארנב כוסס גזר, האריה שואג, הצפרדע תופסת את הזבוב, הפיל מתיז מים, המקור של הברווז נפתח עם הפה). חיוך גדול מעלה לבבות, הרמת גבות מקפיצה את האוזניים, עצימת עיניים מרדימה את החיה (Zzz), ושפתיים של דג מפריחות בועות. רמזים מופיעים אחד־אחד במהלך המשחק. הוצאת לשון והראיית ידיים לא מזוהות — מעקב הפנים לא רואה את הלשון, ומעקב ידיים היה מאט את המסכה.",
+  g5:"★ טריקים בפנים: פתיחת הפה גורמת לחיה לעשות את שלה (הארנב כוסס גזר, האריה שואג, הצפרדע תופסת את הזבוב, הפיל מתיז מים, המקור של הברווז נפתח עם הפה). חיוך גדול מעלה לבבות, הרמת גבות מקפיצה את האוזניים, ושפתיים של דג מפריחות בועות. רמזים מופיעים אחד־אחד במהלך המשחק. הוצאת לשון והראיית ידיים לא מזוהות — מעקב הפנים לא רואה את הלשון, ומעקב ידיים היה מאט את המסכה.",
   hOpen:"פתחו את הפה גדול! 😮",hSmile:"חיוך גדול! 😁",hBrow:"הרימו גבות! 😲",hEyes:"עצמו עיניים… 😴",hFish:"שפתיים של דג! 🐟",
   g4:"★ להציג מספרים – למטפל: סיבוב הראש במעלות (0 = מבט ישר לטלפון). זו הערכה של המשחק, לא מדידה.",
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי כלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0",
@@ -660,7 +660,7 @@ function physics(A,dt){if(dt<=0)return;
 const TR={jaw:0,smile:0,brow:0,eyes:0,kiss:0,act:-1,actT:-9,live:true};
 const trick={open:false,smile:false,brow:false,eyes:false,fish:false,eyesT:0,browBase:null,used:new Set(),hintT:0,hintI:0,lastFx:0};
 let fx=[];   // hearts, Zzz, bubbles, little stars (screen space, follow nothing once out)
-const HINTS=['hOpen','hSmile','hBrow','hEyes','hFish'],HKEY={hOpen:'open',hSmile:'smile',hBrow:'brow',hEyes:'eyes',hFish:'fish'};
+const HINTS=['hOpen','hSmile','hBrow','hFish'],HKEY={hOpen:'open',hSmile:'smile',hBrow:'brow',hEyes:'eyes',hFish:'fish'};
 function heart(c,x,y,r,col='#FF7C9C'){const p=new Path2D();p.moveTo(x,y+r*.8);p.bezierCurveTo(x-r*1.4,y-r*.1,x-r*.7,y-r*1.1,x,y-r*.35);p.bezierCurveTo(x+r*.7,y-r*1.1,x+r*1.4,y-r*.1,x,y+r*.8);sticker(c,p,col,2.5);}
 function spawn(kind,x,y,u,n=1){for(let i=0;i<n;i++)fx.push({kind,x:x+(Math.random()-.5)*u*.3,y,vx:(Math.random()-.5)*u*.6,vy:-u*(.8+Math.random()*.6),life:1.6,l0:1.6,s:u*(.09+Math.random()*.05),ph:Math.random()*6});}
 function faceTo(A,lx,ly){const c=Math.cos(A.rot),s=Math.sin(A.rot);return {x:A.cx+(lx*c-ly*s)*A.u,y:A.cy+(lx*s+ly*c)*A.u};}
@@ -681,10 +681,7 @@ function updateTricks(dt){
   if(trick.smile&&tNow-trick.lastFx>.3){trick.lastFx=tNow;const d=Math.random()<.5?-1:1,p=faceTo(A,d*.55,.35);spawn('heart',p.x,p.y,A.u);SFX.tink(1.2);}
   // 3) eyebrows up → ears jump, little stars
   if(edge('brow',brow>.28,brow<.14)){st.vy-=5;SFX.boing();for(const d of [-1,1]){const p=faceTo(A,d*.5,-A.hh-.3);spawn('star',p.x,p.y,A.u,2);}}
-  // 4) both eyes closed for a moment → Zzz
-  if(E.eyes>.5){trick.eyesT+=dt;if(trick.eyesT>.35&&edge('eyes',true,false)){tone({f0:200,f1:150,dur:.6,type:'sine',vol:.1});}}
-  else{if(trick.eyes){trick.eyes=false;SFX.sparkle();}trick.eyesT=0;}
-  if(trick.eyes&&tNow-trick.lastFx>.55){trick.lastFx=tNow;const p=faceTo(A,.6,-A.hh);spawn('z',p.x,p.y,A.u);}
+  // (eyes-closed trick removed 2 Dec 18:38 — Edgar: no point, the child can't see the effect with eyes closed)
   // 5) fish lips → bubbles
   edge('fish',E.kiss>.6&&E.jaw<.3,E.kiss<.4);
   if(trick.fish&&tNow-trick.lastFx>.22){trick.lastFx=tNow;const p=faceTo(A,A.M.x,A.M.y);spawn('bubble',p.x,p.y,A.u);tone({f0:500,f1:1300,dur:.07,type:'sine',vol:.08});}
