@@ -643,13 +643,13 @@ export function lockOn(tracker, o = {}) {
 }
 
 /* ======================= CAMERA / FACE TRACKING ======================= */
-export async function startFaceTracker(video) {
+export async function startFaceTracker(video, extra = {}) {   // extra: more FaceLandmarker options, e.g. {outputFaceBlendshapes:true} (Peekaboo Masks)
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   video.srcObject = stream; await video.play();
   const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: d }, runningMode: 'VIDEO', numFaces: 3 });   // 23 Nov: look for 3 faces, lockOn keeps the player's
+  const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: d }, runningMode: 'VIDEO', numFaces: 3, ...extra });   // 23 Nov: look for 3 faces, lockOn keeps the player's
   let t; try { t = await timeoutP(vision.FaceLandmarker.createFromOptions(files, opts('GPU')), 30000); }
   catch (e) { t = await vision.FaceLandmarker.createFromOptions(files, opts('CPU')); }
   return lockOn(t, { kind: 'face', players: 1 });

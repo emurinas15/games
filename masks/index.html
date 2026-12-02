@@ -55,6 +55,8 @@ html,body{background:#7A5BB8}
         <div class="seg" id="turn-seg"><button data-v="15"></button><button data-v="25"></button><button data-v="40"></button></div></div>
       <div class="g-row"><span id="t-side">Which side</span>
         <div class="seg" id="side-seg"><button data-v="any"></button><button data-v="peek"></button></div></div>
+      <div class="g-row"><span id="t-tricks">Face tricks</span>
+        <div class="seg" id="tricks-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-shownums">Show numbers</span>
         <div class="seg" id="nums-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-music">Music</span>
@@ -63,6 +65,7 @@ html,body{background:#7A5BB8}
         <div class="seg" id="sfx-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <p id="t-g2"></p>
       <p id="t-g3"></p>
+      <p id="t-g5"></p>
       <p id="t-g4"></p>
       <p class="mini" id="t-legal"></p>
     </div>
@@ -105,6 +108,9 @@ const UI={
   side:"Which side",any:"Any side",peek:"Animal's side",shownums:"Show numbers",music:"Music",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
   g2:"★ Stand the phone upright at the child's eye level, about 30–60 cm away, so the whole face and a little space above the head are in the picture. A turn counts after the head goes past the chosen angle and then comes back to the middle, so every mask is one full turn out and back.",
   g3:"★ Any side: any turn counts (the animal still peeks from alternating sides as a hint). Animal's side: only a turn toward the side the animal peeks from counts, so turns alternate left and right. Touch: tapping the screen switches the mask — for children who aren't turning yet, or for a grown-up to play along.",
+  tricks:"Face tricks",
+  g5:"★ Face tricks: opening the mouth makes the animal do its thing (the bunny munches a carrot, the lion roars, the frog catches the fly, the elephant sprays water, the duck's bill opens with the mouth). A big smile sends up hearts, raised eyebrows make the ears jump, closed eyes make the animal fall asleep (Zzz), fish lips blow bubbles. Hints appear one by one during play. Sticking out the tongue and showing the hands aren't detected — the face tracker doesn't see the tongue, and hand tracking would slow the mask down.",
+  hOpen:"Open your mouth wide! 😮",hSmile:"Big smile! 😁",hBrow:"Raise your eyebrows! 😲",hEyes:"Close your eyes… 😴",hFish:"Make fish lips! 🐟",
   g4:"★ Show numbers is for the therapist: the head turn in degrees (0 = looking straight at the phone). This is a game estimate, not a measurement.",
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0",
   sec:"seconds",sec2:"seconds for ten masks",over:"Ten funny faces!",again:"Play again",newbest:"New record!",bestis:"Fastest: ",
@@ -117,6 +123,9 @@ const UI={
   side:"לאיזה צד",any:"כל צד",peek:"הצד של החיה",shownums:"להציג מספרים",music:"מוזיקה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
   g2:"★ העמידו את הטלפון ישר בגובה העיניים של הילד, במרחק של כ־30–60 ס״מ, כך שכל הפנים ומעט מקום מעל הראש נראים בתמונה. סיבוב נספר אחרי שהראש עובר את הזווית שנבחרה וחוזר לאמצע, כך שכל מסכה היא סיבוב שלם הצידה וחזרה.",
   g3:"★ כל צד: כל סיבוב נספר (החיה עדיין מציצה מצדדים מתחלפים כרמז). הצד של החיה: נספר רק סיבוב לצד שממנו החיה מציצה, כך שהסיבובים מתחלפים ימינה ושמאלה. מגע: נגיעה במסך מחליפה מסכה — לילדים שעוד לא מסובבים את הראש, או למבוגר שמשחק יחד.",
+  tricks:"טריקים בפנים",
+  g5:"★ טריקים בפנים: פתיחת הפה גורמת לחיה לעשות את שלה (הארנב כוסס גזר, האריה שואג, הצפרדע תופסת את הזבוב, הפיל מתיז מים, המקור של הברווז נפתח עם הפה). חיוך גדול מעלה לבבות, הרמת גבות מקפיצה את האוזניים, עצימת עיניים מרדימה את החיה (Zzz), ושפתיים של דג מפריחות בועות. רמזים מופיעים אחד־אחד במהלך המשחק. הוצאת לשון והראיית ידיים לא מזוהות — מעקב הפנים לא רואה את הלשון, ומעקב ידיים היה מאט את המסכה.",
+  hOpen:"פתחו את הפה גדול! 😮",hSmile:"חיוך גדול! 😁",hBrow:"הרימו גבות! 😲",hEyes:"עצמו עיניים… 😴",hFish:"שפתיים של דג! 🐟",
   g4:"★ להציג מספרים – למטפל: סיבוב הראש במעלות (0 = מבט ישר לטלפון). זו הערכה של המשחק, לא מדידה.",
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי כלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0",
   sec:"שניות",sec2:"שניות לעשר מסכות",over:"עשרה פרצופים מצחיקים!",again:"עוד פעם",newbest:"שיא חדש!",bestis:"הכי מהר: ",
@@ -130,7 +139,7 @@ let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
 let swMode=LS.get('pm-mode','head');if(!['head','touch'].includes(swMode))swMode='head';
 let turnDeg=+LS.get('pm-turn','25');if(![15,25,40].includes(turnDeg))turnDeg=25;
 let sideMode=LS.get('pm-side','any');if(!['any','peek'].includes(sideMode))sideMode='any';
-let numsOn=LS.get('pm-nums','0')==='1';
+let numsOn=LS.get('pm-nums','0')==='1',tricksOn=LS.get('pm-tricks','1')==='1';
 let best=0;
 const bestKey=()=>'pm-best-'+swMode+(swMode==='head'?turnDeg+sideMode:'');
 const loadBest=()=>{best=+LS.get(bestKey(),'0')||0;};
@@ -142,15 +151,15 @@ function segs(){
   const u=UI[lang],mark=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));
   document.querySelectorAll('#mode-seg button,#side-seg button').forEach(b=>b.textContent=u[b.dataset.v]);
   document.querySelectorAll('#turn-seg button').forEach(b=>{b.innerHTML='';b.append(u['t'+b.dataset.v]);const sm=document.createElement('small');sm.textContent=' '+b.dataset.v+'°';sm.style.cssText='font-size:.72em;opacity:.7';b.append(sm);});
-  document.querySelectorAll('#nums-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
-  mark('mode-seg',swMode);mark('turn-seg',turnDeg);mark('side-seg',sideMode);mark('nums-seg',+numsOn);
+  document.querySelectorAll('#nums-seg button,#tricks-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
+  mark('mode-seg',swMode);mark('turn-seg',turnDeg);mark('side-seg',sideMode);mark('nums-seg',+numsOn);mark('tricks-seg',+tricksOn);
   // turn / side rows only matter for head turns
   for(const id of ['turn-seg','side-seg'])$(id).closest('.g-row').style.opacity=swMode==='head'?'1':'.4';
 }
 function setLang(l){
   lang=l;LS.set('bamboo-lang',l);const u=UI[l];
   document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
-  for(const k of ['title','sub','play','privacy','grown','g1','swith','turn','side','shownums','music','sfx','g2','g3','g4','legal','sec','sec2','over','again'])
+  for(const k of ['title','sub','play','privacy','grown','g1','swith','turn','side','shownums','tricks','music','sfx','g2','g3','g4','g5','legal','sec','sec2','over','again'])
     {const e=$('t-'+k);if(e)e.textContent=u[k];}
   $('t-privacy2').textContent=u.privacy;
   $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');
@@ -164,6 +173,7 @@ bindSeg('mode-seg',v=>{swMode=v;LS.set('pm-mode',v);loadBest();});
 bindSeg('turn-seg',v=>{turnDeg=+v;LS.set('pm-turn',v);loadBest();});
 bindSeg('side-seg',v=>{sideMode=v;LS.set('pm-side',v);loadBest();});
 bindSeg('nums-seg',v=>{numsOn=v==='1';LS.set('pm-nums',v);});
+bindSeg('tricks-seg',v=>{tricksOn=v==='1';LS.set('pm-tricks',v);});
 
 /* ================= CANVAS ================= */
 const cv=$('c'),ctx=cv.getContext('2d');
@@ -178,6 +188,7 @@ const BG='#7A5BB8';
    A = {u, rot, yaw, hh (forehead top = -hh), N nose tip, EL/ER eyes (screen-left/right), M mouth, UL upper lip}
    X(lx,z): sideways position of a point lx across and z behind the front of the face, turned by the head yaw.
    st = {sx, sy}: springy wobble driven by the head moving (ears, trunk, antennae). */
+const actK=A=>A.E&&A.E.act>=0?A.E.act:-1, pulse=k=>k<0?0:Math.sin(Math.min(1,k)*Math.PI);
 const PINK='#FFB3C4',BLUSH='rgba(255,120,150,.45)';
 const lwOf=A=>Math.max(2.4,A.u*.045)/A.u;
 function curve(c,pts,w,col,lw){const p=new Path2D();p.moveTo(pts[0],pts[1]);if(pts.length===6)p.quadraticCurveTo(pts[2],pts[3],pts[4],pts[5]);else p.bezierCurveTo(pts[2],pts[3],pts[4],pts[5],pts[6],pts[7]);
@@ -185,7 +196,7 @@ function curve(c,pts,w,col,lw){const p=new Path2D();p.moveTo(pts[0],pts[1]);if(p
 function whiskers(c,A,lw,n=3,len=.55){const N=A.N;c.strokeStyle=INK;c.lineWidth=lw*.75;c.lineCap='round';
   for(const d of [-1,1])for(let k=0;k<n;k++){const y0=N.y+.06+k*.06,x0=N.x+d*.17;c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x0+d*len*.5,y0-.04+k*.02,x0+d*len,y0-.05+k*.09);c.stroke();}}
 function blush(c,A,col=BLUSH){c.fillStyle=col;for(const E of [A.EL,A.ER])c.fill(ell(E.x+(E===A.EL?-.08:.08),E.y+.33,.17,.1));}
-function earAt(c,A,lx,z,ly,ang,fn){const x=A.X(lx,z);c.save();c.translate(x,ly);c.rotate(ang);fn();c.restore();}
+function earAt(c,A,lx,z,ly,ang,fn){const x=A.X(lx,z);c.save();c.translate(x,A.Y(ly,z));c.rotate(ang);fn();c.restore();}
 
 const MASKS=[
  {id:'bunny',en:'Bunny',he:'ארנב',skin:'#FFF4EE',sound:()=>{[0,.11].forEach(a=>tone({f0:1300,f1:1900,dur:.08,type:'sine',vol:.22,at:a}));tone({f0:900,f1:1500,dur:.12,type:'triangle',vol:.12,at:.24});},
@@ -196,6 +207,7 @@ const MASKS=[
       if(flop>.05){c.save();c.translate(0,-L*.82);c.rotate(flop);sticker(c,ell(.02,-.12,.2,.2),'#FFF7F2',lw);c.restore();}});}
    blush(c,A);whiskers(c,A,lw);
    const U=A.UL;for(const d of [-1,1])sticker(c,ell(U.x+d*.052,U.y+.075,.05,.075),'#FFFFFF',lw*.7);
+   {const k=actK(A);if(k>=0)food(c,'carrot',A.M.x+.05,A.M.y+.12,k,lw);}
    sticker(c,ell(A.N.x,A.N.y-.01,.1,.075),'#FF8FA8',lw);c.fillStyle='rgba(255,255,255,.7)';c.fill(ell(A.N.x-.03,A.N.y-.035,.03,.02));}},
  {id:'cat',en:'Kitty',he:'חתלתול',skin:'#FFD9A8',sound:()=>{tone({f0:560,f1:820,dur:.2,type:'sawtooth',vol:.22,filter:1500,q:2});tone({f0:820,f1:470,dur:.34,type:'sawtooth',vol:.22,at:.18,filter:1300,q:2});},
   draw(c,A,st,t,lw){const T=-A.hh;
@@ -207,12 +219,13 @@ const MASKS=[
    blush(c,A);whiskers(c,A,lw,3,.6);
    const N=A.N,m=new Path2D();m.moveTo(N.x-.09,N.y-.05);m.quadraticCurveTo(N.x,N.y-.09,N.x+.09,N.y-.05);m.quadraticCurveTo(N.x+.03,N.y+.06,N.x,N.y+.06);m.quadraticCurveTo(N.x-.03,N.y+.06,N.x-.09,N.y-.05);
    sticker(c,m,'#FF8FA8',lw);c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();c.moveTo(N.x,N.y+.06);c.lineTo(N.x,N.y+.12);c.stroke();
-   for(const d of [-1,1]){c.beginPath();c.arc(N.x+d*.06,N.y+.12,.06,d<0?0:Math.PI*.05,d<0?Math.PI*.95:Math.PI);c.stroke();}}},
+   for(const d of [-1,1]){c.beginPath();c.arc(N.x+d*.06,N.y+.12,.06,d<0?0:Math.PI*.05,d<0?Math.PI*.95:Math.PI);c.stroke();}
+   {const k=actK(A);if(k>=0)food(c,'fish',A.M.x+.08,A.M.y+.14,k,lw);}}},
  {id:'puppy',en:'Puppy',he:'כלבלב',skin:'#E8C29A',sound:()=>{[0,.24].forEach(a=>{tone({f0:330,f1:170,dur:.15,type:'sawtooth',vol:.34,at:a,filter:650,q:1.4});noise({dur:.09,freq:900,vol:.25,at:a});});},
   draw(c,A,st,t,lw){const T=-A.hh;
    // tongue first (under the nose)
-   const M=A.M,tw=Math.sin(t*5)*.03+st.sx*.15;
-   {const p=new Path2D();p.moveTo(M.x-.12,M.y-.02);p.quadraticCurveTo(M.x-.14+tw,M.y+.38,M.x+tw,M.y+.38);p.quadraticCurveTo(M.x+.14+tw,M.y+.38,M.x+.12,M.y-.02);p.closePath();
+   const M=A.M,tw=Math.sin(t*5)*.03+st.sx*.15,tl=.38+(A.E?A.E.jaw:0)*.3+pulse(actK(A))*.15;
+   {const p=new Path2D();p.moveTo(M.x-.12,M.y-.02);p.quadraticCurveTo(M.x-.14+tw,M.y+tl,M.x+tw,M.y+tl);p.quadraticCurveTo(M.x+.14+tw,M.y+tl,M.x+.12,M.y-.02);p.closePath();
     sticker(c,p,'#FF7C93',lw);c.strokeStyle='#D9506A';c.lineWidth=lw*.7;c.beginPath();c.moveTo(M.x,M.y+.03);c.lineTo(M.x+tw*.7,M.y+.25);c.stroke();}
    for(const d of [-1,1]){const L=1.05,a=d*.12+st.sx*1.1-st.sy*.1*d;
     earAt(c,A,d*.96,.75,T+.5,a,()=>{const p=new Path2D();p.moveTo(-.16,0);p.bezierCurveTo(-.34,L*.35,-.3,L*.95,d*.02,L);p.bezierCurveTo(.3,L*.95,.3,L*.35,.16,0);p.quadraticCurveTo(0,-.08,-.16,0);
@@ -221,8 +234,8 @@ const MASKS=[
    const N=A.N;sticker(c,ell(N.x,N.y,.17,.12),'#2b2118',lw);c.fillStyle='rgba(255,255,255,.75)';c.fill(ell(N.x-.06,N.y-.04,.05,.03));
    for(const E of [A.EL,A.ER]){c.fillStyle='#8A5A35';c.fill(ell(E.x+(E===A.EL?.02:-.02),E.y-.22,.08,.05,E===A.EL?.3:-.3));}}},
  {id:'lion',en:'Lion',he:'אריה',skin:'#F7C96B',sound:()=>{noise({dur:.7,freq:420,vol:.5});tone({f0:150,f1:95,dur:.65,type:'sawtooth',vol:.3,filter:480,q:1.2});tone({f0:300,f1:190,dur:.5,type:'sawtooth',vol:.1,filter:900,q:2,at:.05});},
-  back(c,A,st,t,lw){const n=15,ry=A.hh*1.08;
-   const lobe=(k,r0,rad)=>{const a=k/n*Math.PI*2+st.sx*.12,s=Math.sin(a),co=Math.cos(a);return {x:A.X(co*r0,.35+.55*Math.abs(co)),y:s*ry*r0/1.15+.05,r:rad+.025*Math.sin(t*3+k*1.7)};};
+  back(c,A,st,t,lw){const n=15,pf=1+pulse(actK(A))*.22,ry=A.hh*1.08*pf;
+   const lobe=(k,r0,rad)=>{r0*=pf;const a=k/n*Math.PI*2+st.sx*.12,s=Math.sin(a),co=Math.cos(a);return {x:A.X(co*r0,.35+.55*Math.abs(co)),y:s*ry*r0/1.15+.05,r:rad+.025*Math.sin(t*3+k*1.7)};};
    for(const [r0,rad,col] of [[1.2,.36,'#C9742A'],[1.08,.27,'#F2A93B']]){
     const L=[];for(let k=0;k<n;k++)L.push(lobe(k+(rad<.3?.5:0),r0,rad));
     c.fillStyle=INK;for(const o of L)c.fill(ell(o.x,o.y,o.r+lw,o.r+lw));
@@ -231,9 +244,10 @@ const MASKS=[
   draw(c,A,st,t,lw){
    const N=A.N,p=new Path2D();p.moveTo(N.x-.12,N.y-.06);p.quadraticCurveTo(N.x,N.y-.1,N.x+.12,N.y-.06);p.quadraticCurveTo(N.x+.04,N.y+.08,N.x,N.y+.08);p.quadraticCurveTo(N.x-.04,N.y+.08,N.x-.12,N.y-.06);
    sticker(c,p,'#7A4A2A',lw);c.fillStyle=INK;for(const d of [-1,1])for(const [dx,dy] of [[.14,.13],[.21,.1],[.19,.19]])c.fill(ell(N.x+d*dx,N.y+dy,.018,.018));
-   blush(c,A,'rgba(230,110,60,.35)');}},
+   blush(c,A,'rgba(230,110,60,.35)');
+   {const k=actK(A);if(k>=0){c.save();c.globalAlpha=1-k;for(const d of [-1,0,1]){const r=.3+k*1.1,x=A.M.x+d*r*.6,y=A.M.y+.2+r*.5;curve(c,[x,y,x+d*.15+.1,y+.12,x+d*.05-.05,y+.25],.05,'#FFFFFF',lw*.5);}c.restore();}}}},
  {id:'frog',en:'Frog',he:'צפרדע',skin:'#9AD86F',sound:()=>{[0,.3].forEach(a=>{for(let i=0;i<3;i++)tone({f0:250,f1:340,dur:.05,type:'square',vol:.13,at:a+i*.055,filter:900,q:3});});},
-  draw(c,A,st,t,lw){const T=-A.hh,F=frogFly(A,t),zap=F.zap;
+  draw(c,A,st,t,lw){const T=-A.hh,F=frogFly(A,t),k=actK(A),zap=k>=0&&k<.5?k*2:F.zap;if(k>=.25)F.gone=true;
    // the fly buzzes round the head; every 4 s the tongue zaps it
    if(!F.gone){const fx=F.x,fy=F.y;c.fillStyle='rgba(255,255,255,.8)';c.strokeStyle=INK;c.lineWidth=lw*.6;
      for(const d of [-1,1]){const w=ell(fx+d*.05,fy-.07,.06,.035*(1+Math.sin(t*60)*.5),d*.5);c.fill(w);c.stroke(w);}
@@ -247,7 +261,7 @@ const MASKS=[
      if(blink>.5){const lx=Math.max(-.07,Math.min(.07,(F.x-x)*.08)),ly=Math.max(-.06,Math.min(.06,(F.y-y)*.08));c.fillStyle=INK;c.fill(ell(x+lx,y+ly,.09,.1));c.fillStyle='#fff';c.fill(ell(x+lx+.035,y+ly-.04,.03,.03));}
      else{c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();c.moveTo(x-.16,y);c.lineTo(x+.16,y);c.stroke();}}}},
  {id:'duck',en:'Duck',he:'ברווז',skin:'#FFE27A',sound:()=>{tone({f0:620,f1:420,dur:.13,type:'sawtooth',vol:.4,filter:1300,q:3});tone({f0:640,f1:380,dur:.16,type:'sawtooth',vol:.36,at:.17,filter:1200,q:3});},
-  draw(c,A,st,t,lw){const T=-A.hh,N=A.N,M=A.M,ph=t%3,open=Math.max(Math.max(0,1-Math.abs(ph-.25)/.2),Math.max(0,1-Math.abs(ph-.65)/.2))*.12;
+  draw(c,A,st,t,lw){const T=-A.hh,N=A.N,M=A.M,ph=t%3,open=Math.max(Math.max(Math.max(0,1-Math.abs(ph-.25)/.2),Math.max(0,1-Math.abs(ph-.65)/.2))*.12*(A.E&&A.E.live?0:1),(A.E?A.E.jaw:0)*.3);
    // tuft
    for(const k of [-1,0,1]){const x=A.X(k*.08,.3);curve(c,[x,T+.1,x+k*.2+st.sx*.4,T-.25,x+k*.32+.1+st.sx*.5,T-.12+(k?0:-.12)],.09,'#FFD84D',lw*.7);}
    blush(c,A);
@@ -262,6 +276,7 @@ const MASKS=[
     earAt(c,A,d*.72,.55,T+.12,a,()=>{sticker(c,ell(0,-.2,.42,.4),'#B9B2AD',lw);c.fillStyle=PINK;c.fill(ell(0,-.18,.27,.26));});}
    blush(c,A);whiskers(c,A,lw,3,.62);
    const U=A.UL;sticker(c,ell(U.x,U.y+.08,.055,.075),'#FFFFFF',lw*.7);
+   {const k=actK(A);if(k>=0)food(c,'cheese',A.M.x+.06,A.M.y+.12,k,lw);}
    sticker(c,ell(A.N.x,A.N.y,.08,.07),'#FF8FA8',lw);c.fillStyle='rgba(255,255,255,.7)';c.fill(ell(A.N.x-.025,A.N.y-.03,.025,.02));}},
  {id:'panda',en:'Panda',he:'פנדה',skin:'#FFFFFF',sound:()=>{[0,.2,.4].forEach(a=>{tone({f0:330,f1:220,dur:.09,type:'triangle',vol:.22,at:a});noise({dur:.05,freq:1500,vol:.12,at:a+.02});});},
   draw(c,A,st,t,lw){const T=-A.hh;
@@ -273,7 +288,8 @@ const MASKS=[
    for(const d of [-1,1]){const a=st.sx*.2;earAt(c,A,d*.62,.55,T+.06,a,()=>{sticker(c,ell(0,-.08,.25,.24),'#2b2118',lw);c.fillStyle='#5A5350';c.fill(ell(0,-.06,.12,.11));});}
    for(const E of [A.EL,A.ER]){const d=E===A.EL?-1:1;c.fillStyle='rgba(43,33,24,.5)';c.fill(ell(E.x+d*.02,E.y+.04,.22,.17,-d*.5));}
    blush(c,A);
-   const N=A.N;sticker(c,ell(N.x,N.y-.01,.11,.075),'#2b2118',lw);c.fillStyle='rgba(255,255,255,.7)';c.fill(ell(N.x-.04,N.y-.03,.03,.018));}},
+   const N=A.N;sticker(c,ell(N.x,N.y-.01,.11,.075),'#2b2118',lw);c.fillStyle='rgba(255,255,255,.7)';c.fill(ell(N.x-.04,N.y-.03,.03,.018));
+   {const k=actK(A);if(k>=0)food(c,'bamboo',A.M.x+.05,A.M.y+.12,k,lw);}}},
  {id:'elephant',en:'Elephant',he:'פיל',skin:'#C7CFD9',sound:()=>{tone({f0:280,f1:720,dur:.5,type:'sawtooth',vol:.3,filter:900,q:2});tone({f0:420,f1:1050,dur:.45,type:'sawtooth',vol:.14,filter:1400,q:3,at:.05});},
   back(c,A,st,t,lw){
    for(const d of [-1,1]){const flap=1+.1*Math.sin(t*3.2+d)+Math.min(.3,Math.abs(st.sx)*.5);
@@ -282,16 +298,18 @@ const MASKS=[
   draw(c,A,st,t,lw){
    blush(c,A);
    // trunk: from the nose down, swinging, the tip curls up
-   const N=A.N,sw=st.sx*1.3+Math.sin(t*1.6)*.18,L=1.05;
+   const N=A.N,ak=actK(A),up=pulse(ak),sw=(st.sx*1.3+Math.sin(t*1.6)*.18)*(1-up),L=1.05;
    const p=new Path2D();p.moveTo(N.x,N.y-.12);
-   const mx=N.x+sw*.35,my=N.y+L*.55,ex=N.x+sw*.9+.12,ey=N.y+L;
+   const mx=N.x+sw*.35+up*.35,my=N.y+L*.55-up*.55,ex=N.x+sw*.9+.12+up*.5,ey=N.y+L-up*1.75;
    p.bezierCurveTo(N.x,N.y+.25,mx,my-.2,mx+sw*.1,my);p.quadraticCurveTo(ex-.05,ey+.12,ex+.1,ey-.08);
    c.lineCap='round';c.lineJoin='round';c.strokeStyle=INK;c.lineWidth=.32+lw*2;c.stroke(p);c.strokeStyle='#B8C2CF';c.lineWidth=.32;c.stroke(p);
    c.strokeStyle='rgba(43,33,24,.45)';c.lineWidth=lw*.6;for(const k of [.3,.45,.6]){const y=N.y+L*k,x=N.x+sw*(k*.6);c.beginPath();c.moveTo(x-.08,y);c.quadraticCurveTo(x,y+.04,x+.08,y);c.stroke();}
-   sticker(c,ell(ex+.1,ey-.08,.14,.12),'#B8C2CF',lw);c.fillStyle=INK;c.fill(ell(ex+.1,ey-.08,.03,.025));}},
+   sticker(c,ell(ex+.1,ey-.08,.14,.12),'#B8C2CF',lw);c.fillStyle=INK;c.fill(ell(ex+.1,ey-.08,.03,.025));
+   if(ak>.2&&ak<1){const q=(ak-.2)/.8;for(let i=0;i<9;i++){const a=-1.9+i*.22,sp=.9+(i%3)*.25,x=ex+.1+Math.cos(a)*sp*q,y=ey-.08+Math.sin(a)*sp*q+2.2*q*q;
+     c.globalAlpha=1-q*.7;sticker(c,ell(x,y,.05,.07),'#8FD3FF',lw*.5);}c.globalAlpha=1;}}},
  {id:'bee',en:'Bee',he:'דבורה',skin:'#FFE27A',sound:()=>{tone({f0:210,f1:240,dur:.55,type:'sawtooth',vol:.12,filter:650,q:2});tone({f0:420,f1:470,dur:.55,type:'sawtooth',vol:.05,filter:1200,q:3});},
   back(c,A,st,t,lw){const T=-A.hh;
-   for(const d of [-1,1]){const x=A.X(d*1.02,.8),y=T*.45,f=.55+.45*Math.abs(Math.sin(t*28+d));
+   for(const d of [-1,1]){const x=A.X(d*1.02,.8),y=T*.45,f=.55+.45*Math.abs(Math.sin(t*(28+pulse(actK(A))*40)+d));
     c.save();c.translate(x,y);c.rotate(d*-.5);c.fillStyle='rgba(230,245,255,.75)';c.strokeStyle=INK;c.lineWidth=lw*.8;
     for(const [ox,oy,rx,ry] of [[d*.28,-.12,.3,.17],[d*.22,.12,.2,.12]]){const w=ell(ox,oy,rx,ry*f);c.fill(w);c.stroke(w);}c.restore();}},
   draw(c,A,st,t,lw){const T=-A.hh;
@@ -305,6 +323,18 @@ const MASKS=[
    blush(c,A);
    const N=A.N;sticker(c,ell(N.x,N.y,.07,.055),'#F6A24B',lw);}}
 ];
+/* food that appears at the mouth when the mouth opens, and is eaten in 3 bites */
+function food(c,kind,x,y,k,lw){const bites=Math.min(3,Math.floor(k*4)),sz=1-bites*.27;if(sz<=.05)return;
+  c.save();c.translate(x,y);c.rotate(-.5);c.scale(sz,1);
+  if(kind==='carrot'){const p=new Path2D();p.moveTo(-.05,-.06);p.lineTo(.42,0);p.lineTo(-.05,.06);p.quadraticCurveTo(-.1,0,-.05,-.06);sticker(c,p,'#FF8A2A',lw*.7);
+    if(sz>.9)for(const a of [-.5,0,.5]){c.save();c.translate(-.06,0);c.rotate(Math.PI+a);sticker(c,ell(.1,0,.1,.03),'#5DBB4A',lw*.5);c.restore();}}
+  if(kind==='fish'){sticker(c,ell(.18,0,.17,.08),'#7FC8F8',lw*.7);const tl=new Path2D();tl.moveTo(.34,0);tl.lineTo(.46,-.08);tl.lineTo(.46,.08);tl.closePath();sticker(c,tl,'#7FC8F8',lw*.6);c.fillStyle=INK;c.fill(ell(.08,-.02,.015,.015));}
+  if(kind==='cheese'){const p=new Path2D();p.moveTo(0,-.1);p.lineTo(.36,.02);p.lineTo(0,.12);p.closePath();sticker(c,p,'#FFD84D',lw*.7);c.fillStyle='#E8B820';c.fill(ell(.1,0,.03,.03));c.fill(ell(.2,.04,.025,.025));}
+  if(kind==='bamboo'){sticker(c,ell(.22,0,.24,.045),'#8BD16B',lw*.6);c.strokeStyle=INK;c.lineWidth=lw*.5;for(const x2 of [.12,.3]){c.beginPath();c.moveTo(x2,-.045);c.lineTo(x2,.045);c.stroke();}
+    if(sz>.9){c.save();c.translate(.4,-.03);c.rotate(-.6);sticker(c,ell(.08,0,.09,.03),'#5DBB4A',lw*.5);c.restore();}}
+  c.restore();
+  if(bites>0&&bites<3){c.fillStyle='rgba(255,220,150,.9)';for(let i=0;i<3;i++)c.fill(ell(x+.1+i*.05,y+.1+((k*7+i)%1)*.15,.02,.02));}
+}
 const MASK=Object.fromEntries(MASKS.map(m=>[m.id,m]));
 // the frog's fly: flies round the head on a 4 s loop, the tongue zaps it at 3.3 s, it's back at 4 s
 function frogFly(A,t){const ph=t%4,a=t*1.4,fx=Math.cos(a)*1.45,fy=-A.hh*.35+Math.sin(a*1.6)*.45;
@@ -313,14 +343,14 @@ function frogFly(A,t){const ph=t%4,a=t*1.4,fx=Math.cos(a)*1.45,fy=-A.hh*.35+Math
 /* draw one mask on a face (A), with pop scale and optional fade. part: 'back' | 'front' | both */
 function drawMask(c,A,id,st,t,pop=1,alpha=1,part){const m=MASK[id];if(!m||pop<=0.01)return;
   c.save();c.globalAlpha=alpha;c.translate(A.cx,A.cy);c.rotate(A.rot);
-  const s=A.u*pop;c.translate(A.N.x*A.u*(1-pop),A.N.y*A.u*(1-pop));c.scale(s,s);
+  pop*=1+.07*pulse(actK(A));const s=A.u*pop;c.translate(A.N.x*A.u*(1-pop),A.N.y*A.u*(1-pop));c.scale(s,s);
   const lw=lwOf(A)/pop;
   if(m.back&&part!=='front')m.back(c,A,st,t,lw);
   if(part!=='back')m.draw(c,A,st,t,lw);
   c.restore();}
 
 /* a little round animal head (the mask on a sticker face) — the peeking friend, the basket, the confetti */
-function tokenA(r){return {cx:0,cy:0,u:r,rot:0,yaw:0,hh:1.05,N:{x:0,y:.2},EL:{x:-.36,y:-.08},ER:{x:.36,y:-.08},M:{x:0,y:.48},UL:{x:0,y:.42},X:(lx,z)=>lx};}
+function tokenA(r){return {cx:0,cy:0,u:r,rot:0,yaw:0,hh:1.05,N:{x:0,y:.2},EL:{x:-.36,y:-.08},ER:{x:.36,y:-.08},M:{x:0,y:.48},UL:{x:0,y:.42},X:(lx,z)=>lx,Y:(ly,z)=>ly,E:NOE};}
 const ST0={sx:0,sy:0};
 function drawToken(c,x,y,r,id,t=0,rot=0,look=0){
   const m=MASK[id],A=tokenA(r),lw=lwOf(A);
@@ -340,29 +370,63 @@ function tokenCanvas(id,px=72){const k=id+px;if(tokenCache[k])return tokenCache[
 /* ================= TRACKING ================= */
 const video=$('v');
 let mode='demo',tracker=null,camOK=false,camTried=false,lastVT=-1;
-const face={ok:false,lastSeen:0,yaw:0,A:null};
+const face={ok:false,lastSeen:0,yaw:0,pitch:0,A:null,E:{jaw:0,smile:0,brow:0,eyes:0,kiss:0},hasE:false,ms:0};
+/* 2 Dec (Edgar): "it needs to follow very closely the head movements, so it feels like a mask, not a frame; lag close to 0".
+   · No fixed smoothing. Every number goes through a One-Euro filter: when the head moves fast the filter is almost
+     transparent (no lag), when it is still it removes the camera jitter.
+   · The mask is drawn on the very same camera frame the landmarks came from (track → render in one animation frame).
+   · Head pose (turn / nod) comes from MediaPipe's 3D face matrix; its sign is checked against the landmarks. */
+function OE(minCut,beta){let x=null,dx=0,t0=0;const al=(c,dt)=>{const r=2*Math.PI*c*dt;return r/(r+1);};
+  return (v,t)=>{if(x===null||t-t0>.3){x=v;dx=0;t0=t;return v;}const dt=Math.max(1e-3,t-t0);t0=t;
+    const d=(v-x)/dt;dx+=al(1,dt)*(d-dx);x+=al(minCut+beta*Math.abs(dx),dt)*(v-x);return x;};}
+const F={};const filt=(k,v,t,mc=2.2,b=.012)=>(F[k]||(F[k]=OE(mc,b)))(v,t);
+let signYaw=0,signPitch=0;   // agreement between the 3D matrix and the landmark estimate (sum, sign decides)
 function track(now){
   if(!tracker||video.readyState<2||video.currentTime===lastVT)return;lastVT=video.currentTime;
+  const t0=performance.now();
   let res;try{res=tracker.detectForVideo(video,now);}catch(e){return;}
+  face.ms+=((performance.now()-t0)-face.ms)*.1;
   const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];if(!lm){face.ok=false;return;}
-  const vw=video.videoWidth||640,vh=video.videoHeight||480,m=coverMap(video,W,H);
+  const vw=video.videoWidth||640,vh=video.videoHeight||480,m=coverMap(video,W,H),t=now/1000;
   const P=i=>({x:m.ox+(1-lm[i].x)*vw*m.s,y:m.oy+lm[i].y*vh*m.s});
   const avg=(i,j)=>{const a=P(i),b=P(j);return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
   let eL=avg(33,133),eR=avg(263,362);if(eL.x>eR.x)[eL,eR]=[eR,eL];
-  const rot=Math.atan2(eR.y-eL.y,eR.x-eL.x);
-  const T=P(10),B=P(152),cx=(T.x+B.x)/2,cy=(T.y+B.y)/2,halfH=Math.hypot(B.x-T.x,B.y-T.y)/2,u=halfH/1.28;
-  const co=Math.cos(-rot),si=Math.sin(-rot);
-  const L=p=>{const dx=p.x-cx,dy=p.y-cy;return {x:(dx*co-dy*si)/u,y:(dx*si+dy*co)/u};};
+  const rotRaw=Math.atan2(eR.y-eL.y,eR.x-eL.x);
+  const T=P(10),B=P(152);
+  // size from the 3D forehead–chin distance, so nodding doesn't shrink the mask
+  const d3=Math.hypot((lm[152].x-lm[10].x)*vw,(lm[152].y-lm[10].y)*vh,(lm[152].z-lm[10].z)*vw)*m.s;
+  const cxR=(T.x+B.x)/2,cyR=(T.y+B.y)/2,uR=d3/2/1.28;
+  const co=Math.cos(-rotRaw),si=Math.sin(-rotRaw);
+  const L=p=>{const dx=p.x-cxR,dy=p.y-cyR;return {x:(dx*co-dy*si)/uR,y:(dx*si+dy*co)/uR};};
   const N=L(P(1)),c1=L(P(234)),c2=L(P(454)),half=Math.max(.2,Math.abs(c2.x-c1.x)/2);
-  // head turn (yaw): how far the nose tip sits from the middle of the two sides of the face. + = nose toward screen-right
-  const yaw=Math.atan(((N.x-(c1.x+c2.x)/2)/half)*1.05);
-  const nA={cx,cy,u,rot,yaw,hh:-L(T).y,N,EL:L(eL),ER:L(eR),M:L(avg(13,14)),UL:L(P(13))};
-  if(!face.A||!face.ok)face.A=nA;
-  else{const k=.45,o=face.A;for(const key of ['cx','cy','u','rot','yaw','hh'])o[key]+=(nA[key]-o[key])*k;
-    for(const key of ['N','EL','ER','M','UL']){o[key].x+=(nA[key].x-o[key].x)*k;o[key].y+=(nA[key].y-o[key].y)*k;}}
-  face.yaw=face.A.yaw;face.ok=true;face.lastSeen=now;
+  // landmark estimates: turn = nose between the face sides (+ = nose to screen-right); nod = chin depth (+ = head up)
+  let yaw=Math.atan((N.x-(c1.x+c2.x)/2)/half);
+  let pitch=Math.atan2((lm[10].z-lm[152].z)*vw,(lm[152].y-lm[10].y)*vh);
+  const M=res.facialTransformationMatrixes&&res.facialTransformationMatrixes[0];
+  if(M&&M.data){const d=M.data,R=(r,c)=>d[c*4+r];   // column-major 4×4
+    const my=Math.atan2(R(0,2),R(2,2)),mp=Math.asin(Math.max(-1,Math.min(1,-R(1,2))));
+    if(Math.abs(yaw)>.08)signYaw=Math.max(-50,Math.min(50,signYaw+Math.sign(yaw*my)));
+    if(Math.abs(pitch)>.08)signPitch=Math.max(-50,Math.min(50,signPitch+Math.sign(pitch*mp)));
+    if(Math.abs(signYaw)>=3)yaw=my*Math.sign(signYaw);
+    if(Math.abs(signPitch)>=3)pitch=mp*Math.sign(signPitch);}
+  const A=face.A||{N:{},EL:{},ER:{},M:{},UL:{}};
+  A.cx=filt('cx',cxR,t);A.cy=filt('cy',cyR,t);A.u=filt('u',uR,t,1.5,.008);A.rot=filt('rot',rotRaw,t,2,1.2);
+  A.yaw=filt('yaw',yaw,t,2,1.2);A.pitch=filt('pitch',pitch,t,2,1.2);A.hh=filt('hh',-L(T).y,t,1.5,2);
+  const pts={N,EL:L(eL),ER:L(eR),M:L(avg(13,14)),UL:L(P(13))};
+  for(const k in pts){A[k].x=filt(k+'x',pts[k].x,t,2.2,3);A[k].y=filt(k+'y',pts[k].y,t,2.2,3);}
+  face.A=A;face.yaw=A.yaw;face.pitch=A.pitch;face.ok=true;face.lastSeen=now;
+  // face tricks (blendshapes)
+  const bs=res.faceBlendshapes&&res.faceBlendshapes[0];
+  if(bs&&bs.categories){const g={};for(const c of bs.categories)g[c.categoryName]=c.score;face.hasE=true;
+    const E=face.E,k=.6;
+    E.jaw+=((g.jawOpen||0)-E.jaw)*k;
+    E.smile+=((((g.mouthSmileLeft||0)+(g.mouthSmileRight||0))/2)-E.smile)*k;
+    E.brow+=(Math.max(g.browInnerUp||0,((g.browOuterUpLeft||0)+(g.browOuterUpRight||0))/2)-E.brow)*k;
+    E.eyes+=(Math.min(g.eyeBlinkLeft||0,g.eyeBlinkRight||0)-E.eyes)*k;
+    E.kiss+=((g.mouthPucker||0)-E.kiss)*k;}
 }
-function withX(A){const cy=Math.cos(A.yaw),sy=Math.sin(A.yaw);A.X=(lx,z)=>lx*cy-z*sy;return A;}
+function withX(A){const cy=Math.cos(A.yaw),sy=Math.sin(A.yaw),sp=Math.sin(A.pitch||0);A.X=(lx,z)=>lx*cy-z*sy;A.Y=(ly,z)=>ly+z*sp;A.E=A.E||NOE;return A;}
+const NOE={jaw:0,smile:0,brow:0,eyes:0,kiss:0,act:-1,actT:-9};
 
 /* no camera: a cartoon child; drag sideways to turn the head */
 let fakeYaw=0,drag={on:false,x0:0,v0:0};
@@ -387,11 +451,11 @@ async function play(){
   audio();SFX.go();musicStart();
   $('start').hidden=true;$('end').hidden=true;
   score=0;got=0;cur=null;prev=null;popT=-9;flyT=-9;phase='gap';gapT=.4;celebT=-1;side=Math.random()<.5?-1:1;puffs=[];stars=[];confetti=[];fakeYaw=0;
-  order=shuffle(MASKS.map(m=>m.id));
+  order=shuffle(MASKS.map(m=>m.id));fx=[];TR.actT=-9;Object.assign(trick,{open:false,smile:false,brow:false,eyes:false,fish:false,eyesT:0,browBase:null,hintT:0});trick.used=new Set();
   buildBasket();$('score').textContent='0';loadBest();$('hud').classList.add('on');
   if(!camTried){
     camTried=true;msg('ready');state='ready';
-    try{tracker=await camLoad(()=>startFaceTracker(video));camOK=true;mode='camera';}
+    try{tracker=await camLoad(()=>startFaceTracker(video,{outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true}));camOK=true;mode='camera';}
     catch(e){mode='finger';msg('');const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000);}
   } else mode=camOK?'camera':'finger';
   guide.reset();
@@ -400,7 +464,7 @@ async function play(){
 $('play').onclick=play;$('again').onclick=play;
 
 function curA(){   // the face the masks sit on this frame
-  if(mode==='camera'&&camOK&&state!=='menu'&&face.A)return withX(face.A);
+  if(mode==='camera'&&camOK&&state!=='menu'&&face.A){const A=withX(face.A);A.E=tricksOn?TR:NOE;return A;}
   return withX(cartoonA(state==='menu'?Math.sin(demoT*1.3)*.7:fakeYaw));}
 
 /* away: poof! the old mask flies off to the side, the new one lands */
@@ -445,6 +509,51 @@ function physics(A,dt){if(dt<=0)return;
   const K=75,C=5.5;st.vx+=(-K*st.sx-C*st.vx)*dt;st.vy+=(-K*st.sy-C*st.vy)*dt;
   st.sx=Math.max(-.6,Math.min(.6,st.sx+st.vx*dt));st.sy=Math.max(-.5,Math.min(.5,st.sy+st.vy*dt));}
 
+/* ================= FACE TRICKS ================= */
+const TR={jaw:0,smile:0,brow:0,eyes:0,kiss:0,act:-1,actT:-9,live:true};
+const trick={open:false,smile:false,brow:false,eyes:false,fish:false,eyesT:0,browBase:null,used:new Set(),hintT:0,hintI:0,lastFx:0};
+let fx=[];   // hearts, Zzz, bubbles, little stars (screen space, follow nothing once out)
+const HINTS=['hOpen','hSmile','hBrow','hEyes','hFish'],HKEY={hOpen:'open',hSmile:'smile',hBrow:'brow',hEyes:'eyes',hFish:'fish'};
+function heart(c,x,y,r,col='#FF7C9C'){const p=new Path2D();p.moveTo(x,y+r*.8);p.bezierCurveTo(x-r*1.4,y-r*.1,x-r*.7,y-r*1.1,x,y-r*.35);p.bezierCurveTo(x+r*.7,y-r*1.1,x+r*1.4,y-r*.1,x,y+r*.8);sticker(c,p,col,2.5);}
+function spawn(kind,x,y,u,n=1){for(let i=0;i<n;i++)fx.push({kind,x:x+(Math.random()-.5)*u*.3,y,vx:(Math.random()-.5)*u*.6,vy:-u*(.8+Math.random()*.6),life:1.6,l0:1.6,s:u*(.09+Math.random()*.05),ph:Math.random()*6});}
+function faceTo(A,lx,ly){const c=Math.cos(A.rot),s=Math.sin(A.rot);return {x:A.cx+(lx*c-ly*s)*A.u,y:A.cy+(lx*s+ly*c)*A.u};}
+function updateTricks(dt){
+  TR.act=TR.actT>=0&&tNow-TR.actT<1.1?(tNow-TR.actT)/1.1:-1;
+  if(!(tricksOn&&mode==='camera'&&face.ok&&face.hasE&&cur&&state==='play'))return;
+  const E=face.E,A=withX(face.A);
+  TR.jaw=Math.max(0,Math.min(1,(E.jaw-.08)/.5));TR.smile=E.smile;
+  // eyebrows: relative to this child's resting brows (slowly learned while they are down)
+  if(trick.browBase===null)trick.browBase=E.brow;if(E.brow<trick.browBase+.15)trick.browBase+=(E.brow-trick.browBase)*Math.min(1,dt*.5);
+  const brow=E.brow-trick.browBase;
+  const edge=(k,on,offC)=>{if(!trick[k]&&on){trick[k]=true;trick.used.add(k);return true;}if(trick[k]&&offC)trick[k]=false;return false;};
+  // 1) mouth open → the animal does its thing
+  if(edge('open',E.jaw>.38,E.jaw<.2)&&TR.act<0){TR.actT=tNow;MASK[cur].sound();if(cur==='puppy'||cur==='bunny'||cur==='mouse')st.vy-=3.5;
+    if(['bunny','cat','mouse','panda'].includes(cur))[.35,.6,.85].forEach(d=>setTimeout(()=>noise({dur:.06,freq:2600,vol:.22,type:'highpass'}),d*1100));}
+  // 2) big smile → hearts from the cheeks
+  edge('smile',E.smile>.55,E.smile<.35);
+  if(trick.smile&&tNow-trick.lastFx>.3){trick.lastFx=tNow;const d=Math.random()<.5?-1:1,p=faceTo(A,d*.55,.35);spawn('heart',p.x,p.y,A.u);SFX.tink(1.2);}
+  // 3) eyebrows up → ears jump, little stars
+  if(edge('brow',brow>.28,brow<.14)){st.vy-=5;SFX.boing();for(const d of [-1,1]){const p=faceTo(A,d*.5,-A.hh-.3);spawn('star',p.x,p.y,A.u,2);}}
+  // 4) both eyes closed for a moment → Zzz
+  if(E.eyes>.55){trick.eyesT+=dt;if(trick.eyesT>.35&&edge('eyes',true,false)){tone({f0:200,f1:150,dur:.6,type:'sine',vol:.1});}}
+  else{if(trick.eyes){trick.eyes=false;SFX.sparkle();}trick.eyesT=0;}
+  if(trick.eyes&&tNow-trick.lastFx>.55){trick.lastFx=tNow;const p=faceTo(A,.6,-A.hh);spawn('z',p.x,p.y,A.u);}
+  // 5) fish lips → bubbles
+  edge('fish',E.kiss>.6&&E.jaw<.3,E.kiss<.4);
+  if(trick.fish&&tNow-trick.lastFx>.22){trick.lastFx=tNow;const p=faceTo(A,A.M.x,A.M.y);spawn('bubble',p.x,p.y,A.u);tone({f0:500,f1:1300,dur:.07,type:'sine',vol:.08});}
+  // hints, one at a time, for tricks not tried yet (after the first mask, while waiting for a turn)
+  trick.hintT+=dt;
+  if(got>=1&&phase==='wait'&&trick.hintT>9){const next=HINTS.find(h=>!trick.used.has(HKEY[h]));trick.hintT=0;
+    if(next){const el=$('toast');el.textContent=UI[lang][next];el.classList.add('on');setTimeout(()=>el.classList.remove('on'),3500);}}
+}
+function drawFx(dt){fx=fx.filter(o=>(o.life-=dt)>0);
+  for(const o of fx){o.x+=o.vx*dt+Math.sin(tNow*3+o.ph)*o.s*.8*dt*3;o.y+=o.vy*dt;o.vx*=.97;const a=Math.min(1,o.life/o.l0*2);ctx.save();ctx.globalAlpha=a;
+    if(o.kind==='heart')heart(ctx,o.x,o.y,o.s);
+    else if(o.kind==='star')bigStar(ctx,o.x,o.y,o.s*1.3,o.ph+tNow*3);
+    else if(o.kind==='bubble'){ctx.fillStyle='rgba(190,235,255,.45)';ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(o.x,o.y,o.s*.9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fill(ell(o.x-o.s*.3,o.y-o.s*.3,o.s*.2,o.s*.14,-.6));}
+    else{ctx.font=`900 ${o.s*3}px Grandstander,Fredoka,sans-serif`;ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.lineJoin='round';ctx.strokeText('Z',o.x,o.y);ctx.fillStyle='#BFD7FF';ctx.fillText('Z',o.x,o.y);}
+    ctx.restore();}}
+
 let last=performance.now(),demoT=0,demoIdx=0,demoNext=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;tNow+=dt;
@@ -459,7 +568,7 @@ function frame(now){
     else{el.style.display='none';el.textContent='';state='play';SFX.boing();}
   }
   else if(state==='play'){
-    score+=dt;$('score').textContent=Math.floor(score);
+    score+=dt;$('score').textContent=Math.floor(score);updateTricks(dt);
     const lost=mode==='camera'&&(!face.ok||now-face.lastSeen>350);
     const yaw=mode==='camera'?(lost?lastYaw:face.yaw):fakeYaw;const deg=yaw*180/Math.PI,thr=turnDeg;
     if(!lost)lastYaw=yaw;
@@ -478,7 +587,7 @@ function frame(now){
       // back to the middle (face seen, turn under 40% of the goal, at least 6°)
       if(!lost&&Math.abs(deg)<Math.max(6,thr*.4))reveal();
     }
-    if(numsOn&&(mode==='camera'||swMode==='head')){const n=$('nums');n.classList.add('on');n.textContent=`turn ${Math.abs(deg).toFixed(0)}° ${deg>1?'→':deg<-1?'←':''}`;}
+    if(numsOn&&(mode==='camera'||swMode==='head')){const n=$('nums');n.classList.add('on');n.textContent=`turn ${Math.abs(deg).toFixed(0)}° ${deg>1?'→':deg<-1?'←':''}`+(mode==='camera'?` · nod ${(face.pitch*57.3).toFixed(0)}° · ${face.ms.toFixed(0)} ms`:'');}
     else $('nums').classList.remove('on');
   }
   render(dt);
@@ -513,6 +622,7 @@ function render(dt){
   else if(state==='play'&&phase==='away'&&tNow-flyT<.35){const k=1-(tNow-flyT)/.35;drawPeek(ctx,W,H,awaySide,order[got],k,tNow,SEE.on);}
   stars=stars.filter(o=>(o.life-=dt)>0);
   for(const o of stars){o.vy+=A.u*5*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.r+=dt*4;ctx.save();ctx.globalAlpha=Math.min(1,o.life*1.5);bigStar(ctx,o.x,o.y,o.s*1.6,o.r);ctx.restore();}
+  drawFx(dt);
   confetti=confetti.filter(o=>o.y<H+40);
   for(const o of confetti){o.x+=o.vx*dt+Math.sin(tNow*3+o.r)*30*dt;o.y+=o.vy*dt;o.r+=o.vr*dt;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.r);ctx.drawImage(tokenCanvas(o.id),-o.s,-o.s,o.s*2,o.s*2);ctx.restore();}
 }
@@ -525,6 +635,7 @@ function render(dt){
     const A=withX(cartoonA(yaw,w,h*1.05));A.cy-=h*.04;const K=A.kid;
     drawKid(c,w,h,w/2,K.neck-h*.04,K.hw,0,t,K.yp,0);
     hst.sx=-Math.sin(t*3)*.08*(o.wob||0);
+    if(o.E)A.E=o.E;
     if(id)drawMask(c,A,id,hst,t,o.pop??1);
     if(o.peek)drawPeek(c,w,h,o.peek.side,o.peek.id,o.peek.k,t,false);
     if(o.puff>0&&o.puff<1){const k=o.puff;for(let i=0;i<10;i++){const a=i/10*6.28,R=A.u*(.8+k*.9);c.save();c.globalAlpha=1-k;sticker(c,ell(A.cx+Math.cos(a)*R,A.cy+Math.sin(a)*R*.9,A.u*.3,A.u*.27),'#fff',2.5);c.restore();}}
@@ -535,7 +646,9 @@ function render(dt){
     {dur:2.8,cap:{en:'Turn your head to look — poof!',he:'מסובבים את הראש להסתכל — פוף!'},draw(c,w,h,t,k){const y=-seg(k,.05,.5)*.75,hit=k>.5;scene(c,w,h,t,y,hit?'bunny':null,{peek:hit?null:{side:-1,id:'bunny',k:1},puff:hit?(k-.5)/.35:0,pop:hit?.3+.7*elastic((k-.5)*2.2):1});}},
     {dur:3,cap:{en:'Look back — you are a bunny!',he:'מסתכלים חזרה — אתם ארנב!'},draw(c,w,h,t,k){scene(c,w,h,t,-.75*(1-seg(k,0,.4)),'bunny',{stars:k>.4,wob:1});}},
     {dur:3.4,cap:{en:'Again and again — 10 funny faces!',he:'שוב ושוב — 10 פרצופים מצחיקים!'},draw(c,w,h,t,k){const ids=['puppy','elephant','frog','duck'],i=Math.min(3,Math.floor(k*4)),kk=k*4-i,y=(i%2?1:-1)*.7*Math.sin(Math.min(1,kk*1.6)*Math.PI);
-      scene(c,w,h,t,y,ids[i],{pop:.3+.7*elastic(kk*2),wob:1});}}
+      scene(c,w,h,t,y,ids[i],{pop:.3+.7*elastic(kk*2),wob:1});}},
+    {dur:3,cap:{en:'Open your mouth — the lion roars!',he:'פותחים את הפה — האריה שואג!'},draw(c,w,h,t,k){const a=seg(k,.15,.2)>0&&k<.75?(k-.15)/.6:-1;scene(c,w,h,t,0,'lion',{E:{jaw:a>=0?1:0,smile:0,brow:0,eyes:0,kiss:0,act:a}});}},
+    {dur:3,cap:{en:'The elephant sprays water!',he:'הפיל מתיז מים!'},draw(c,w,h,t,k){const a=k>.1&&k<.8?(k-.1)/.7:-1;scene(c,w,h,t,0,'elephant',{E:{jaw:a>=0?1:0,smile:0,brow:0,eyes:0,kiss:0,act:a}});}}
   ]});
 }
 setupSee({onChange:()=>syncSound()});
