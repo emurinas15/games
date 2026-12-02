@@ -252,6 +252,42 @@ function earAt(c,A,lx,z,ly,ang,fn){const x=A.X(lx,z);c.save();c.translate(x,A.Y(
 function longEar(L,w,dir,tipBend=0){const p=new Path2D(),s=dir;p.moveTo(-w*.55,0);
   p.bezierCurveTo(-w*1.05,s*L*.35,-w*.8+tipBend,s*L*.92,tipBend*.6,s*L);p.bezierCurveTo(w*.8+tipBend,s*L*.92,w*1.05,s*L*.35,w*.55,0);p.quadraticCurveTo(0,-s*w*.25,-w*.55,0);return p;}
 
+/* Lion roar (2 Dec 22:08, Edgar: "more realistic"). Built from parts of a real roar:
+   a low, rough voice (saw + sub-octave, pitch rises then falls), growl roughness (fast amplitude flutter ~30 Hz),
+   throat formants ("aaoo"), breath noise, a slight grit, a short room echo, then two chesty grunts. ~2.3 s. */
+function lionRoar(a,dest,t0,vol=.9){
+  const out=a.createGain();out.gain.value=vol;
+  const echo=a.createDelay(.5);echo.delayTime.value=.11;const fb=a.createGain();fb.gain.value=.22;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;
+  out.connect(dest);out.connect(echo);echo.connect(lp);lp.connect(fb);fb.connect(echo);const eo=a.createGain();eo.gain.value=.35;lp.connect(eo);eo.connect(dest);
+  const shaper=a.createWaveShaper(),cur=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cur[i]=Math.tanh(x*2.2);}shaper.curve=cur;
+  const f1=a.createBiquadFilter();f1.type='bandpass';f1.frequency.value=480;f1.Q.value=2.2;
+  const f2=a.createBiquadFilter();f2.type='bandpass';f2.frequency.value=950;f2.Q.value=3;
+  const body=a.createBiquadFilter();body.type='lowpass';body.frequency.value=900;
+  const mix=a.createGain();mix.gain.value=1;
+  shaper.connect(f1);shaper.connect(f2);shaper.connect(body);
+  const g1=a.createGain();g1.gain.value=.9;f1.connect(g1);g1.connect(mix);const g2=a.createGain();g2.gain.value=.45;f2.connect(g2);g2.connect(mix);const g3=a.createGain();g3.gain.value=.8;body.connect(g3);g3.connect(mix);
+  mix.connect(out);
+  function call(t,dur,fs,amp,rough){
+    const env=a.createGain();env.gain.setValueAtTime(0.0001,t);
+    env.gain.exponentialRampToValueAtTime(amp*.5,t+dur*.12);env.gain.exponentialRampToValueAtTime(amp,t+dur*.35);
+    env.gain.setValueAtTime(amp,t+dur*.55);env.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    // roughness: amplitude flutter
+    const am=a.createGain();am.gain.value=1-rough*.5;const lfo=a.createOscillator();lfo.type='triangle';lfo.frequency.setValueAtTime(34,t);lfo.frequency.linearRampToValueAtTime(24,t+dur);
+    const lg=a.createGain();lg.gain.value=rough*.5;lfo.connect(lg);lg.connect(am.gain);
+    for(const [mul,type,g] of [[1,'sawtooth',.55],[.5,'sawtooth',.45],[1.01,'square',.12]]){const o=a.createOscillator();o.type=type;
+      o.frequency.setValueAtTime(fs[0]*mul,t);o.frequency.exponentialRampToValueAtTime(fs[1]*mul,t+dur*.4);o.frequency.exponentialRampToValueAtTime(fs[2]*mul,t+dur);
+      const jit=a.createOscillator();jit.frequency.value=7+Math.random()*3;const jg=a.createGain();jg.gain.value=fs[1]*mul*.03;jit.connect(jg);jg.connect(o.frequency);
+      const og=a.createGain();og.gain.value=g;o.connect(og);og.connect(am);o.start(t);o.stop(t+dur+.05);jit.start(t);jit.stop(t+dur+.05);}
+    // breath
+    const n=Math.floor(a.sampleRate*(dur+.05)),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    const ns=a.createBufferSource();ns.buffer=b;const nf=a.createBiquadFilter();nf.type='bandpass';nf.frequency.value=600;nf.Q.value=.7;const ng=a.createGain();ng.gain.value=.55;ns.connect(nf);nf.connect(ng);ng.connect(am);ns.start(t);
+    am.connect(env);env.connect(shaper);lfo.start(t);lfo.stop(t+dur+.05);
+  }
+  call(t0,1.45,[85,150,70],.9,.9);          // the big roar
+  call(t0+1.62,.32,[110,95,70],.55,1);       // grunt
+  call(t0+2.0,.3,[100,85,65],.45,1);         // grunt
+}
+
 const MASKS=[
  {id:'bunny',en:'Bunny',he:'ארנב',skin:'#FFF4EE',sound:()=>{[0,.11].forEach(a=>tone({f0:1300,f1:1900,dur:.08,type:'sine',vol:.22,at:a}));tone({f0:900,f1:1500,dur:.12,type:'triangle',vol:.12,at:.24});},
   back(c,A,st,t,lw){tint(c,A,'#F4EAE4',.5);},
@@ -297,7 +333,7 @@ const MASKS=[
    const N=A.N;gloss(c,N.x,N.y,.19,.13,'#2b2118',lw);c.fillStyle='#120c08';for(const d of [-1,1])c.fill(ell(N.x+d*.06,N.y+.03,.035,.022,d*.4));
    c.strokeStyle=INK;c.lineWidth=lw*.8;c.beginPath();c.moveTo(N.x,N.y+.12);c.lineTo(N.x,N.y+.17);c.stroke();
    for(const E of [A.EL,A.ER]){const d=E===A.EL?-1:1;soft(c,E.x+d*.02,E.y-.24,.1,.05,'#6E4428',.85,d*.3);}}},
- {id:'lion',en:'Lion',he:'אריה',skin:'#F7C96B',sound:()=>{noise({dur:.7,freq:420,vol:.5});tone({f0:150,f1:95,dur:.65,type:'sawtooth',vol:.3,filter:480,q:1.2});tone({f0:300,f1:190,dur:.5,type:'sawtooth',vol:.1,filter:900,q:2,at:.05});},
+ {id:'lion',en:'Lion',he:'אריה',skin:'#F7C96B',sound:()=>{if(S.AC&&S.BUS.sfx)lionRoar(S.AC,S.BUS.sfx,S.AC.currentTime+.02,.55);},
   back(c,A,st,t,lw){const pf=1+pulse(actK(A))*.2,cx=A.X(0,.6),cy=-.05;
    // mane: two fur rings, dark outside, golden inside; the face stays clear
    for(const [rx,ry,col,ph] of [[1.55,A.hh*1.32,'#B8632A',0],[1.32,A.hh*1.13,'#E59A35',.2]]){
