@@ -105,7 +105,7 @@ const guide=makeGuide('face',{},{target:{size:r=>Math.min(r.w*.4,r.h*.24),sizeMi
 const UI={
  en:{title:"Peekaboo Masks",sub:"Look away… and back! Every time you turn your head, you get a new funny animal face!",play:"Play",
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
-  g1:"The child sees their own face. A little animal peeks in from the side of the screen. When the child turns the head away (to look at it) — poof! — that animal's mask lands on their face, and when they look back at the phone they see it, with a sound and sparkles. The masks move with the head: ears swing, a trunk sways, antennae wobble. Ten masks to collect; the score is the time it took.",
+  g1:"The child sees their own face. After 5 seconds a little animal peeks in from the side of the screen and plays peekaboo. When the child turns the head away (to look at it) — poof! — that animal's mask lands on their face, and when they look back at the phone they see it, with a sound and sparkles. The masks move with the head: ears swing, a trunk sways, antennae wobble. Ten masks to collect; the score is the time it took.",
   swith:"Switch masks with",head:"Head turn",touch:"Touch",turn:"How far to turn",t15:"A little",t25:"Medium",t40:"Far",
   side:"Which side",any:"Any side",peek:"Animal's side",shownums:"Show numbers",music:"Music",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
   g2:"★ Stand the phone upright at the child's eye level, about 30–60 cm away, so the whole face and a little space above the head are in the picture. A turn counts after the head goes past the chosen angle and then comes back to the middle, so every mask is one full turn out and back.",
@@ -120,7 +120,7 @@ const UI={
   nocam:"No camera here. Drag sideways to turn the head, or switch to Touch in Settings.",aria:"Game area",s:" s"},
  he:{title:"מסכות קוקו",sub:"מסתכלים הצידה… וחוזרים! בכל סיבוב ראש מקבלים פרצוף חיה מצחיק חדש!",play:"שחקו",
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
-  g1:"הילד רואה את הפנים שלו. חיה קטנה מציצה מצד המסך. כשהילד מסובב את הראש הצידה (כדי להסתכל עליה) — פוף! — המסכה של החיה נוחתת על הפנים שלו, וכשהוא מסתכל חזרה לטלפון הוא רואה אותה, עם צליל ונצנצים. המסכות זזות עם הראש: אוזניים מתנדנדות, חדק מתנופף, מחושים רוטטים. עשר מסכות לאסוף; הניקוד הוא הזמן שלקח.",
+  g1:"הילד רואה את הפנים שלו. אחרי 5 שניות חיה קטנה מציצה מצד המסך ומשחקת קוקו. כשהילד מסובב את הראש הצידה (כדי להסתכל עליה) — פוף! — המסכה של החיה נוחתת על הפנים שלו, וכשהוא מסתכל חזרה לטלפון הוא רואה אותה, עם צליל ונצנצים. המסכות זזות עם הראש: אוזניים מתנדנדות, חדק מתנופף, מחושים רוטטים. עשר מסכות לאסוף; הניקוד הוא הזמן שלקח.",
   swith:"החלפת מסכה ב־",head:"סיבוב ראש",touch:"מגע",turn:"כמה לסובב",t15:"קצת",t25:"בינוני",t40:"הרבה",
   side:"לאיזה צד",any:"כל צד",peek:"הצד של החיה",shownums:"להציג מספרים",music:"מוזיקה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
   g2:"★ העמידו את הטלפון ישר בגובה העיניים של הילד, במרחק של כ־30–60 ס״מ, כך שכל הפנים ומעט מקום מעל הראש נראים בתמונה. סיבוב נספר אחרי שהראש עובר את הזווית שנבחרה וחוזר לאמצע, כך שכל מסכה היא סיבוב שלם הצידה וחזרה.",
@@ -596,7 +596,7 @@ function fillEnd(nb){const u=UI[lang];$('final').textContent=Math.round(score);$
 
 // touch: tap the screen to switch. No camera + head mode: drag sideways turns the cartoon head
 cv.addEventListener('pointerdown',e=>{
-  if(state==='play'&&swMode==='touch'&&phase==='wait'&&celebT<0){awaySide=side;reveal();return;}
+  if(state==='play'&&swMode==='touch'&&phase==='wait'&&celebT<0&&tNow-peekT>=PEEK_DELAY){awaySide=side;reveal();return;}
   drag={on:true,x0:e.clientX,v0:fakeYaw};});
 cv.addEventListener('pointermove',e=>{if(!drag.on||mode==='camera')return;fakeYaw=Math.max(-1,Math.min(1,drag.v0+(e.clientX-drag.x0)/W*2.4));});
 addEventListener('pointerup',()=>{drag.on=false;if(mode!=='camera')fakeYaw*=1;});
@@ -679,13 +679,21 @@ function frame(now){
     if(celebT>=0){celebT+=dt;if(celebT>2.6)endGame();}
     else if(phase==='gap'){gapT-=dt;if(gapT<=0){phase='wait';peekT=tNow;}}
     else if(phase==='wait'){
+      const tp=tNow-peekT-PEEK_DELAY;
+      if(tp<0){msg('');}
+      else{
+      {const u=tp-PK_IN,pu=u-dt;if(u>=0&&Math.floor((u-PK_BOO)/PK_LOOP)!==Math.floor((pu-PK_BOO)/PK_LOOP)&&u>=PK_BOO){   // BOO!
+        [523,659,784,1047].forEach((f,i)=>tone({f0:f,dur:.35,type:'triangle',vol:.07,at:i*.08}));
+        [0,.1].forEach((a,i)=>tone({f0:900+i*200,f1:1300+i*200,dur:.08,type:'sine',vol:.08,at:.36+a}));
+        const P=peekPos(W,H,side,1,SEE.on);if(!SEE.on)for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.5+(side<0?.4:-.4),sp=P.r*2.2;stars.push({x:P.x,y:P.y-P.r*.6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:a,life:.8,s:P.r*.09});}}}
       if(swMode==='head'){
         const dir=deg>0?1:-1,far=Math.abs(deg)>=thr||(lost&&Math.abs(lastYaw*180/Math.PI)>thr*.5);
         const okSide=sideMode==='any'||dir===side;
-        msg(Math.abs(deg)>thr*.5&&!okSide?'lookSide':tNow-peekT>2.5?(sideMode==='peek'?'lookSide':'look'):'');
+        msg(Math.abs(deg)>thr*.5&&!okSide?'lookSide':tp>4?(sideMode==='peek'?'lookSide':'look'):'');
         if(far&&okSide)goAway(dir);
         SEE.beacon(side,.4);
-      } else msg(tNow-peekT>3?'tap':'');
+      } else msg(tp>4?'tap':'');
+      }
     }
     else if(phase==='away'){
       // back to the middle (face seen, turn under 40% of the goal, at least 6°)
@@ -700,10 +708,39 @@ function frame(now){
 
 /* the friend peeking in from the side of the screen */
 const peekR=(w=W,h=H)=>Math.min(w,h)*.12;
-function drawPeek(c,w,h,sd,id,k,t,see){
-  const r=peekR(w,h)*(see?1.3:1),slide=seg(k,0,1),x=sd<0?-r*1.3+slide*r*1.75:w+r*1.3-slide*r*1.75,y=h*.46+Math.sin(t*2.2)*r*.12;
+/* 2 Dec 16:06 (Edgar): "the animal on the side appears after 5 s, and does a slow joyful peekaboo".
+   tp = seconds since it appeared: 0–1.6 slow slide in; then every 3.2 s: paws come up over the eyes (0.7 s),
+   stay hidden (0.6 s), BOO — paws spring out to the sides with a happy bounce (stars + a little tune), then
+   paws come back down and it smiles and sways. */
+const PEEK_DELAY=5,PK_IN=1.6,PK_LOOP=3.2,PK_BOO=1.3;
+const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+function peekPos(w,h,sd,k,see){const r=peekR(w,h)*(see?1.3:1),slide=ease(k);return {r,x:sd<0?-r*1.3+slide*r*2.1:w+r*1.3-slide*r*2.1,y:h*.46};}   // more of the friend shows
+function drawPeek(c,w,h,sd,id,k,t,see,tp=-1){
+  const P=peekPos(w,h,sd,k,see),r=P.r;let x=P.x,y=P.y+Math.sin(t*1.6)*r*.08;
+  // peekaboo pose
+  let cover=0,out=0,bounce=0;
+  if(tp>=PK_IN){const u=(tp-PK_IN)%PK_LOOP;
+    if(u<.7)cover=ease(u/.7);else if(u<PK_BOO)cover=1;
+    else if(u<PK_BOO+.35){const q=(u-PK_BOO)/.35;cover=1-ease(q*1.4);out=Math.sin(q*Math.PI*.5);}
+    else{const q=(u-PK_BOO-.35)/(PK_LOOP-PK_BOO-.35);out=1-ease(q*2.2);}
+    if(u>=PK_BOO)bounce=Math.exp(-(u-PK_BOO)*3.5)*Math.sin((u-PK_BOO)*14);}
   if(see)SEE.halo(c,x,y,r*1.5);
-  drawToken(c,x,y,r,id,t,sd*-.35+Math.sin(t*3)*.08,-sd);
+  const rot=sd*-.32+Math.sin(t*1.5)*.06;
+  c.save();c.translate(x,y);c.scale(1-bounce*.12,1+bounce*.16);
+  drawToken(c,0,0,r,id,t,rot,-sd);
+  // paws (the animal's own colour, pink pads)
+  const m=MASK[id];c.rotate(rot);
+  for(const d of [-1,1]){
+    const down={x:d*.5,y:1.12},eye={x:d*.36,y:-.06},side={x:d*1.05,y:-.45};
+    let px=down.x+(eye.x-down.x)*cover,py=down.y+(eye.y-down.y)*cover;
+    px+=(side.x-px)*out;py+=(side.y-py)*out;
+    if(cover<.02&&out<.02)continue;   // hidden below the chin
+    const wig=cover>.95?Math.sin(t*9+d)*.03:0,R=r*.3,X=px*r,Y=(py+wig)*r;
+    c.save();c.translate(X,Y);c.rotate(d*(.3-out*.9));
+    shade(c,ell(0,0,R,R*1.05),m.skin,2.5,0,0,R,{hi:.35,lo:.2});
+    c.fillStyle='#F6A8BB';c.fill(ell(0,R*.22,R*.42,R*.32));for(const k2 of [-1,0,1])c.fill(ell(k2*R*.42,-R*.38+Math.abs(k2)*R*.1,R*.14,R*.16));
+    c.restore();}
+  c.restore();
 }
 const elastic=k=>k>=1?1:1-Math.pow(2,-9*k)*Math.cos(k*11);
 function render(dt){
@@ -722,11 +759,11 @@ function render(dt){
   rings=rings.filter(o=>tNow-o.t0<.6);
   for(const o of rings){const k=(tNow-o.t0)/.6,R=A.u*(1+k*1.6);ctx.save();ctx.globalAlpha=(1-k)*.9;const g=ctx.createRadialGradient(A.cx,A.cy,R*.55,A.cx,A.cy,R);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,250,220,.9)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(A.cx,A.cy,R,0,7);ctx.fill();ctx.restore();}
   // the friend jumping from the side of the screen onto the face
-  if(jump){const k=Math.min(1,(tNow-jump.t0)/JUMP),e=k*k*(3-2*k),r0=peekR(),x0=jump.side<0?r0*.6:W-r0*.6,y0=H*.46;
+  if(jump){const k=Math.min(1,(tNow-jump.t0)/JUMP),e=k*k*(3-2*k),pp=peekPos(W,H,jump.side,1,SEE.on),r0=pp.r,x0=pp.x,y0=pp.y;
     const x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*Math.min(H*.18,A.u*2),r=r0+(A.u*.95-r0)*e;
     drawToken(ctx,x,y,r,jump.id,tNow,-jump.side*k*Math.PI*2*.5*(1-k)+(1-k)*-jump.side*.3,jump.side<0?1:-1);}
   // peeking friend
-  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND)drawPeek(ctx,W,H,side,order[got],Math.min(1,(tNow-peekT)/.6),tNow,SEE.on);
+  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND){const tp=tNow-peekT-PEEK_DELAY;if(tp>=0)drawPeek(ctx,W,H,side,order[got],tp/PK_IN,tNow,SEE.on,tp);}
   else if(state==='play'&&phase==='away'){const k=Math.max(.35,1-(tNow-hideT)/.4);drawPeek(ctx,W,H,awaySide,order[got],k,tNow,SEE.on);}   // hides half way, still peeking
   stars=stars.filter(o=>(o.life-=dt)>0);
   for(const o of stars){o.vy+=A.u*5*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.r+=dt*4;ctx.save();ctx.globalAlpha=Math.min(1,o.life*1.5);bigStar(ctx,o.x,o.y,o.s*1.6,o.r);ctx.restore();}
@@ -745,13 +782,13 @@ function render(dt){
     hst.sx=-Math.sin(t*3)*.08*(o.wob||0);
     if(o.E)A.E=o.E;
     if(id)drawMask(c,A,id,hst,t,o.pop??1);
-    if(o.peek)drawPeek(c,w,h,o.peek.side,o.peek.id,o.peek.k,t,false);
+    if(o.peek)drawPeek(c,w,h,o.peek.side,o.peek.id,o.peek.k,t,false,o.peek.tp??-1);
     if(o.jumpK!=null){const k=o.jumpK,e=k*k*(3-2*k),r0=Math.min(w,h)*.12,x0=r0*.6,y0=h*.46,x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*h*.15,r=r0+(A.u*.95-r0)*e;drawToken(c,x,y,r,o.jid,t,(1-k)*.3,1);}
     if(o.glow>0&&o.glow<1){const k=o.glow,R=A.u*(1+k*1.6);c.save();c.globalAlpha=(1-k)*.9;const g=c.createRadialGradient(A.cx,A.cy,R*.55,A.cx,A.cy,R);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,250,220,.9)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(A.cx,A.cy,R,0,7);c.fill();c.restore();}
     if(o.stars)for(let i=0;i<8;i++){const a=i/8*6.28+t;bigStar(c,A.cx+Math.cos(a)*A.u*1.9,A.cy+Math.sin(a)*A.u*1.7,10,a);}
   }
   setupHowTo({lang:()=>lang,play:()=>play(),steps:[
-    {dur:2.6,cap:{en:'A friend peeks in 👀',he:'חבר מציץ 👀'},draw(c,w,h,t,k){scene(c,w,h,t,0,null,{peek:{side:-1,id:'bunny',k:seg(k,.05,.4)}});}},
+    {dur:5,cap:{en:'A friend plays peekaboo 👀',he:'חבר משחק קוקו 👀'},draw(c,w,h,t,k){const tp=k*5;scene(c,w,h,t,0,null,{peek:{side:-1,id:'bunny',k:tp/PK_IN,tp}});}},
     {dur:2.6,cap:{en:'Turn your head to look… it hides!',he:'מסובבים את הראש… הוא מתחבא!'},draw(c,w,h,t,k){const y=-seg(k,.05,.45)*.75;scene(c,w,h,t,y,null,{peek:{side:-1,id:'bunny',k:1-seg(k,.5,.8)*.65}});}},
     {dur:3.4,cap:{en:'Look back — it jumps on your face!',he:'מסתכלים חזרה — הוא קופץ על הפנים!'},draw(c,w,h,t,k){const y=-.75*(1-seg(k,0,.25)),jk=k<.3?null:Math.min(1,(k-.3)/.2),on=k>=.5;
       scene(c,w,h,t,y,on?'bunny':null,{peek:k<.3?{side:-1,id:'bunny',k:.35}:null,jumpK:jk!=null&&jk<1?jk:null,jid:'bunny',glow:on?(k-.5)/.3:0,pop:on?.3+.7*elastic((k-.5)*2.5):1,stars:k>.55,wob:1});}},
