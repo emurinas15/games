@@ -529,7 +529,7 @@ function render(now,dt){
   // bubble & counter placement
   const b=$('bubble');b.style.left=(spR.x+spR.w/2)+'px';b.style.top=(spR.y+8)+'px';
   {const c=$('count');c.style.top=(spR.y+8)+'px';}
-  $('msg').style.top=(camR?camR.y+camR.h*.5:H*.45)+'px';
+  $('msg').style.top=(camR?camR.y+camR.h-46:H-70)+'px';   // 2 Dec (Edgar): not over the face
   $('cd').style.top=(camR?camR.y+camR.h*.45:H*.4)+'px';
   // falling leaves
   leaves=leaves.filter(l=>(l.life-=dt)>0&&l.y<H+30);

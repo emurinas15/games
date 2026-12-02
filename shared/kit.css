@@ -32,9 +32,10 @@ video{display:none}
 .lives canvas.lost{opacity:.22;filter:grayscale(1)}
 
 /* bubble message */
-.msg{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.9);background:#fff;border:3px solid var(--ink);border-radius:26px;padding:12px 20px;font:700 22px Fredoka,sans-serif;text-align:center;box-shadow:0 4px 0 var(--ink);z-index:6;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:86vw}
-.msg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 16px);transform:translateX(-50%);width:min(420px,calc(100vw - 24px));background:#fff;border:3px solid var(--ink);border-radius:20px;padding:8px 14px;font:600 15px Fredoka,sans-serif;text-align:center;box-shadow:0 3px 0 var(--ink);z-index:6;display:none}
+/* 2 Dec (Edgar): messages sit at the bottom of the screen, never over the player's face */
+.msg{position:fixed;left:50%;bottom:calc(var(--safe-b) + 18px);transform:translateX(-50%) scale(.9);background:#fff;border:3px solid var(--ink);border-radius:26px;padding:12px 20px;font:700 22px Fredoka,sans-serif;text-align:center;box-shadow:0 4px 0 var(--ink);z-index:6;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:86vw}
+.msg.on{opacity:1;transform:translateX(-50%) scale(1)}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 96px);transform:translateX(-50%);width:min(420px,calc(100vw - 24px));background:#fff;border:3px solid var(--ink);border-radius:20px;padding:8px 14px;font:600 15px Fredoka,sans-serif;text-align:center;box-shadow:0 3px 0 var(--ink);z-index:6;display:none}
 .toast.on{display:block}
 .count{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font:900 120px Grandstander,sans-serif;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;z-index:6;pointer-events:none;display:none;text-shadow:0 6px 0 var(--ink)}
 

@@ -13,7 +13,7 @@
 .pill.mid canvas{width:30px;height:30px}
 .lvl{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);font:900 44px Grandstander,sans-serif;max-width:94vw;color:#FFD84D;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);opacity:0;transition:opacity .25s,transform .25s;z-index:6;pointer-events:none;white-space:nowrap}
 .lvl.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.msg{top:calc(var(--safe-t) + 212px)}   /* below the level banner (they overlapped) */
+.msg{top:calc(var(--safe-t) + 212px);bottom:auto;transform:translate(-50%,-50%) scale(.9)}.msg.on{transform:translate(-50%,-50%) scale(1)}   /* below the level banner (they overlapped) */
 .lvl{top:calc(var(--safe-t) + 150px)}
 .count{top:48%;font-size:110px}
 .btn2{display:block;width:100%;margin-top:10px;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font:700 18px Fredoka,sans-serif;padding:8px 0;box-shadow:0 4px 0 var(--ink);cursor:pointer}
