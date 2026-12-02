@@ -225,6 +225,10 @@ let AC=null;
 let SPLASH_BUF=null;
 function loadSplash(a){fetch('../shared/sfx/splash.mp3').then(r=>r.arrayBuffer()).then(b=>a.decodeAudioData(b)).then(d=>{SPLASH_BUF=d;}).catch(()=>{});}
 function audio(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(AC&&!BUS.master){makeBuses(AC);loadSamples(AC,SONG_NOTES.pond);loadSplash(AC);} if(AC&&AC.state==='suspended')AC.resume(); return AC;}
+/* 2 Dec (Edgar): the first tap anywhere unlocks the sound (phones block sound that starts after the camera loads) */
+{const evs=['pointerdown','touchend','keydown','click'],go=()=>{const a=audio();if(!a)return;try{const b=a.createBuffer(1,1,22050),src=a.createBufferSource();src.buffer=b;src.connect(a.destination);src.start(0);}catch(e){}
+  const done=()=>{if(a.state==='running')evs.forEach(e=>document.removeEventListener(e,go,true));};if(a.state==='running')done();else a.resume().then(done).catch(()=>{});};
+ evs.forEach(e=>document.addEventListener(e,go,true));}
 function tone({f0=440,f1=f0,dur=.15,type='sine',vol=.25,at=0,filter=null,q=1}){
   const a=AC;if(!a)return;const t=a.currentTime+at;
   const o=a.createOscillator(),g=a.createGain();o.type=type;

@@ -27,6 +27,16 @@ export function audio() {
   if (S.AC.state === 'suspended') S.AC.resume();
   return S.AC;
 }
+/* 2 Dec (Edgar): games started silent — the sound engine was first made after the camera loaded (outside the tap), and phones
+   keep such sound blocked until the next tap (that was the 🔊 button). Now the very first tap anywhere unlocks the sound. */
+(function unlockOnFirstTap() {
+  const evs = ['pointerdown', 'touchend', 'keydown', 'click'];
+  const go = () => { const a = audio(); if (!a) return;
+    try { const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); } catch (e) {}   // iPhone needs a sound started inside the tap
+    if (a.state === 'running') evs.forEach(e => document.removeEventListener(e, go, true));
+    else a.resume().then(() => { if (a.state === 'running') evs.forEach(e => document.removeEventListener(e, go, true)); }).catch(() => {}); };
+  evs.forEach(e => document.addEventListener(e, go, true));
+})();
 function makeBuses(a) {
   const B = S.BUS;
   B.master = a.createGain(); B.master.connect(a.destination);
