@@ -595,7 +595,7 @@ function curA(){   // the face the masks sit on this frame
    giggle → the child looks back → the friend JUMPS from the side onto the face and becomes the mask (old mask
    tumbles off, a soft glow, stars, the animal's sound). The change happens where the child is looking. */
 const JUMP=.5;let jump=null,rings=[];
-function goAway(dir){awaySide=dir;phase='away';hideT=tNow;hideLv=peekLevel(tNow-peekT-PEEK_DELAY).lv;peekRust=1;
+function goAway(dir){awaySide=dir;phase='away';hideT=tNow;hideLv=peekLevel(tNow-peekT-peekDelay()).lv;peekRust=1;
   [0,.09,.18].forEach((a,i)=>tone({f0:700+i*140,f1:900+i*160,dur:.07,type:'sine',vol:.12,at:a}));   // a little giggle
   msg(swMode==='touch'?'':'back');}
 function reveal(){phase='jump';msg('');startJump(awaySide||side,order[got]);}
@@ -621,7 +621,7 @@ function fillEnd(nb){const u=UI[lang];$('final').textContent=Math.round(score);$
 
 // touch: tap the screen to switch. No camera + head mode: drag sideways turns the cartoon head
 cv.addEventListener('pointerdown',e=>{
-  if(state==='play'&&swMode==='touch'&&phase==='wait'&&celebT<0&&tNow-peekT>=PEEK_DELAY){awaySide=side;reveal();return;}
+  if(state==='play'&&swMode==='touch'&&phase==='wait'&&celebT<0&&tNow-peekT>=peekDelay()){awaySide=side;reveal();return;}
   drag={on:true,x0:e.clientX,v0:fakeYaw};});
 cv.addEventListener('pointermove',e=>{if(!drag.on||mode==='camera')return;fakeYaw=Math.max(-1,Math.min(1,drag.v0+(e.clientX-drag.x0)/W*2.4));});
 addEventListener('pointerup',()=>{drag.on=false;if(mode!=='camera')fakeYaw*=1;});
@@ -705,7 +705,7 @@ function frame(now){
     if(celebT>=0){celebT+=dt;if(celebT>2.6)endGame();}
     else if(phase==='gap'){gapT-=dt;if(gapT<=0){phase='wait';peekT=tNow;}}
     else if(phase==='wait'){
-      const tp=tNow-peekT-PEEK_DELAY;
+      const tp=tNow-peekT-peekDelay();
       if(tp<0){msg('');lastSeg=-1;}
       else{
       {const sg=peekLevel(tp).seg;if(sg!==lastSeg){
@@ -739,7 +739,7 @@ const peekR=(w=W,h=H)=>Math.min(w,h)*.12;
    5 s after each mask the friend slowly rises behind it until its eyes show, looks around, ducks (the bush rustles),
    then pops up with its whole head — and keeps doing little duck-and-peek moments. No paws.
    level: 0 = hidden behind the bush, 1 = eyes just over it, 2 = whole head up. */
-const PEEK_DELAY=5;
+const PEEK_DELAY=5,peekDelay=()=>got>=1?PEEK_DELAY:0;   // 2 Dec 17:23 (Edgar): the first friend comes right away; the 5 s wait is only after a mask
 const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
 function peekLevel(tp){if(tp<0)return {lv:0,look:0,seg:-1};
   if(tp<1.6)return {lv:ease(tp/1.6),look:0,seg:0};                          // slowly rises until the eyes show
@@ -801,7 +801,7 @@ function render(dt){
     const x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*Math.min(H*.18,A.u*2),r=r0+(A.u*.95-r0)*e;
     drawToken(ctx,x,y,r,jump.id,tNow,-jump.side*k*Math.PI*2*.5*(1-k)+(1-k)*-jump.side*.3,jump.side<0?1:-1);}
   // peeking friend
-  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND){const P=peekLevel(tNow-peekT-PEEK_DELAY);drawPeek(ctx,W,H,side,order[got],tNow,SEE.on,P.lv,P.look);}
+  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND){const P=peekLevel(tNow-peekT-peekDelay());drawPeek(ctx,W,H,side,order[got],tNow,SEE.on,P.lv,P.look);}
   else if(state==='play'&&phase==='away'){const k=Math.min(1,(tNow-hideT)/.3);drawPeek(ctx,W,H,awaySide,order[got],tNow,SEE.on,Math.max(0,hideLv*(1-k)));}   // ducks behind the bush
   else if(jump&&state==='play'){drawPeek(ctx,W,H,jump.side,jump.id,tNow,SEE.on,0,0,1-Math.min(1,(tNow-jump.t0)/JUMP));}
   stars=stars.filter(o=>(o.life-=dt)>0);
