@@ -107,7 +107,7 @@ const guide=makeGuide('face',{},{target:{size:r=>Math.min(r.w*.4,r.h*.24),sizeMi
 const UI={
  en:{title:"Peekaboo Masks",sub:"Look away… and back! Every time you turn your head, you get a new funny animal face!",play:"Play",
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
-  g1:"The child sees their own face. After 5 seconds a little animal peeks over a bush at the side of the screen. When the child turns the head away (to look at it) — poof! — that animal's mask lands on their face, and when they look back at the phone they see it, with a sound and sparkles. The masks move with the head: ears swing, a trunk sways, antennae wobble. Ten masks to collect; the score is the time it took.",
+  g1:"The child sees their own face. After 5 seconds a little animal peeks in and out from the side of the screen. When the child turns the head away (to look at it) — poof! — that animal's mask lands on their face, and when they look back at the phone they see it, with a sound and sparkles. The masks move with the head: ears swing, a trunk sways, antennae wobble. Ten masks to collect; the score is the time it took.",
   swith:"Switch masks with",head:"Head turn",touch:"Touch",turn:"How far to turn",t15:"A little",t25:"Medium",t40:"Far",
   side:"Which side",any:"Any side",peek:"Animal's side",shownums:"Show numbers",music:"Music",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
   g2:"★ Stand the phone upright at the child's eye level, about 30–60 cm away, so the whole face and a little space above the head are in the picture. A turn counts after the head goes past the chosen angle and then comes back to the middle, so every mask is one full turn out and back.",
@@ -122,7 +122,7 @@ const UI={
   nocam:"No camera here. Drag sideways to turn the head, or switch to Touch in Settings.",aria:"Game area",s:" s"},
  he:{title:"מסכות קוקו",sub:"מסתכלים הצידה… וחוזרים! בכל סיבוב ראש מקבלים פרצוף חיה מצחיק חדש!",play:"שחקו",
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
-  g1:"הילד רואה את הפנים שלו. אחרי 5 שניות חיה קטנה מציצה מעל שיח בצד המסך. כשהילד מסובב את הראש הצידה (כדי להסתכל עליה) — פוף! — המסכה של החיה נוחתת על הפנים שלו, וכשהוא מסתכל חזרה לטלפון הוא רואה אותה, עם צליל ונצנצים. המסכות זזות עם הראש: אוזניים מתנדנדות, חדק מתנופף, מחושים רוטטים. עשר מסכות לאסוף; הניקוד הוא הזמן שלקח.",
+  g1:"הילד רואה את הפנים שלו. אחרי 5 שניות חיה קטנה מציצה פנימה והחוצה מצד המסך. כשהילד מסובב את הראש הצידה (כדי להסתכל עליה) — פוף! — המסכה של החיה נוחתת על הפנים שלו, וכשהוא מסתכל חזרה לטלפון הוא רואה אותה, עם צליל ונצנצים. המסכות זזות עם הראש: אוזניים מתנדנדות, חדק מתנופף, מחושים רוטטים. עשר מסכות לאסוף; הניקוד הוא הזמן שלקח.",
   swith:"החלפת מסכה ב־",head:"סיבוב ראש",touch:"מגע",turn:"כמה לסובב",t15:"קצת",t25:"בינוני",t40:"הרבה",
   side:"לאיזה צד",any:"כל צד",peek:"הצד של החיה",shownums:"להציג מספרים",music:"מוזיקה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
   g2:"★ העמידו את הטלפון ישר בגובה העיניים של הילד, במרחק של כ־30–60 ס״מ, כך שכל הפנים ומעט מקום מעל הראש נראים בתמונה. סיבוב נספר אחרי שהראש עובר את הזווית שנבחרה וחוזר לאמצע, כך שכל מסכה היא סיבוב שלם הצידה וחזרה.",
@@ -219,6 +219,7 @@ function soft(c,x,y,rx,ry,col,a,rot=0){c.save();c.translate(x,y);c.rotate(rot);c
 /* fur colour aura that follows the real outline of the face (2 Dec, Edgar: stronger, the face's shape not an ellipse).
    A.oval = the face outline (MediaPipe face-oval points) in face units; cartoon faces fall back to an ellipse.
    Strong at the edge, fading inward; the middle of the face stays clear. */
+const LIP_IN=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95];   // inner lips, upper 78→308 then lower 324→95
 const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
 // head outline: the real face outline, blended into a smooth round head shape on big turns (past ~25°, fully by ~50°),
 // because the tracker's outline points fold over on the far side (2 Dec 17:32, Edgar: "more than 45° the mask gets distorted")
@@ -285,7 +286,7 @@ const MASKS=[
   back(c,A,st,t,lw){tint(c,A,'#A8743F',.42);},
   draw(c,A,st,t,lw){const T=-A.hh;
    const M=A.M,tw=Math.sin(t*5)*.03+st.sx*.15,tl=.4+(A.E?A.E.jaw:0)*.3+pulse(actK(A))*.15;
-   {const p=new Path2D();p.moveTo(M.x-.13,M.y-.02);p.bezierCurveTo(M.x-.17+tw,M.y+tl*.7,M.x-.1+tw,M.y+tl,M.x+tw,M.y+tl);p.bezierCurveTo(M.x+.1+tw,M.y+tl,M.x+.17+tw,M.y+tl*.7,M.x+.13,M.y-.02);p.closePath();
+   if(!(A.full&&A.lip)||actK(A)>=0){const p=new Path2D();p.moveTo(M.x-.13,M.y-.02);p.bezierCurveTo(M.x-.17+tw,M.y+tl*.7,M.x-.1+tw,M.y+tl,M.x+tw,M.y+tl);p.bezierCurveTo(M.x+.1+tw,M.y+tl,M.x+.17+tw,M.y+tl*.7,M.x+.13,M.y-.02);p.closePath();
     shade(c,p,'#FF6F8C',lw,M.x+tw,M.y+tl*.5,tl*.6,{hi:.3});c.strokeStyle='rgba(190,50,80,.7)';c.lineWidth=lw*.8;c.beginPath();c.moveTo(M.x,M.y+.03);c.quadraticCurveTo(M.x+tw*.5,M.y+tl*.5,M.x+tw*.7,M.y+tl*.75);c.stroke();
     c.fillStyle='rgba(255,255,255,.5)';c.fill(ell(M.x-.05+tw,M.y+tl*.45,.025,.07,.1));}
    for(const d of [-1,1]){const L=1.15,a=d*.1+st.sx*1.1-st.sy*.1*d;
@@ -330,7 +331,7 @@ const MASKS=[
      if(blink<.5){shade(c,ell(x,y-.01,.23,.12),'#5CAE3C',lw,x,y,.23);}}}},
  {id:'duck',en:'Duck',he:'ברווז',skin:'#FFE27A',sound:()=>{tone({f0:620,f1:420,dur:.13,type:'sawtooth',vol:.4,filter:1300,q:3});tone({f0:640,f1:380,dur:.16,type:'sawtooth',vol:.36,at:.17,filter:1200,q:3});},
   back(c,A,st,t,lw){tint(c,A,'#FFD84D',.5);},
-  draw(c,A,st,t,lw){const T=-A.hh,N=A.N,M=A.M,ph=t%3,open=Math.max(Math.max(Math.max(0,1-Math.abs(ph-.25)/.2),Math.max(0,1-Math.abs(ph-.65)/.2))*.12*(A.E&&A.E.live?0:1),(A.E?A.E.jaw:0)*.32);
+  draw(c,A,st,t,lw){const T=-A.hh,N=A.N,M=A.M,ph=t%3,open=Math.max(Math.max(Math.max(0,1-Math.abs(ph-.25)/.2),Math.max(0,1-Math.abs(ph-.65)/.2))*.12*(A.E&&A.E.live?0:1),(A.E?A.E.jaw:0)*.32,A.lip?Math.max(0,Math.hypot(A.lip[5].x-A.lip[15].x,A.lip[5].y-A.lip[15].y)-.02)*.9:0);   // bill talks with the real lips
    for(const k of [-1,0,1]){const x=A.X(k*.09,.3),y=A.Y(T+.12,.3),tip=[x+k*.22+st.sx*.4,y-.42+(k?.1:-.08)];
     const p=new Path2D();p.moveTo(x-.07,y);p.quadraticCurveTo(x+k*.05-.1,y-.3,tip[0],tip[1]);p.quadraticCurveTo(x+k*.08+.1,y-.22,x+.07,y);p.closePath();shade(c,p,'#FFD84D',lw*.8,x,y-.2,.25);}
    blush(c,A,'#FF8A60',.45);
@@ -469,6 +470,16 @@ function fullHead(c,A,m,lw,t){
     c.restore();
     const by=E.y-.27-Math.max(0,F.brow)*.14;c.strokeStyle=mix(skin,'k',.5);c.lineWidth=lw*1.4;c.beginPath();c.moveTo(E.x-.09*sx,by+.02);c.quadraticCurveTo(E.x,by-.04,E.x+.09*sx,by+.02);c.stroke();}
   if(m.id==='duck'||m.id==='elephant')return;   // bill / trunk cover the mouth
+  if(A.lip){   // camera: the animal's mouth IS the child's mouth opening (every word shape), 25% bigger, cartoon colours
+    const L=A.lip,n=L.length,cx=(L[0].x+L[10].x)/2,cy=(L[5].y+L[15].y)/2,G=1.25,Q=i=>{const q=L[(i+n)%n];return {x:cx+(q.x-cx)*G,y:cy+(q.y-cy)*G};};
+    const gap=Math.hypot(L[5].x-L[15].x,L[5].y-L[15].y)*G,wid=Math.hypot(L[0].x-L[10].x,L[0].y-L[10].y)*G;
+    const p=new Path2D();let a=Q(0),b=Q(1);p.moveTo((a.x+b.x)/2,(a.y+b.y)/2);for(let i=1;i<=n;i++){const q=Q(i),r=Q(i+1);p.quadraticCurveTo(q.x,q.y,(q.x+r.x)/2,(q.y+r.y)/2);}p.closePath();
+    if(gap>.035){shade(c,p,'#8A2E2E',0,cx,cy,wid*.5,{hi:.12,lo:.2});c.save();c.clip(p);
+      c.fillStyle='#FFFFFF';const top=Math.min(Q(5).y,Q(3).y,Q(7).y);c.fillRect(cx-wid,top-.02,wid*2,Math.min(.05,gap*.3)+.02);   // upper teeth
+      c.fillStyle='#FF7C93';c.fill(ell(cx,Q(15).y,wid*.32,Math.max(.03,gap*.42)));c.restore();
+      c.lineWidth=lw*1.1;c.strokeStyle=INK;c.lineJoin='round';c.stroke(p);}
+    else{c.strokeStyle=INK;c.lineWidth=lw*1.3;c.lineCap='round';c.beginPath();const q0=Q(0);c.moveTo(q0.x,q0.y);for(let i=1;i<=10;i++){const q=Q(i),r=Q(i+1);c.quadraticCurveTo(q.x,q.y,(q.x+r.x)/2,(q.y+r.y)/2);}c.stroke();}
+    return;}
   const M=A.M,j=Math.max(0,Math.min(1,(F.jaw-.06)/.45)),w=.14+.1*sm;
   if(j>.1||sm>.45){   // open mouth: round when the jaw opens, a wide grin with teeth when smiling
     const h=Math.max(.04+j*.2,sm*.13),lift=sm*.06,p=new Path2D();p.moveTo(M.x-w,M.y-.02-lift);p.quadraticCurveTo(M.x,M.y-.03,M.x+w,M.y-.02-lift);p.quadraticCurveTo(M.x+w*.85,M.y+h,M.x,M.y+h);p.quadraticCurveTo(M.x-w*.85,M.y+h,M.x-w,M.y-.02-lift);
@@ -552,6 +563,9 @@ function track(now){
   const pts={N,EL:L(eL),ER:L(eR),M:L(avg(13,14)),UL:L(P(13))};
   if(!A.oval)A.oval=OVAL.map(()=>({x:0,y:0}));
   OVAL.forEach((idx,j)=>{const q=L(P(idx));A.oval[j].x=filt('ox'+j,q.x,t,2.2,3);A.oval[j].y=filt('oy'+j,q.y,t,2.2,3);});
+  // inner lip outline for the talking mouth (2 Dec 22:00, Edgar: "the animal is talking instead of him") — light, fast filter
+  if(!A.lip)A.lip=LIP_IN.map(()=>({x:0,y:0}));
+  LIP_IN.forEach((idx,j)=>{const q=L(P(idx));A.lip[j].x=filt('lx'+j,q.x,t,4,8);A.lip[j].y=filt('ly'+j,q.y,t,4,8);});
   for(const k in pts){A[k].x=filt(k+'x',pts[k].x,t,2.2,3);A[k].y=filt(k+'y',pts[k].y,t,2.2,3);}
   face.A=A;face.yaw=A.yaw;face.pitch=A.pitch;face.ok=true;face.lastSeen=now;
   // face tricks (blendshapes)
@@ -614,7 +628,7 @@ function curA(){   // the face the masks sit on this frame
    giggle → the child looks back → the friend JUMPS from the side onto the face and becomes the mask (old mask
    tumbles off, a soft glow, stars, the animal's sound). The change happens where the child is looking. */
 const JUMP=.5;let jump=null,rings=[];
-function goAway(dir){awaySide=dir;phase='away';hideT=tNow;hideLv=peekLevel(tNow-peekT-peekDelay()).lv;peekRust=1;
+function goAway(dir){awaySide=dir;phase='away';hideT=tNow;hideLv=PK.lv;peekRust=1;
   [0,.09,.18].forEach((a,i)=>tone({f0:700+i*140,f1:900+i*160,dur:.07,type:'sine',vol:.12,at:a}));   // a little giggle
   msg(swMode==='touch'?'':'back');}
 function reveal(){phase='jump';msg('');startJump(awaySide||side,order[got]);}
@@ -719,16 +733,12 @@ function frame(now){
     const yaw=mode==='camera'?(lost?lastYaw:face.yaw):fakeYaw;const deg=yaw*180/Math.PI,thr=turnDeg;
     if(!lost)lastYaw=yaw;
     if(celebT>=0){celebT+=dt;if(celebT>2.6)endGame();}
-    else if(phase==='gap'){gapT-=dt;if(gapT<=0){phase='wait';peekT=tNow;}}
+    else if(phase==='gap'){gapT-=dt;if(gapT<=0){phase='wait';peekT=tNow;pkReset();}}
     else if(phase==='wait'){
       const tp=tNow-peekT-peekDelay();
       if(tp<0){msg('');lastSeg=-1;}
       else{
-      {const sg=peekLevel(tp).seg;if(sg!==lastSeg){
-        if(sg===2||sg===6){peekRust=1;noise({dur:.25,freq:3500,vol:.07,type:'highpass'});}                 // ducks: leaves rustle
-        if(sg===0||sg===8)peekRust=.5;
-        if(sg===4||sg===10){tone({f0:500,f1:950,dur:.12,type:'sine',vol:.09});peekRust=.6;}              // pops up
-        lastSeg=sg;}}
+      pkUpdate(dt);
       if(swMode==='head'){
         const dir=deg>0?1:-1,far=Math.abs(deg)>=thr||(lost&&Math.abs(lastYaw*180/Math.PI)>thr*.5);
         const okSide=sideMode==='any'||dir===side;
@@ -770,31 +780,36 @@ function peekLevel(tp){if(tp<0)return {lv:0,look:0,seg:-1};
   if(u<5)return {lv:ease((u-3.9)/1.1),look:0,seg:8};
   if(u<5.8)return {lv:1,look:Math.sin((u-5)/.8*Math.PI*2),seg:9};
   {const q=(u-5.8)/.6;return {lv:1+ease(q)+Math.sin(q*Math.PI)*.15,look:0,seg:10};}}
-function bushGeo(w,h,sd,see){const r=peekR(w,h)*(see?1.3:1);return {r,bx:sd<0?r*1.15:w-r*1.15,top:h*.5};}
-function peekY(G,lv){const a=G.top+G.r*2.4,b=G.top-G.r*.32,c2=G.top-G.r*1.12;return lv<=1?a+(b-a)*lv:b+(c2-b)*(lv-1);}
-const BUSH=[[-.95,.5,.5],[-.35,.32,.58],[.35,.3,.6],[.98,.52,.5],[-.7,.95,.6],[0,.85,.68],[.72,.95,.6]];
-function drawBush(c,G,t,rust,a=1){const r=G.r;c.save();c.globalAlpha=a;
-  const blobs=BUSH.map(([dx,dy,rad],i)=>{const wx=Math.sin(t*22+i*1.7)*rust*.05*r,x=G.bx+dx*r+wx,y=G.top+dy*r,R=rad*r;return {x,y,R,p:furPath(x,y,R,R*.92,11,.07,0,i)};});
-  // one leafy silhouette: outline all blobs first, then fill them (no lines inside)
-  c.lineWidth=5;c.strokeStyle=INK;c.lineJoin='round';for(const b of blobs)c.stroke(b.p);
-  const g=c.createLinearGradient(0,G.top-r*.4,0,G.top+r*1.6);g.addColorStop(0,'#7DCB6B');g.addColorStop(.5,'#5DBB4A');g.addColorStop(1,'#3E8F33');
-  c.fillStyle=g;for(const b of blobs)c.fill(b.p);
-  // pointed leaves on top of it
-  const LV=[[-.95,.2,-.6],[-.55,0,-.3],[-.1,-.05,.1],[.4,0,.4],[.85,.18,.7],[-.75,.6,-.9],[-.25,.45,-.2],[.25,.5,.3],[.7,.62,.9],[0,.95,0],[-.5,1.05,-.5],[.5,1.05,.5]];
-  LV.forEach(([dx,dy,ang],i)=>{const x=G.bx+dx*r+Math.sin(t*22+i)*rust*.04*r,y=G.top+dy*r,L=r*.34,rot=ang-Math.PI/2+Math.sin(t*1.3+i)*.05;
-    c.save();c.translate(x,y);c.rotate(rot);const lf=new Path2D();lf.moveTo(0,0);lf.quadraticCurveTo(L*.5,-L*.32,L,0);lf.quadraticCurveTo(L*.5,L*.32,0,0);
-    shade(c,lf,i%3?'#6CC04A':'#8BD16B',1.6,L*.5,0,L*.5,{hi:.35,lo:.2});c.strokeStyle='rgba(40,110,40,.55)';c.lineWidth=1.2;c.beginPath();c.moveTo(L*.08,0);c.lineTo(L*.85,0);c.stroke();c.restore();});
-  for(const [dx,dy,col] of [[-.45,.22,'#FFFFFF'],[.55,.3,'#FFC4D2'],[.05,.7,'#FFE27A']]){const x=G.bx+dx*r,y=G.top+dy*r,R=r*.07;
-    c.fillStyle=col;for(let k=0;k<5;k++){const a2=k/5*Math.PI*2;c.fill(ell(x+Math.cos(a2)*R,y+Math.sin(a2)*R,R*.75,R*.75));}c.fillStyle='#F6A24B';c.fill(ell(x,y,R*.6,R*.6));}
-  c.restore();}
+/* 2 Dec 22:00 (Edgar): "peek in and out of the side of the screen, no bush". The friend slides in from the
+   edge of the screen (leaning in, eyes first), looks around, slips back out, then leans in further — and repeats.
+   level: 0 = out of the screen, 1 = half its head in (eyes showing), 2 = almost all of its head in. */
+function bushGeo(w,h,sd,see){const r=peekR(w,h)*(see?1.3:1);return {r,sd,edge:sd<0?0:w,y:h*.46,H:h};}
+function peekPt(G,lv,yk){const a=-1.3,b=.2,c2=.95,o=lv<=1?a+(b-a)*lv:b+(c2-b)*(lv-1);return {x:G.edge-G.sd*o*G.r,y:yk!=null?yk*G.H:G.y};}
 let peekRust=0,lastPeek=null,lastSeg=-1;
-function drawPeek(c,w,h,sd,id,t,see,lv,look=0,bushA=1){
-  const G=bushGeo(w,h,sd,see),r=G.r,x=G.bx,y=peekY(G,lv)+Math.sin(t*1.7)*r*.03;
+/* random playful peeks (2 Dec 22:01, Edgar): each move picks a random next spot — eyes only, half in, far in, a quick
+   dart out and back in at a new height, a slow creep, a look this way and that. */
+const PK={lv:0,from:0,to:0,t:0,dur:1,hold:0,y:.46,look:0,wig:false,first:true};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function pkReset(){Object.assign(PK,{lv:0,from:0,to:1,t:0,dur:1.4,hold:rnd(.6,1.2),y:rnd(.32,.6),look:0,wig:true,first:true});}
+function pkNext(){PK.from=PK.lv;PK.t=0;PK.wig=false;PK.first=false;
+  if(PK.lv<.05){PK.y=rnd(.28,.62);PK.to=[1,1,1.4,2][Math.floor(Math.random()*4)];PK.dur=Math.random()<.4?rnd(.25,.4):rnd(.7,1.3);PK.hold=rnd(.5,1.4);PK.wig=Math.random()<.5;}
+  else{const r=Math.random();
+    if(r<.35){PK.to=0;PK.dur=rnd(.18,.35);PK.hold=rnd(.25,.9);}                       // darts out
+    else if(r<.7){PK.to=PK.lv<1.3?rnd(1.5,2.1):rnd(.75,1.1);PK.dur=rnd(.3,.7);PK.hold=rnd(.5,1.3);PK.wig=Math.random()<.5;}   // further in / back to eyes-only
+    else{PK.to=PK.lv;PK.dur=.01;PK.hold=rnd(.8,1.4);PK.wig=true;}}                    // stays and looks around
+  if(PK.to<.05&&PK.from>.5){noise({dur:.18,freq:1200,vol:.06});tone({f0:700,f1:400,dur:.15,type:'sine',vol:.06});}
+  else if(PK.to>=1.4&&PK.dur<.5){tone({f0:500,f1:950,dur:.12,type:'sine',vol:.09});}}
+function pkUpdate(dt){PK.t+=dt;const k=Math.min(1,PK.t/PK.dur),e=k<1?(PK.dur<.45?1-Math.pow(1-k,3):ease(k)):1;
+  PK.lv=PK.from+(PK.to-PK.from)*e+(k<1&&PK.to>PK.from?Math.sin(k*Math.PI)*.08:0);
+  PK.look=PK.wig&&k>=1?Math.sin((PK.t-PK.dur)*5)*.9:0;
+  if(PK.t>PK.dur+PK.hold)pkNext();}
+function drawPeek(c,w,h,sd,id,t,see,lv,look=0,yk){
+  if(lv<=.01)return;
+  const G=bushGeo(w,h,sd,see),r=G.r,P=peekPt(G,lv,yk),x=P.x,y=P.y+Math.sin(t*1.7)*r*.04;
   lastPeek={x,y,r};
-  if(lv>.02){c.save();c.beginPath();c.rect(-1e4,-1e4,2e4+w,1e4+G.top+G.r*.6);c.clip();   // behind the bush
-    if(see&&lv>.6)SEE.halo(c,x,y,r*1.4);
-    drawToken(c,x,y,r,id,t,look*.18+sd*-.08,look||-sd*.7);c.restore();}
-  drawBush(c,G,t,peekRust,bushA);
+  if(see&&lv>.6)SEE.halo(c,x,y,r*1.4);
+  const lean=sd*-.38*Math.min(1,lv)+sd*.12*Math.max(0,lv-1)+look*.15;   // leans in around the edge
+  drawToken(c,x,y,r,id,t,lean,look||-sd*.7);
 }
 const elastic=k=>k>=1?1:1-Math.pow(2,-9*k)*Math.cos(k*11);
 function render(dt){
@@ -813,13 +828,12 @@ function render(dt){
   rings=rings.filter(o=>tNow-o.t0<.6);
   for(const o of rings){const k=(tNow-o.t0)/.6,R=A.u*(1+k*1.6);ctx.save();ctx.globalAlpha=(1-k)*.9;const g=ctx.createRadialGradient(A.cx,A.cy,R*.55,A.cx,A.cy,R);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,250,220,.9)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(A.cx,A.cy,R,0,7);ctx.fill();ctx.restore();}
   // the friend jumping from the side of the screen onto the face
-  if(jump){const k=Math.min(1,(tNow-jump.t0)/JUMP),e=k*k*(3-2*k),G=bushGeo(W,H,jump.side,SEE.on),r0=G.r,x0=G.bx,y0=peekY(G,1.6);
+  if(jump){const k=Math.min(1,(tNow-jump.t0)/JUMP),e=k*k*(3-2*k),G=bushGeo(W,H,jump.side,SEE.on),r0=G.r,P0=peekPt(G,1.6,PK.y),x0=P0.x,y0=P0.y;
     const x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*Math.min(H*.18,A.u*2),r=r0+(A.u*.95-r0)*e;
     drawToken(ctx,x,y,r,jump.id,tNow,-jump.side*k*Math.PI*2*.5*(1-k)+(1-k)*-jump.side*.3,jump.side<0?1:-1);}
   // peeking friend
-  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND){const P=peekLevel(tNow-peekT-peekDelay());drawPeek(ctx,W,H,side,order[got],tNow,SEE.on,P.lv,P.look);}
-  else if(state==='play'&&phase==='away'){const k=Math.min(1,(tNow-hideT)/.3);drawPeek(ctx,W,H,awaySide,order[got],tNow,SEE.on,Math.max(0,hideLv*(1-k)));}   // ducks behind the bush
-  else if(jump&&state==='play'){drawPeek(ctx,W,H,jump.side,jump.id,tNow,SEE.on,0,0,1-Math.min(1,(tNow-jump.t0)/JUMP));}
+  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND){if(tNow-peekT>=peekDelay())drawPeek(ctx,W,H,side,order[got],tNow,SEE.on,PK.lv,PK.look,PK.y);}
+  else if(state==='play'&&phase==='away'){const k=Math.min(1,(tNow-hideT)/.3);drawPeek(ctx,W,H,awaySide,order[got],tNow,SEE.on,Math.max(0,hideLv*(1-k)),0,PK.y);}   // slips out of the screen
   stars=stars.filter(o=>(o.life-=dt)>0);
   for(const o of stars){o.vy+=A.u*5*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.r+=dt*4;ctx.save();ctx.globalAlpha=Math.min(1,o.life*1.5);bigStar(ctx,o.x,o.y,o.s*1.6,o.r);ctx.restore();}
   drawFx(dt);
@@ -838,12 +852,12 @@ function render(dt){
     if(o.E)A.E=o.E;A.full=fullOn;
     if(id)drawMask(c,A,id,hst,t,o.pop??1);
     if(o.peek){const P=o.peek.tp!=null?peekLevel(o.peek.tp):{lv:o.peek.lv,look:0};drawPeek(c,w,h,o.peek.side,o.peek.id,t,false,P.lv,P.look);}
-    if(o.jumpK!=null){const k=o.jumpK,e=k*k*(3-2*k),r0=Math.min(w,h)*.12,x0=bushGeo(w,h,-1,false).bx,y0=peekY(bushGeo(w,h,-1,false),1.6),x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*h*.15,r=r0+(A.u*.95-r0)*e;drawToken(c,x,y,r,o.jid,t,(1-k)*.3,1);}
+    if(o.jumpK!=null){const k=o.jumpK,e=k*k*(3-2*k),r0=Math.min(w,h)*.12,x0=peekPt(bushGeo(w,h,-1,false),1.6).x,y0=peekPt(bushGeo(w,h,-1,false),1.6).y,x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*h*.15,r=r0+(A.u*.95-r0)*e;drawToken(c,x,y,r,o.jid,t,(1-k)*.3,1);}
     if(o.glow>0&&o.glow<1){const k=o.glow,R=A.u*(1+k*1.6);c.save();c.globalAlpha=(1-k)*.9;const g=c.createRadialGradient(A.cx,A.cy,R*.55,A.cx,A.cy,R);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,250,220,.9)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(A.cx,A.cy,R,0,7);c.fill();c.restore();}
     if(o.stars)for(let i=0;i<8;i++){const a=i/8*6.28+t;bigStar(c,A.cx+Math.cos(a)*A.u*1.9,A.cy+Math.sin(a)*A.u*1.7,10,a);}
   }
   setupHowTo({lang:()=>lang,play:()=>play(),steps:[
-    {dur:5,cap:{en:'A friend peeks over the bush 👀',he:'חבר מציץ מעל השיח 👀'},draw(c,w,h,t,k){scene(c,w,h,t,0,null,{peek:{side:-1,id:'bunny',tp:k*5}});}},
+    {dur:5,cap:{en:'A friend peeks in 👀',he:'חבר מציץ 👀'},draw(c,w,h,t,k){scene(c,w,h,t,0,null,{peek:{side:-1,id:'bunny',tp:k*5}});}},
     {dur:2.6,cap:{en:'Turn your head to look… it hides!',he:'מסובבים את הראש… הוא מתחבא!'},draw(c,w,h,t,k){const y=-seg(k,.05,.45)*.75;scene(c,w,h,t,y,null,{peek:{side:-1,id:'bunny',lv:2*(1-seg(k,.5,.7))}});}},
     {dur:3.4,cap:{en:'Look back — it jumps on your face!',he:'מסתכלים חזרה — הוא קופץ על הפנים!'},draw(c,w,h,t,k){const y=-.75*(1-seg(k,0,.25)),jk=k<.3?null:Math.min(1,(k-.3)/.2),on=k>=.5;
       scene(c,w,h,t,y,on?'bunny':null,{peek:{side:-1,id:'bunny',lv:0},jumpK:jk!=null&&jk<1?jk:null,jid:'bunny',glow:on?(k-.5)/.3:0,pop:on?.3+.7*elastic((k-.5)*2.5):1,stars:k>.55,wob:1});}},
