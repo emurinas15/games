@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Peekaboo Masks · Bamboo Physio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;900&family=Fredoka:wght@500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+html,body{background:#7A5BB8}
+.basket{display:flex;gap:1px;align-items:center;min-height:40px;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:2px 7px;box-shadow:0 3px 0 var(--ink)}
+.basket canvas{width:24px;height:24px}
+.basket canvas.off{opacity:.25;filter:grayscale(1)}
+.basket canvas.pop{animation:pm-pop .5s ease-out}
+@keyframes pm-pop{0%{transform:scale(1)}40%{transform:scale(1.7)}100%{transform:scale(1)}}
+.nums{position:fixed;right:10px;bottom:calc(var(--safe-b) + 8px);background:rgba(255,255,255,.9);border:2px solid var(--ink);border-radius:12px;padding:3px 9px;font:600 13px Fredoka,sans-serif;z-index:5;display:none;direction:ltr}
+.nums.on{display:block}
+@media (max-width:380px){.basket canvas{width:20px;height:20px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted></video>
+
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 33 C 10 20, 20 9, 34 6 C 33 20, 24 31, 8 33 Z" fill="#7DCB6B" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 30 C 17 23, 23 16, 29 11" fill="none" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/></svg><span>Bamboo Physio</span></div>
+  <div class="tr"><button class="snd" id="snd" aria-pressed="false">🔊</button>
+  <div class="lang"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-he" aria-pressed="false">עב</button></div></div>
+</div>
+
+<div class="hud" id="hud">
+  <div class="pill"><b id="score">0</b><small id="t-sec">seconds</small></div>
+  <div class="basket" id="basket"></div>
+</div>
+
+<div class="msg" id="msg"></div>
+<div class="count" id="count"></div>
+<div class="toast" id="toast"></div>
+<div class="nums" id="nums"></div>
+
+<div class="card home kid" id="start">
+  <h1 id="t-title">Peekaboo Masks</h1>
+  <p class="sub" id="t-sub"></p>
+  <button class="btn" id="play"><span id="t-play">Play</span></button>
+  <p class="note" id="t-privacy"></p>
+  <details id="grown">
+    <summary id="t-grown">For grown-ups</summary>
+    <div class="g-body">
+      <p id="t-g1"></p>
+      <div class="g-row"><span id="t-swith">Switch masks with</span>
+        <div class="seg" id="mode-seg"><button data-v="head"></button><button data-v="touch"></button></div></div>
+      <div class="g-row"><span id="t-turn">How far to turn</span>
+        <div class="seg" id="turn-seg"><button data-v="15"></button><button data-v="25"></button><button data-v="40"></button></div></div>
+      <div class="g-row"><span id="t-side">Which side</span>
+        <div class="seg" id="side-seg"><button data-v="any"></button><button data-v="peek"></button></div></div>
+      <div class="g-row"><span id="t-shownums">Show numbers</span>
+        <div class="seg" id="nums-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-music">Music</span>
+        <div class="seg" id="music-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-sfx">Sound effects</span>
+        <div class="seg" id="sfx-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <p id="t-g2"></p>
+      <p id="t-g3"></p>
+      <p id="t-g4"></p>
+      <p class="mini" id="t-legal"></p>
+    </div>
+  </details>
+</div>
+
+<div class="card" id="end" hidden>
+  <div class="center"><span class="newbest" id="newbest" hidden></span></div>
+  <h1 id="t-over"></h1>
+  <div class="big-score"><span id="final">0</span><small id="t-sec2"></small></div>
+  <p class="best-line" id="best-line"></p>
+  <button class="btn" id="again"><span id="t-again">Play again</span></button>
+  <p class="note" id="t-privacy2"></p>
+</div>
+
+<script type="module">
+import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,startFaceTracker,coverMap,drawMirroredVideo,drawKid,camLoad} from '../shared/kit.js';
+import {makeGuide} from '../shared/guide.js';
+import {SEE,setupSee} from '../shared/see.js';
+import {setupHowTo,seg,bigStar} from '../shared/howto.js';
+// whole face in the picture, with room above the head for ears and antennae
+const guide=makeGuide('face',{},{target:{size:r=>Math.min(r.w*.4,r.h*.24),sizeMin:.5,sizeMax:2.1,dx:.22,dy:.2}});
+
+/* Peekaboo Masks — head rotation (2 Dec 2026, Edgar: "a Snapchat-like activity that only involves head movement;
+   funny animations and masks switch with every face looking away; toggle switch with touch or head movement").
+   The child sees their own face. A little animal friend peeks in from the side of the screen. The child turns the
+   head to look away (toward it, or to any side) → poof! a new animal mask lands on the face. Looking back at the phone
+   shows it: ta-da, an animal sound and sparkles. Ten masks to collect; score = the time it took.
+   Masks are sticker-style and bounce with the head: bunny ears swing, puppy ears and the elephant's trunk swing,
+   bee antennae wobble, the frog catches a fly with its tongue, the duck quacks.
+   Grown-ups: switch by head turn or by touch (tap the screen), how far to turn (15 / 25 / 40°), any side or the
+   animal's side. Turn = nose position between the two sides of the face (yaw), in the mirrored picture. */
+
+/* ================= TEXT ================= */
+const UI={
+ en:{title:"Peekaboo Masks",sub:"Look away… and back! Every time you turn your head, you get a new funny animal face!",play:"Play",
+  privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
+  g1:"The child sees their own face. A little animal peeks in from the side of the screen. When the child turns the head away (to look at it) — poof! — that animal's mask lands on their face, and when they look back at the phone they see it, with a sound and sparkles. The masks move with the head: ears swing, a trunk sways, antennae wobble. Ten masks to collect; the score is the time it took.",
+  swith:"Switch masks with",head:"Head turn",touch:"Touch",turn:"How far to turn",t15:"A little",t25:"Medium",t40:"Far",
+  side:"Which side",any:"Any side",peek:"Animal's side",shownums:"Show numbers",music:"Music",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
+  g2:"★ Stand the phone upright at the child's eye level, about 30–60 cm away, so the whole face and a little space above the head are in the picture. A turn counts after the head goes past the chosen angle and then comes back to the middle, so every mask is one full turn out and back.",
+  g3:"★ Any side: any turn counts (the animal still peeks from alternating sides as a hint). Animal's side: only a turn toward the side the animal peeks from counts, so turns alternate left and right. Touch: tapping the screen switches the mask — for children who aren't turning yet, or for a grown-up to play along.",
+  g4:"★ Show numbers is for the therapist: the head turn in degrees (0 = looking straight at the phone). This is a game estimate, not a measurement.",
+  legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0",
+  sec:"seconds",sec2:"seconds for ten masks",over:"Ten funny faces!",again:"Play again",newbest:"New record!",bestis:"Fastest: ",
+  ready:"Getting ready…",look:"Turn your head to the side!",lookSide:"Look at the animal!",back:"Now look back at me!",tap:"Tap the screen!",
+  nocam:"No camera here. Drag sideways to turn the head, or switch to Touch in Settings.",aria:"Game area",s:" s"},
+ he:{title:"מסכות קוקו",sub:"מסתכלים הצידה… וחוזרים! בכל סיבוב ראש מקבלים פרצוף חיה מצחיק חדש!",play:"שחקו",
+  privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
+  g1:"הילד רואה את הפנים שלו. חיה קטנה מציצה מצד המסך. כשהילד מסובב את הראש הצידה (כדי להסתכל עליה) — פוף! — המסכה של החיה נוחתת על הפנים שלו, וכשהוא מסתכל חזרה לטלפון הוא רואה אותה, עם צליל ונצנצים. המסכות זזות עם הראש: אוזניים מתנדנדות, חדק מתנופף, מחושים רוטטים. עשר מסכות לאסוף; הניקוד הוא הזמן שלקח.",
+  swith:"החלפת מסכה ב־",head:"סיבוב ראש",touch:"מגע",turn:"כמה לסובב",t15:"קצת",t25:"בינוני",t40:"הרבה",
+  side:"לאיזה צד",any:"כל צד",peek:"הצד של החיה",shownums:"להציג מספרים",music:"מוזיקה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
+  g2:"★ העמידו את הטלפון ישר בגובה העיניים של הילד, במרחק של כ־30–60 ס״מ, כך שכל הפנים ומעט מקום מעל הראש נראים בתמונה. סיבוב נספר אחרי שהראש עובר את הזווית שנבחרה וחוזר לאמצע, כך שכל מסכה היא סיבוב שלם הצידה וחזרה.",
+  g3:"★ כל צד: כל סיבוב נספר (החיה עדיין מציצה מצדדים מתחלפים כרמז). הצד של החיה: נספר רק סיבוב לצד שממנו החיה מציצה, כך שהסיבובים מתחלפים ימינה ושמאלה. מגע: נגיעה במסך מחליפה מסכה — לילדים שעוד לא מסובבים את הראש, או למבוגר שמשחק יחד.",
+  g4:"★ להציג מספרים – למטפל: סיבוב הראש במעלות (0 = מבט ישר לטלפון). זו הערכה של המשחק, לא מדידה.",
+  legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי כלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0",
+  sec:"שניות",sec2:"שניות לעשר מסכות",over:"עשרה פרצופים מצחיקים!",again:"עוד פעם",newbest:"שיא חדש!",bestis:"הכי מהר: ",
+  ready:"מתכוננים…",look:"סובבו את הראש הצידה!",lookSide:"הסתכלו על החיה!",back:"עכשיו הסתכלו אליי!",tap:"געו במסך!",
+  nocam:"אין כאן מצלמה. גררו לצדדים כדי לסובב את הראש, או בחרו ״מגע״ בהגדרות.",aria:"אזור המשחק",s:" שנ׳"}
+};
+
+/* ================= SETTINGS ================= */
+const ROUND=10;
+let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
+let swMode=LS.get('pm-mode','head');if(!['head','touch'].includes(swMode))swMode='head';
+let turnDeg=+LS.get('pm-turn','25');if(![15,25,40].includes(turnDeg))turnDeg=25;
+let sideMode=LS.get('pm-side','any');if(!['any','peek'].includes(sideMode))sideMode='any';
+let numsOn=LS.get('pm-nums','0')==='1';
+let best=0;
+const bestKey=()=>'pm-best-'+swMode+(swMode==='head'?turnDeg+sideMode:'');
+const loadBest=()=>{best=+LS.get(bestKey(),'0')||0;};
+
+S.track='dance';S.musicVol=.8;S.ambOn=false;
+const syncSound=bindSound(()=>UI[lang]);
+
+function segs(){
+  const u=UI[lang],mark=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));
+  document.querySelectorAll('#mode-seg button,#side-seg button').forEach(b=>b.textContent=u[b.dataset.v]);
+  document.querySelectorAll('#turn-seg button').forEach(b=>{b.innerHTML='';b.append(u['t'+b.dataset.v]);const sm=document.createElement('small');sm.textContent=' '+b.dataset.v+'°';sm.style.cssText='font-size:.72em;opacity:.7';b.append(sm);});
+  document.querySelectorAll('#nums-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
+  mark('mode-seg',swMode);mark('turn-seg',turnDeg);mark('side-seg',sideMode);mark('nums-seg',+numsOn);
+  // turn / side rows only matter for head turns
+  for(const id of ['turn-seg','side-seg'])$(id).closest('.g-row').style.opacity=swMode==='head'?'1':'.4';
+}
+function setLang(l){
+  lang=l;LS.set('bamboo-lang',l);const u=UI[l];
+  document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
+  for(const k of ['title','sub','play','privacy','grown','g1','swith','turn','side','shownums','music','sfx','g2','g3','g4','legal','sec','sec2','over','again'])
+    {const e=$('t-'+k);if(e)e.textContent=u[k];}
+  $('t-privacy2').textContent=u.privacy;
+  $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');
+  $('c').setAttribute('aria-label',u.aria);
+  segs();syncSound();if(msgKey)msg(msgKey);buildBasket();
+  if(!$('end').hidden)fillEnd(lastNew);
+}
+$('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
+const bindSeg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);segs();});
+bindSeg('mode-seg',v=>{swMode=v;LS.set('pm-mode',v);loadBest();});
+bindSeg('turn-seg',v=>{turnDeg=+v;LS.set('pm-turn',v);loadBest();});
+bindSeg('side-seg',v=>{sideMode=v;LS.set('pm-side',v);loadBest();});
+bindSeg('nums-seg',v=>{numsOn=v==='1';LS.set('pm-nums',v);});
+
+/* ================= CANVAS ================= */
+const cv=$('c'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener('resize',resize);resize();
+const BG='#7A5BB8';
+
+/* ================= THE MASKS (sticker style) =================
+   Everything is drawn in a face frame: origin = middle of the face (between forehead top and chin), x to the
+   screen-right, y down, 1 unit = half the face width, already turned with the head tilt.
+   A = {u, rot, yaw, hh (forehead top = -hh), N nose tip, EL/ER eyes (screen-left/right), M mouth, UL upper lip}
+   X(lx,z): sideways position of a point lx across and z behind the front of the face, turned by the head yaw.
+   st = {sx, sy}: springy wobble driven by the head moving (ears, trunk, antennae). */
+const PINK='#FFB3C4',BLUSH='rgba(255,120,150,.45)';
+const lwOf=A=>Math.max(2.4,A.u*.045)/A.u;
+function curve(c,pts,w,col,lw){const p=new Path2D();p.moveTo(pts[0],pts[1]);if(pts.length===6)p.quadraticCurveTo(pts[2],pts[3],pts[4],pts[5]);else p.bezierCurveTo(pts[2],pts[3],pts[4],pts[5],pts[6],pts[7]);
+  c.lineCap='round';c.lineJoin='round';c.strokeStyle=INK;c.lineWidth=w+lw*2;c.stroke(p);c.strokeStyle=col;c.lineWidth=w;c.stroke(p);}
+function whiskers(c,A,lw,n=3,len=.55){const N=A.N;c.strokeStyle=INK;c.lineWidth=lw*.75;c.lineCap='round';
+  for(const d of [-1,1])for(let k=0;k<n;k++){const y0=N.y+.06+k*.06,x0=N.x+d*.17;c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x0+d*len*.5,y0-.04+k*.02,x0+d*len,y0-.05+k*.09);c.stroke();}}
+function blush(c,A,col=BLUSH){c.fillStyle=col;for(const E of [A.EL,A.ER])c.fill(ell(E.x+(E===A.EL?-.08:.08),E.y+.33,.17,.1));}
+function earAt(c,A,lx,z,ly,ang,fn){const x=A.X(lx,z);c.save();c.translate(x,ly);c.rotate(ang);fn();c.restore();}
+
+const MASKS=[
+ {id:'bunny',en:'Bunny',he:'ארנב',skin:'#FFF4EE',sound:()=>{[0,.11].forEach(a=>tone({f0:1300,f1:1900,dur:.08,type:'sine',vol:.22,at:a}));tone({f0:900,f1:1500,dur:.12,type:'triangle',vol:.12,at:.24});},
+  draw(c,A,st,t,lw){const T=-A.hh;
+   for(const d of [-1,1]){const L=1.3,a=d*.16+st.sx*.9+Math.sin(t*2.1+d)*.035-st.sy*d*.15;
+    earAt(c,A,d*.36,.45,T+.16,a,()=>{const flop=d>0?.25+st.sy*.3:0;
+      sticker(c,ell(0,-L*.48,.23,L*.5),'#FFF7F2',lw);c.fillStyle=PINK;c.fill(ell(0,-L*.46,.1,L*.37));
+      if(flop>.05){c.save();c.translate(0,-L*.82);c.rotate(flop);sticker(c,ell(.02,-.12,.2,.2),'#FFF7F2',lw);c.restore();}});}
+   blush(c,A);whiskers(c,A,lw);
+   const U=A.UL;for(const d of [-1,1])sticker(c,ell(U.x+d*.052,U.y+.075,.05,.075),'#FFFFFF',lw*.7);
+   sticker(c,ell(A.N.x,A.N.y-.01,.1,.075),'#FF8FA8',lw);c.fillStyle='rgba(255,255,255,.7)';c.fill(ell(A.N.x-.03,A.N.y-.035,.03,.02));}},
+ {id:'cat',en:'Kitty',he:'חתלתול',skin:'#FFD9A8',sound:()=>{tone({f0:560,f1:820,dur:.2,type:'sawtooth',vol:.22,filter:1500,q:2});tone({f0:820,f1:470,dur:.34,type:'sawtooth',vol:.22,at:.18,filter:1300,q:2});},
+  draw(c,A,st,t,lw){const T=-A.hh;
+   for(const d of [-1,1]){const a=d*.28+st.sx*.35+(Math.sin(t*1.7)>.97&&d>0?.25:0);
+    earAt(c,A,d*.56,.5,T+.24,a,()=>{const p=new Path2D();p.moveTo(-.27,.06);p.quadraticCurveTo(-.2,-.45,d*.02,-.66);p.quadraticCurveTo(.2,-.45,.27,.06);p.quadraticCurveTo(0,.12,-.27,.06);
+      sticker(c,p,'#F6A24B',lw);const q=new Path2D();q.moveTo(-.14,0);q.quadraticCurveTo(-.1,-.32,d*.01,-.47);q.quadraticCurveTo(.1,-.32,.14,0);q.closePath();c.fillStyle=PINK;c.fill(q);});}
+   // forehead stripes
+   for(const k of [-1,0,1]){const x=A.X(k*.17,.05);curve(c,[x,T+.08,x+k*.03,T+.2,x,T+.3],.055,'#E8892F',lw*.5);}
+   blush(c,A);whiskers(c,A,lw,3,.6);
+   const N=A.N,m=new Path2D();m.moveTo(N.x-.09,N.y-.05);m.quadraticCurveTo(N.x,N.y-.09,N.x+.09,N.y-.05);m.quadraticCurveTo(N.x+.03,N.y+.06,N.x,N.y+.06);m.quadraticCurveTo(N.x-.03,N.y+.06,N.x-.09,N.y-.05);
+   sticker(c,m,'#FF8FA8',lw);c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();c.moveTo(N.x,N.y+.06);c.lineTo(N.x,N.y+.12);c.stroke();
+   for(const d of [-1,1]){c.beginPath();c.arc(N.x+d*.06,N.y+.12,.06,d<0?0:Math.PI*.05,d<0?Math.PI*.95:Math.PI);c.stroke();}}},
+ {id:'puppy',en:'Puppy',he:'כלבלב',skin:'#E8C29A',sound:()=>{[0,.24].forEach(a=>{tone({f0:330,f1:170,dur:.15,type:'sawtooth',vol:.34,at:a,filter:650,q:1.4});noise({dur:.09,freq:900,vol:.25,at:a});});},
+  draw(c,A,st,t,lw){const T=-A.hh;
+   // tongue first (under the nose)
+   const M=A.M,tw=Math.sin(t*5)*.03+st.sx*.15;
+   {const p=new Path2D();p.moveTo(M.x-.12,M.y-.02);p.quadraticCurveTo(M.x-.14+tw,M.y+.38,M.x+tw,M.y+.38);p.quadraticCurveTo(M.x+.14+tw,M.y+.38,M.x+.12,M.y-.02);p.closePath();
+    sticker(c,p,'#FF7C93',lw);c.strokeStyle='#D9506A';c.lineWidth=lw*.7;c.beginPath();c.moveTo(M.x,M.y+.03);c.lineTo(M.x+tw*.7,M.y+.25);c.stroke();}
+   for(const d of [-1,1]){const L=1.05,a=d*.12+st.sx*1.1-st.sy*.1*d;
+    earAt(c,A,d*.96,.75,T+.5,a,()=>{const p=new Path2D();p.moveTo(-.16,0);p.bezierCurveTo(-.34,L*.35,-.3,L*.95,d*.02,L);p.bezierCurveTo(.3,L*.95,.3,L*.35,.16,0);p.quadraticCurveTo(0,-.08,-.16,0);
+      sticker(c,p,'#9C6B45',lw);if(d<0){c.fillStyle='#6E4A2E';c.fill(ell(-.04,L*.55,.12,.16));}});}
+   blush(c,A);
+   const N=A.N;sticker(c,ell(N.x,N.y,.17,.12),'#2b2118',lw);c.fillStyle='rgba(255,255,255,.75)';c.fill(ell(N.x-.06,N.y-.04,.05,.03));
+   for(const E of [A.EL,A.ER]){c.fillStyle='#8A5A35';c.fill(ell(E.x+(E===A.EL?.02:-.02),E.y-.22,.08,.05,E===A.EL?.3:-.3));}}},
+ {id:'lion',en:'Lion',he:'אריה',skin:'#F7C96B',sound:()=>{noise({dur:.7,freq:420,vol:.5});tone({f0:150,f1:95,dur:.65,type:'sawtooth',vol:.3,filter:480,q:1.2});tone({f0:300,f1:190,dur:.5,type:'sawtooth',vol:.1,filter:900,q:2,at:.05});},
+  back(c,A,st,t,lw){const n=15,ry=A.hh*1.08;
+   const lobe=(k,r0,rad)=>{const a=k/n*Math.PI*2+st.sx*.12,s=Math.sin(a),co=Math.cos(a);return {x:A.X(co*r0,.35+.55*Math.abs(co)),y:s*ry*r0/1.15+.05,r:rad+.025*Math.sin(t*3+k*1.7)};};
+   for(const [r0,rad,col] of [[1.2,.36,'#C9742A'],[1.08,.27,'#F2A93B']]){
+    const L=[];for(let k=0;k<n;k++)L.push(lobe(k+(rad<.3?.5:0),r0,rad));
+    c.fillStyle=INK;for(const o of L)c.fill(ell(o.x,o.y,o.r+lw,o.r+lw));
+    c.fillStyle=col;for(const o of L)c.fill(ell(o.x,o.y,o.r,o.r));}
+   for(const d of [-1,1]){const x=A.X(d*.58,.5);sticker(c,ell(x,-A.hh-.02,.2,.19),'#E39A3A',lw);c.fillStyle='#C9742A';c.fill(ell(x,-A.hh+.01,.1,.09));}},
+  draw(c,A,st,t,lw){
+   const N=A.N,p=new Path2D();p.moveTo(N.x-.12,N.y-.06);p.quadraticCurveTo(N.x,N.y-.1,N.x+.12,N.y-.06);p.quadraticCurveTo(N.x+.04,N.y+.08,N.x,N.y+.08);p.quadraticCurveTo(N.x-.04,N.y+.08,N.x-.12,N.y-.06);
+   sticker(c,p,'#7A4A2A',lw);c.fillStyle=INK;for(const d of [-1,1])for(const [dx,dy] of [[.14,.13],[.21,.1],[.19,.19]])c.fill(ell(N.x+d*dx,N.y+dy,.018,.018));
+   blush(c,A,'rgba(230,110,60,.35)');}},
+ {id:'frog',en:'Frog',he:'צפרדע',skin:'#9AD86F',sound:()=>{[0,.3].forEach(a=>{for(let i=0;i<3;i++)tone({f0:250,f1:340,dur:.05,type:'square',vol:.13,at:a+i*.055,filter:900,q:3});});},
+  draw(c,A,st,t,lw){const T=-A.hh,F=frogFly(A,t),zap=F.zap;
+   // the fly buzzes round the head; every 4 s the tongue zaps it
+   if(!F.gone){const fx=F.x,fy=F.y;c.fillStyle='rgba(255,255,255,.8)';c.strokeStyle=INK;c.lineWidth=lw*.6;
+     for(const d of [-1,1]){const w=ell(fx+d*.05,fy-.07,.06,.035*(1+Math.sin(t*60)*.5),d*.5);c.fill(w);c.stroke(w);}
+     sticker(c,ell(fx,fy,.065,.05),'#3B3431',lw*.6);c.fillStyle='#fff';c.fill(ell(fx+.035,fy-.015,.015,.015));}
+   blush(c,A,'rgba(255,120,150,.5)');
+   if(zap>0){const M=A.M,k=Math.sin(Math.min(1,zap)*Math.PI),ex=M.x+(F.x-M.x)*k,ey=M.y+(F.y-M.y)*k;
+     curve(c,[M.x,M.y,(M.x+ex)/2,Math.max(M.y,ey)+.15,ex,ey],.07,'#FF7C93',lw*.7);sticker(c,ell(ex,ey,.06,.06),'#FF7C93',lw*.7);}
+   const N=A.N;c.fillStyle=INK;for(const d of [-1,1])c.fill(ell(N.x+d*.05,N.y-.02,.022,.015));
+   for(const d of [-1,1]){const x=A.X(d*.42,.35),y=T-.06+st.sy*.15,blink=(t%3.7)<.12?.15:1;
+     sticker(c,ell(x,y,.3,.27),'#7CC95A',lw);c.fillStyle='#fff';c.fill(ell(x,y-.02,.2,.19*blink));
+     if(blink>.5){const lx=Math.max(-.07,Math.min(.07,(F.x-x)*.08)),ly=Math.max(-.06,Math.min(.06,(F.y-y)*.08));c.fillStyle=INK;c.fill(ell(x+lx,y+ly,.09,.1));c.fillStyle='#fff';c.fill(ell(x+lx+.035,y+ly-.04,.03,.03));}
+     else{c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();c.moveTo(x-.16,y);c.lineTo(x+.16,y);c.stroke();}}}},
+ {id:'duck',en:'Duck',he:'ברווז',skin:'#FFE27A',sound:()=>{tone({f0:620,f1:420,dur:.13,type:'sawtooth',vol:.4,filter:1300,q:3});tone({f0:640,f1:380,dur:.16,type:'sawtooth',vol:.36,at:.17,filter:1200,q:3});},
+  draw(c,A,st,t,lw){const T=-A.hh,N=A.N,M=A.M,ph=t%3,open=Math.max(Math.max(0,1-Math.abs(ph-.25)/.2),Math.max(0,1-Math.abs(ph-.65)/.2))*.12;
+   // tuft
+   for(const k of [-1,0,1]){const x=A.X(k*.08,.3);curve(c,[x,T+.1,x+k*.2+st.sx*.4,T-.25,x+k*.32+.1+st.sx*.5,T-.12+(k?0:-.12)],.09,'#FFD84D',lw*.7);}
+   blush(c,A);
+   const cy=(N.y+M.y)/2;
+   const lo=new Path2D();lo.moveTo(N.x-.3,cy+.02);lo.quadraticCurveTo(N.x,cy+.26+open*2,N.x+.3,cy+.02);lo.quadraticCurveTo(N.x,cy+.08,N.x-.3,cy+.02);sticker(c,lo,'#F08A2C',lw);
+   const up=new Path2D();up.moveTo(N.x-.34,cy+.02-open);up.bezierCurveTo(N.x-.34,N.y-.2,N.x+.34,N.y-.2,N.x+.34,cy+.02-open);up.quadraticCurveTo(N.x,cy+.12-open,N.x-.34,cy+.02-open);
+   sticker(c,up,'#FFA53A',lw);c.fillStyle='rgba(255,255,255,.45)';c.fill(ell(N.x-.12,N.y-.08,.08,.04,-.2));
+   c.fillStyle=INK;for(const d of [-1,1])c.fill(ell(N.x+d*.08,N.y-.02,.025,.015));}},
+ {id:'mouse',en:'Mouse',he:'עכבר',skin:'#E4DEDA',sound:()=>{[0,.09,.18].forEach((a,i)=>tone({f0:2100+i*150,f1:2700+i*150,dur:.06,type:'sine',vol:.16,at:a}));},
+  draw(c,A,st,t,lw){const T=-A.hh;
+   for(const d of [-1,1]){const a=d*.15+st.sx*.3+Math.sin(t*2.3+d*2)*.03;
+    earAt(c,A,d*.72,.55,T+.12,a,()=>{sticker(c,ell(0,-.2,.42,.4),'#B9B2AD',lw);c.fillStyle=PINK;c.fill(ell(0,-.18,.27,.26));});}
+   blush(c,A);whiskers(c,A,lw,3,.62);
+   const U=A.UL;sticker(c,ell(U.x,U.y+.08,.055,.075),'#FFFFFF',lw*.7);
+   sticker(c,ell(A.N.x,A.N.y,.08,.07),'#FF8FA8',lw);c.fillStyle='rgba(255,255,255,.7)';c.fill(ell(A.N.x-.025,A.N.y-.03,.025,.02));}},
+ {id:'panda',en:'Panda',he:'פנדה',skin:'#FFFFFF',sound:()=>{[0,.2,.4].forEach(a=>{tone({f0:330,f1:220,dur:.09,type:'triangle',vol:.22,at:a});noise({dur:.05,freq:1500,vol:.12,at:a+.02});});},
+  draw(c,A,st,t,lw){const T=-A.hh;
+   // a bamboo sprig behind the screen-left ear (Bamboo Physio)
+   {const x=A.X(-.55,.55);c.save();c.translate(x,T+.05);c.rotate(-.5+st.sx*.3);
+    curve(c,[0,0,-.05,-.3,-.02,-.6],.06,'#7DCB6B',lw*.7);
+    for(const [ly,s] of [[-.3,-1],[-.5,1]]){const p=new Path2D();p.moveTo(0,ly);p.quadraticCurveTo(s*.15,ly-.14,s*.36,ly-.08);p.quadraticCurveTo(s*.16,ly+.02,0,ly);sticker(c,p,'#7DCB6B',lw*.7);}
+    c.restore();}
+   for(const d of [-1,1]){const a=st.sx*.2;earAt(c,A,d*.62,.55,T+.06,a,()=>{sticker(c,ell(0,-.08,.25,.24),'#2b2118',lw);c.fillStyle='#5A5350';c.fill(ell(0,-.06,.12,.11));});}
+   for(const E of [A.EL,A.ER]){const d=E===A.EL?-1:1;c.fillStyle='rgba(43,33,24,.5)';c.fill(ell(E.x+d*.02,E.y+.04,.22,.17,-d*.5));}
+   blush(c,A);
+   const N=A.N;sticker(c,ell(N.x,N.y-.01,.11,.075),'#2b2118',lw);c.fillStyle='rgba(255,255,255,.7)';c.fill(ell(N.x-.04,N.y-.03,.03,.018));}},
+ {id:'elephant',en:'Elephant',he:'פיל',skin:'#C7CFD9',sound:()=>{tone({f0:280,f1:720,dur:.5,type:'sawtooth',vol:.3,filter:900,q:2});tone({f0:420,f1:1050,dur:.45,type:'sawtooth',vol:.14,filter:1400,q:3,at:.05});},
+  back(c,A,st,t,lw){
+   for(const d of [-1,1]){const flap=1+.1*Math.sin(t*3.2+d)+Math.min(.3,Math.abs(st.sx)*.5);
+    c.save();c.translate(A.X(d*.95,.8),-.15);c.scale(flap,1);c.rotate(d*.1+st.sx*.2);
+    sticker(c,ell(d*.32,0,.52,.72),'#A9B4C2',lw/flap);c.fillStyle='#F3B9C5';c.fill(ell(d*.34,.02,.34,.52));c.restore();}},
+  draw(c,A,st,t,lw){
+   blush(c,A);
+   // trunk: from the nose down, swinging, the tip curls up
+   const N=A.N,sw=st.sx*1.3+Math.sin(t*1.6)*.18,L=1.05;
+   const p=new Path2D();p.moveTo(N.x,N.y-.12);
+   const mx=N.x+sw*.35,my=N.y+L*.55,ex=N.x+sw*.9+.12,ey=N.y+L;
+   p.bezierCurveTo(N.x,N.y+.25,mx,my-.2,mx+sw*.1,my);p.quadraticCurveTo(ex-.05,ey+.12,ex+.1,ey-.08);
+   c.lineCap='round';c.lineJoin='round';c.strokeStyle=INK;c.lineWidth=.32+lw*2;c.stroke(p);c.strokeStyle='#B8C2CF';c.lineWidth=.32;c.stroke(p);
+   c.strokeStyle='rgba(43,33,24,.45)';c.lineWidth=lw*.6;for(const k of [.3,.45,.6]){const y=N.y+L*k,x=N.x+sw*(k*.6);c.beginPath();c.moveTo(x-.08,y);c.quadraticCurveTo(x,y+.04,x+.08,y);c.stroke();}
+   sticker(c,ell(ex+.1,ey-.08,.14,.12),'#B8C2CF',lw);c.fillStyle=INK;c.fill(ell(ex+.1,ey-.08,.03,.025));}},
+ {id:'bee',en:'Bee',he:'דבורה',skin:'#FFE27A',sound:()=>{tone({f0:210,f1:240,dur:.55,type:'sawtooth',vol:.12,filter:650,q:2});tone({f0:420,f1:470,dur:.55,type:'sawtooth',vol:.05,filter:1200,q:3});},
+  back(c,A,st,t,lw){const T=-A.hh;
+   for(const d of [-1,1]){const x=A.X(d*1.02,.8),y=T*.45,f=.55+.45*Math.abs(Math.sin(t*28+d));
+    c.save();c.translate(x,y);c.rotate(d*-.5);c.fillStyle='rgba(230,245,255,.75)';c.strokeStyle=INK;c.lineWidth=lw*.8;
+    for(const [ox,oy,rx,ry] of [[d*.28,-.12,.3,.17],[d*.22,.12,.2,.12]]){const w=ell(ox,oy,rx,ry*f);c.fill(w);c.stroke(w);}c.restore();}},
+  draw(c,A,st,t,lw){const T=-A.hh;
+   // headband with stripes
+   {const y=T+.12,band=new Path2D();band.moveTo(A.X(-.85,.6),y+.16);band.quadraticCurveTo(A.X(0,0),y-.12,A.X(.85,.6),y+.16);
+    c.lineCap='round';c.strokeStyle=INK;c.lineWidth=.16+lw*2;c.stroke(band);c.strokeStyle='#FFD84D';c.lineWidth=.16;c.stroke(band);
+    c.fillStyle=INK;for(const k of [-.5,0,.5]){const x=A.X(k,.2*Math.abs(k));c.fill(ell(x,y+.02+Math.abs(k)*.1,.06,.08,k*.3));}}
+   for(const d of [-1,1]){const bx=A.X(d*.25,.3),by=T+.06,tx=bx+d*.32+st.sx*1.4+Math.sin(t*3+d)*.04,ty=T-.7+st.sy*.9;
+    curve(c,[bx,by,bx+d*.05,(by+ty)/2-.1,tx,ty],.05,'#2b2118',lw*.4);
+    sticker(c,ell(tx,ty,.11,.11),'#2b2118',lw);c.fillStyle='#FFD84D';c.fill(ell(tx-.03,ty-.03,.04,.04));}
+   blush(c,A);
+   const N=A.N;sticker(c,ell(N.x,N.y,.07,.055),'#F6A24B',lw);}}
+];
+const MASK=Object.fromEntries(MASKS.map(m=>[m.id,m]));
+// the frog's fly: flies round the head on a 4 s loop, the tongue zaps it at 3.3 s, it's back at 4 s
+function frogFly(A,t){const ph=t%4,a=t*1.4,fx=Math.cos(a)*1.45,fy=-A.hh*.35+Math.sin(a*1.6)*.45;
+  return {x:fx,y:fy,zap:ph>3.3&&ph<3.65?(ph-3.3)/.35*1.0001:0,gone:ph>=3.48};}
+
+/* draw one mask on a face (A), with pop scale and optional fade. part: 'back' | 'front' | both */
+function drawMask(c,A,id,st,t,pop=1,alpha=1,part){const m=MASK[id];if(!m||pop<=0.01)return;
+  c.save();c.globalAlpha=alpha;c.translate(A.cx,A.cy);c.rotate(A.rot);
+  const s=A.u*pop;c.translate(A.N.x*A.u*(1-pop),A.N.y*A.u*(1-pop));c.scale(s,s);
+  const lw=lwOf(A)/pop;
+  if(m.back&&part!=='front')m.back(c,A,st,t,lw);
+  if(part!=='back')m.draw(c,A,st,t,lw);
+  c.restore();}
+
+/* a little round animal head (the mask on a sticker face) — the peeking friend, the basket, the confetti */
+function tokenA(r){return {cx:0,cy:0,u:r,rot:0,yaw:0,hh:1.05,N:{x:0,y:.2},EL:{x:-.36,y:-.08},ER:{x:.36,y:-.08},M:{x:0,y:.48},UL:{x:0,y:.42},X:(lx,z)=>lx};}
+const ST0={sx:0,sy:0};
+function drawToken(c,x,y,r,id,t=0,rot=0,look=0){
+  const m=MASK[id],A=tokenA(r),lw=lwOf(A);
+  c.save();c.translate(x,y);c.rotate(rot);
+  drawMask(c,A,id,ST0,t,1,1,'back');
+  c.save();c.scale(r,r);
+  sticker(c,ell(0,0,1,1.05),m.skin,lw);
+  for(const d of [-1,1]){const bl=(t*.9+d*.1)%3.2<.1?.15:1;c.fillStyle=INK;c.fill(ell(d*.36+look*.08,-.08,.1,.13*bl));c.fillStyle='#fff';c.fill(ell(d*.36+look*.08+.035,-.13,.035,.035));}
+  if(id!=='duck'&&id!=='elephant'){c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();c.arc(0,.42,.13,.2*Math.PI,.8*Math.PI);c.stroke();}
+  c.restore();
+  drawMask(c,A,id,ST0,t,1,1,'front');
+  c.restore();
+}
+const tokenCache={};
+function tokenCanvas(id,px=72){const k=id+px;if(tokenCache[k])return tokenCache[k];const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d');drawToken(g,px/2,px*.56,px*.27,id,0);return tokenCache[k]=c;}
+
+/* ================= TRACKING ================= */
+const video=$('v');
+let mode='demo',tracker=null,camOK=false,camTried=false,lastVT=-1;
+const face={ok:false,lastSeen:0,yaw:0,A:null};
+function track(now){
+  if(!tracker||video.readyState<2||video.currentTime===lastVT)return;lastVT=video.currentTime;
+  let res;try{res=tracker.detectForVideo(video,now);}catch(e){return;}
+  const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];if(!lm){face.ok=false;return;}
+  const vw=video.videoWidth||640,vh=video.videoHeight||480,m=coverMap(video,W,H);
+  const P=i=>({x:m.ox+(1-lm[i].x)*vw*m.s,y:m.oy+lm[i].y*vh*m.s});
+  const avg=(i,j)=>{const a=P(i),b=P(j);return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
+  let eL=avg(33,133),eR=avg(263,362);if(eL.x>eR.x)[eL,eR]=[eR,eL];
+  const rot=Math.atan2(eR.y-eL.y,eR.x-eL.x);
+  const T=P(10),B=P(152),cx=(T.x+B.x)/2,cy=(T.y+B.y)/2,halfH=Math.hypot(B.x-T.x,B.y-T.y)/2,u=halfH/1.28;
+  const co=Math.cos(-rot),si=Math.sin(-rot);
+  const L=p=>{const dx=p.x-cx,dy=p.y-cy;return {x:(dx*co-dy*si)/u,y:(dx*si+dy*co)/u};};
+  const N=L(P(1)),c1=L(P(234)),c2=L(P(454)),half=Math.max(.2,Math.abs(c2.x-c1.x)/2);
+  // head turn (yaw): how far the nose tip sits from the middle of the two sides of the face. + = nose toward screen-right
+  const yaw=Math.atan(((N.x-(c1.x+c2.x)/2)/half)*1.05);
+  const nA={cx,cy,u,rot,yaw,hh:-L(T).y,N,EL:L(eL),ER:L(eR),M:L(avg(13,14)),UL:L(P(13))};
+  if(!face.A||!face.ok)face.A=nA;
+  else{const k=.45,o=face.A;for(const key of ['cx','cy','u','rot','yaw','hh'])o[key]+=(nA[key]-o[key])*k;
+    for(const key of ['N','EL','ER','M','UL']){o[key].x+=(nA[key].x-o[key].x)*k;o[key].y+=(nA[key].y-o[key].y)*k;}}
+  face.yaw=face.A.yaw;face.ok=true;face.lastSeen=now;
+}
+function withX(A){const cy=Math.cos(A.yaw),sy=Math.sin(A.yaw);A.X=(lx,z)=>lx*cy-z*sy;return A;}
+
+/* no camera: a cartoon child; drag sideways to turn the head */
+let fakeYaw=0,drag={on:false,x0:0,v0:0};
+function cartoonA(yaw,w=W,h=H,t=0){   // the cartoon child (drawKid) and its face frame
+  const hw=Math.min(w*.5,h*.3),neck=h*.88,r=hw*.5,yp=Math.max(-1,Math.min(1,yaw/1.0)),fx=yp*.45;
+  const roll=0,cx=w/2,cy=neck-1.1*r;
+  return {kid:{hw,neck,yp},cx,cy,u:r,rot:roll,yaw:Math.asin(fx),hh:1.02,N:{x:fx*1.15,y:.17},EL:{x:-.36+fx,y:.05},ER:{x:.36+fx,y:.05},M:{x:fx,y:.47},UL:{x:fx,y:.42}};
+}
+
+/* ================= GAME ================= */
+let state='menu',tNow=0,score=0,countT=0,lastNew=false;
+let order=[],got=0,cur=null,prev=null,popT=-9,flyT=-9,flyDir=1,phase='wait',side=1,peekT=0,gapT=0,celebT=-1,lastYaw=0,awaySide=0;
+let puffs=[],stars=[],confetti=[];
+const st={sx:0,sy:0,vx:0,vy:0,pcx:null,pcy:null,pvx:0,pvy:0,pyaw:0,pyv:0};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function buildBasket(){const box=$('basket');box.innerHTML='';
+  for(let i=0;i<ROUND;i++){const id=order[i]||MASKS[i].id,c=document.createElement('canvas');c.width=c.height=48;c.getContext('2d').drawImage(tokenCanvas(id),0,0,48,48);
+    c.className=i<got?'':'off';c.title=MASK[id][lang];box.appendChild(c);}}
+let msgKey='';function msg(k){const m=$('msg');if(k){m.textContent=UI[lang][k];m.classList.add('on')}else m.classList.remove('on');msgKey=k;}
+
+async function play(){
+  audio();SFX.go();musicStart();
+  $('start').hidden=true;$('end').hidden=true;
+  score=0;got=0;cur=null;prev=null;popT=-9;flyT=-9;phase='gap';gapT=.4;celebT=-1;side=Math.random()<.5?-1:1;puffs=[];stars=[];confetti=[];fakeYaw=0;
+  order=shuffle(MASKS.map(m=>m.id));
+  buildBasket();$('score').textContent='0';loadBest();$('hud').classList.add('on');
+  if(!camTried){
+    camTried=true;msg('ready');state='ready';
+    try{tracker=await camLoad(()=>startFaceTracker(video));camOK=true;mode='camera';}
+    catch(e){mode='finger';msg('');const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000);}
+  } else mode=camOK?'camera':'finger';
+  guide.reset();
+  if(mode==='finger'){state='count';countT=tNow;} else {state='ready';msg('');}
+}
+$('play').onclick=play;$('again').onclick=play;
+
+function curA(){   // the face the masks sit on this frame
+  if(mode==='camera'&&camOK&&state!=='menu'&&face.A)return withX(face.A);
+  return withX(cartoonA(state==='menu'?Math.sin(demoT*1.3)*.7:fakeYaw));}
+
+/* away: poof! the old mask flies off to the side, the new one lands */
+function goAway(dir){
+  const A=curA();prev=cur;flyT=tNow;flyDir=dir;cur=order[got];popT=tNow;awaySide=dir;phase='away';
+  SFX.poof();tone({f0:500,f1:1400,dur:.12,type:'sine',vol:.15});
+  const R=A.u;for(let i=0;i<14;i++){const a=i/14*6.28;puffs.push({x:A.cx+Math.cos(a)*R*.7,y:A.cy+Math.sin(a)*R*.8,vx:Math.cos(a)*R*1.6,vy:Math.sin(a)*R*1.2,r:R*(.22+Math.random()*.15),life:.55+Math.random()*.2,l0:.7});}
+  msg(swMode==='touch'?'':'back');
+}
+/* back: ta-da! */
+function reveal(){
+  const A=curA();got++;phase='gap';gapT=got>=ROUND?0:.8;side=-side;msg('');
+  MASK[cur].sound();setTimeout(()=>SFX.sparkle(),120);popT=tNow;
+  for(let i=0;i<22;i++){const a=Math.random()*6.28,sp=A.u*(1.5+Math.random()*2.5);stars.push({x:A.cx+Math.cos(a)*A.u*.9,y:A.cy+Math.sin(a)*A.u,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-A.u,r:a,life:.9+Math.random()*.4,s:A.u*(.08+Math.random()*.06)});}
+  buildBasket();const b=$('basket').children[got-1];if(b){b.classList.add('pop');}
+  if(got>=ROUND){celebT=0;party();setTimeout(()=>{SFX.chime();[523,659,784,1047].forEach((f,i)=>tone({f0:f,dur:1,type:'triangle',vol:.09,at:i*.09}));},400);}
+}
+function party(){if(SEE.on)return;for(let i=0;i<60;i++)confetti.push({x:Math.random()*W,y:-20-Math.random()*H*.5,vx:(Math.random()-.5)*60,vy:H*(.22+Math.random()*.22),r:Math.random()*6,vr:(Math.random()-.5)*5,id:MASKS[i%MASKS.length].id,s:14+Math.random()*10});}
+function endGame(){
+  state='over';musicStop();$('hud').classList.remove('on');msg('');$('nums').classList.remove('on');
+  lastNew=!best||score<best;if(lastNew){best=score;LS.set(bestKey(),best.toFixed(1));}
+  fillEnd(lastNew);$('end').hidden=false;
+}
+function fillEnd(nb){const u=UI[lang];$('final').textContent=Math.round(score);$('newbest').hidden=!nb;$('newbest').textContent=u.newbest;
+  $('best-line').textContent=u.bestis+Math.round(best)+u.s;$('t-privacy2').textContent=u.privacy;$('t-over').textContent=u.over;$('t-sec2').textContent=u.sec2;}
+
+// touch: tap the screen to switch. No camera + head mode: drag sideways turns the cartoon head
+cv.addEventListener('pointerdown',e=>{
+  if(state==='play'&&swMode==='touch'&&phase==='wait'&&celebT<0){goAway(e.clientX<W/2?-1:1);reveal();return;}
+  drag={on:true,x0:e.clientX,v0:fakeYaw};});
+cv.addEventListener('pointermove',e=>{if(!drag.on||mode==='camera')return;fakeYaw=Math.max(-1,Math.min(1,drag.v0+(e.clientX-drag.x0)/W*2.4));});
+addEventListener('pointerup',()=>{drag.on=false;if(mode!=='camera')fakeYaw*=1;});
+
+/* springy parts: the head moving shakes them */
+function physics(A,dt){if(dt<=0)return;
+  if(st.pcx===null){st.pcx=A.cx;st.pcy=A.cy;st.pyaw=A.yaw;}
+  const vx=(A.cx-st.pcx)/dt/A.u,vy=(A.cy-st.pcy)/dt/A.u,yv=(A.yaw-st.pyaw)/dt;
+  const dvx=vx-st.pvx,dvy=vy-st.pvy,dyv=yv-st.pyv;
+  st.pcx=A.cx;st.pcy=A.cy;st.pyaw=A.yaw;st.pvx=vx;st.pvy=vy;st.pyv=yv;
+  const cl=v=>Math.max(-3,Math.min(3,v));
+  st.vx+=-cl(dvx)*.35-cl(dyv)*.5;st.vy+=-cl(dvy)*.3;
+  const K=75,C=5.5;st.vx+=(-K*st.sx-C*st.vx)*dt;st.vy+=(-K*st.sy-C*st.vy)*dt;
+  st.sx=Math.max(-.6,Math.min(.6,st.sx+st.vx*dt));st.sy=Math.max(-.5,Math.min(.5,st.sy+st.vy*dt));}
+
+let last=performance.now(),demoT=0,demoIdx=0,demoNext=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;tNow+=dt;
+  if(mode==='camera')track(now);
+  if(mode!=='camera'&&!drag.on&&state==='play'&&swMode==='head')fakeYaw*=Math.pow(.25,dt);   // the cartoon head drifts back to the middle when let go
+
+  if(state==='menu'){demoT+=dt;if(tNow>demoNext){demoNext=tNow+2.2;prev=cur;cur=MASKS[demoIdx++%MASKS.length].id;popT=tNow;flyT=tNow;flyDir=Math.sin(demoT*1.3)>0?1:-1;}}
+  else if(state==='ready'){const A=face.A;if(mode==='camera'&&guide.update(dt,face.ok&&A?{x:A.cx,y:A.cy,size:A.u*2}:null,{x:0,y:0,w:W,h:H})==='done'){state='count';countT=tNow;msg('');}}
+  else if(state==='count'){
+    const n=3-Math.floor(tNow-countT),el=$('count');
+    if(n>0){if(el.textContent!==String(n)){el.textContent=n;el.style.display='block';SFX.tick();}}
+    else{el.style.display='none';el.textContent='';state='play';SFX.boing();}
+  }
+  else if(state==='play'){
+    score+=dt;$('score').textContent=Math.floor(score);
+    const lost=mode==='camera'&&(!face.ok||now-face.lastSeen>350);
+    const yaw=mode==='camera'?(lost?lastYaw:face.yaw):fakeYaw;const deg=yaw*180/Math.PI,thr=turnDeg;
+    if(!lost)lastYaw=yaw;
+    if(celebT>=0){celebT+=dt;if(celebT>2.6)endGame();}
+    else if(phase==='gap'){gapT-=dt;if(gapT<=0){phase='wait';peekT=tNow;}}
+    else if(phase==='wait'){
+      if(swMode==='head'){
+        const dir=deg>0?1:-1,far=Math.abs(deg)>=thr||(lost&&Math.abs(lastYaw*180/Math.PI)>thr*.5);
+        const okSide=sideMode==='any'||dir===side;
+        msg(Math.abs(deg)>thr*.5&&!okSide?'lookSide':tNow-peekT>2.5?(sideMode==='peek'?'lookSide':'look'):'');
+        if(far&&okSide)goAway(dir);
+        SEE.beacon(side,.4);
+      } else msg(tNow-peekT>3?'tap':'');
+    }
+    else if(phase==='away'){
+      // back to the middle (face seen, turn under 40% of the goal, at least 6°)
+      if(!lost&&Math.abs(deg)<Math.max(6,thr*.4))reveal();
+    }
+    if(numsOn&&(mode==='camera'||swMode==='head')){const n=$('nums');n.classList.add('on');n.textContent=`turn ${Math.abs(deg).toFixed(0)}° ${deg>1?'→':deg<-1?'←':''}`;}
+    else $('nums').classList.remove('on');
+  }
+  render(dt);
+  requestAnimationFrame(frame);
+}
+
+/* the friend peeking in from the side of the screen */
+function drawPeek(c,w,h,sd,id,k,t,see){
+  const r=Math.min(w,h)*.085*(see?1.3:1),slide=seg(k,0,1),x=sd<0?-r*1.3+slide*r*1.75:w+r*1.3-slide*r*1.75,y=h*.46+Math.sin(t*2.2)*r*.12;
+  if(see)SEE.halo(c,x,y,r*1.5);
+  drawToken(c,x,y,r,id,t,sd*-.35+Math.sin(t*3)*.08,-sd);
+}
+const elastic=k=>k>=1?1:1-Math.pow(2,-9*k)*Math.cos(k*11);
+function render(dt){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const cam=mode==='camera'&&camOK&&state!=='menu';
+  if(cam&&state==='ready'){if(video.readyState>=2){drawMirroredVideo(ctx,video,W,H);ctx.fillStyle='rgba(70,50,110,.25)';ctx.fillRect(0,0,W,H);}else{ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);}
+    guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return;}
+  const A=curA();physics(A,dt);
+  if(cam&&SEE.on){SEE.bg(ctx,W,H,'#141B4D');SEE.ghost(ctx,video,W,H,.25);ctx.fillStyle='rgba(255,248,236,.18)';ctx.beginPath();ctx.ellipse(A.cx,A.cy,A.u*1.1,A.u*A.hh*1.05,A.rot,0,7);ctx.fill();}
+  else if(cam&&video.readyState>=2)drawMirroredVideo(ctx,video,W,H);
+  else{ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);const K=A.kid||cartoonA(A.yaw).kid;drawKid(ctx,W,H,W/2,K.neck,K.hw,0,tNow,K.yp,0);}
+  if(state==='over')return;
+  // the old mask flies off to the side, spinning
+  if(prev&&tNow-flyT<.6){const k=(tNow-flyT)/.6;ctx.save();ctx.translate(flyDir*k*W*.6,-Math.sin(k*Math.PI)*A.u*1.2);ctx.translate(A.cx,A.cy);ctx.rotate(flyDir*k*2.5);ctx.translate(-A.cx,-A.cy);drawMask(ctx,A,prev,st,tNow,1-k*.4,1-k);ctx.restore();}
+  if(cur){const k=Math.min(1,(tNow-popT)/.55);drawMask(ctx,A,cur,st,tNow,.2+.8*elastic(k));}
+  // puffs (soft clouds)
+  puffs=puffs.filter(o=>(o.life-=dt)>0);
+  for(const o of puffs){o.x+=o.vx*dt;o.y+=o.vy*dt;o.vx*=.92;o.vy*=.92;const k=o.life/o.l0;ctx.save();ctx.globalAlpha=Math.min(1,k*1.6);sticker(ctx,ell(o.x,o.y,o.r*(1.4-k*.5),o.r*(1.3-k*.5)),'#FFFFFF',2.5);ctx.restore();}
+  // peeking friend
+  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND)drawPeek(ctx,W,H,side,order[got],Math.min(1,(tNow-peekT)/.6),tNow,SEE.on);
+  else if(state==='play'&&phase==='away'&&tNow-flyT<.35){const k=1-(tNow-flyT)/.35;drawPeek(ctx,W,H,awaySide,order[got],k,tNow,SEE.on);}
+  stars=stars.filter(o=>(o.life-=dt)>0);
+  for(const o of stars){o.vy+=A.u*5*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.r+=dt*4;ctx.save();ctx.globalAlpha=Math.min(1,o.life*1.5);bigStar(ctx,o.x,o.y,o.s*1.6,o.r);ctx.restore();}
+  confetti=confetti.filter(o=>o.y<H+40);
+  for(const o of confetti){o.x+=o.vx*dt+Math.sin(tNow*3+o.r)*30*dt;o.y+=o.vy*dt;o.r+=o.vr*dt;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.r);ctx.drawImage(tokenCanvas(o.id),-o.s,-o.s,o.s*2,o.s*2);ctx.restore();}
+}
+
+/* ================= HOW TO PLAY (cartoon for a 5-year-old) ================= */
+{
+  const hst={sx:0,sy:0};
+  function scene(c,w,h,t,yaw,id,o={}){
+    c.fillStyle=BG;c.fillRect(0,0,w,h);
+    const A=withX(cartoonA(yaw,w,h*1.05));A.cy-=h*.04;const K=A.kid;
+    drawKid(c,w,h,w/2,K.neck-h*.04,K.hw,0,t,K.yp,0);
+    hst.sx=-Math.sin(t*3)*.08*(o.wob||0);
+    if(id)drawMask(c,A,id,hst,t,o.pop??1);
+    if(o.peek)drawPeek(c,w,h,o.peek.side,o.peek.id,o.peek.k,t,false);
+    if(o.puff>0&&o.puff<1){const k=o.puff;for(let i=0;i<10;i++){const a=i/10*6.28,R=A.u*(.8+k*.9);c.save();c.globalAlpha=1-k;sticker(c,ell(A.cx+Math.cos(a)*R,A.cy+Math.sin(a)*R*.9,A.u*.3,A.u*.27),'#fff',2.5);c.restore();}}
+    if(o.stars)for(let i=0;i<8;i++){const a=i/8*6.28+t;bigStar(c,A.cx+Math.cos(a)*A.u*1.9,A.cy+Math.sin(a)*A.u*1.7,10,a);}
+  }
+  setupHowTo({lang:()=>lang,play:()=>play(),steps:[
+    {dur:2.6,cap:{en:'A friend peeks in 👀',he:'חבר מציץ 👀'},draw(c,w,h,t,k){scene(c,w,h,t,0,null,{peek:{side:-1,id:'bunny',k:seg(k,.05,.4)}});}},
+    {dur:2.8,cap:{en:'Turn your head to look — poof!',he:'מסובבים את הראש להסתכל — פוף!'},draw(c,w,h,t,k){const y=-seg(k,.05,.5)*.75,hit=k>.5;scene(c,w,h,t,y,hit?'bunny':null,{peek:hit?null:{side:-1,id:'bunny',k:1},puff:hit?(k-.5)/.35:0,pop:hit?.3+.7*elastic((k-.5)*2.2):1});}},
+    {dur:3,cap:{en:'Look back — you are a bunny!',he:'מסתכלים חזרה — אתם ארנב!'},draw(c,w,h,t,k){scene(c,w,h,t,-.75*(1-seg(k,0,.4)),'bunny',{stars:k>.4,wob:1});}},
+    {dur:3.4,cap:{en:'Again and again — 10 funny faces!',he:'שוב ושוב — 10 פרצופים מצחיקים!'},draw(c,w,h,t,k){const ids=['puppy','elephant','frog','duck'],i=Math.min(3,Math.floor(k*4)),kk=k*4-i,y=(i%2?1:-1)*.7*Math.sin(Math.min(1,kk*1.6)*Math.PI);
+      scene(c,w,h,t,y,ids[i],{pop:.3+.7*elastic(kk*2),wob:1});}}
+  ]});
+}
+setupSee({onChange:()=>syncSound()});
+setLang(lang);
+loadBest();buildBasket();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
