@@ -213,8 +213,19 @@ function gloss(c,x,y,rx,ry,col,lw,rot=0){shade(c,ell(x,y,rx,ry,rot),col,lw,x,y,M
   c.fillStyle='rgba(255,255,255,.85)';c.fill(ell(x-rx*.38,y-ry*.42,rx*.28,ry*.2,-.3));c.fillStyle='rgba(255,255,255,.45)';c.fill(ell(x+rx*.35,y-ry*.3,rx*.1,ry*.08));}
 function soft(c,x,y,rx,ry,col,a,rot=0){c.save();c.translate(x,y);c.rotate(rot);c.scale(1,ry/rx);const g=c.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,rgba(col,a));g.addColorStop(.6,rgba(col,a*.7));g.addColorStop(1,rgba(col,0));c.fillStyle=g;c.beginPath();c.arc(0,0,rx,0,7);c.fill();c.restore();}
 // soft fur colour round the edge of the face (centre stays clear so the child's face shows)
-function tint(c,A,col,a=.4){c.save();c.scale(1,A.hh*.95);const g=c.createRadialGradient(0,0,.55,0,0,1.12);g.addColorStop(0,rgba(col,0));g.addColorStop(.7,rgba(col,a*.55));g.addColorStop(1,rgba(col,0));
-  c.fillStyle=g;c.beginPath();c.arc(0,0,1.12,0,7);c.fill();c.restore();}
+/* fur colour aura that follows the real outline of the face (2 Dec, Edgar: stronger, the face's shape not an ellipse).
+   A.oval = the face outline (MediaPipe face-oval points) in face units; cartoon faces fall back to an ellipse.
+   Strong at the edge, fading inward; the middle of the face stays clear. */
+const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+function ovalPath(A,grow=1){const pts=A.oval||Array.from({length:36},(_,i)=>{const a=i/36*Math.PI*2-Math.PI/2;return {x:Math.cos(a),y:Math.sin(a)*A.hh};});
+  const n=pts.length,P=i=>{const q=pts[(i+n)%n];return {x:q.x*grow,y:q.y*grow};},p=new Path2D();
+  let a=P(0),b=P(1);p.moveTo((a.x+b.x)/2,(a.y+b.y)/2);
+  for(let i=1;i<=n;i++){const q=P(i),r=P(i+1);p.quadraticCurveTo(q.x,q.y,(q.x+r.x)/2,(q.y+r.y)/2);}p.closePath();return p;}
+function tint(c,A,col,a=.4){a=Math.min(.95,a*1.5);const path=ovalPath(A,1.03);
+  c.save();c.clip(path);c.lineJoin='round';
+  for(let i=0;i<7;i++){c.lineWidth=.78*(1-i/7)+.05;c.strokeStyle=rgba(col,a*.26);c.stroke(path);}
+  c.restore();
+  c.lineWidth=.12;c.strokeStyle=rgba(col,a*.45);c.lineJoin='round';c.stroke(path);c.lineWidth=.22;c.strokeStyle=rgba(col,a*.15);c.stroke(path);}
 function muzzle(c,A,col='#FFFFFF',a=.75,w=.42,h=.27){a*=.55;w*=.85;h*=.85;const x=(A.N.x*2+A.UL.x)/3,y=(A.N.y+A.UL.y)/2+.02;soft(c,x-w*.45,y,w*.62,h,col,a);soft(c,x+w*.45,y,w*.62,h,col,a);}
 function blush(c,A,col='#FF7896',a=.45){for(const E of [A.EL,A.ER]){const d=E===A.EL?-1:1;soft(c,E.x+d*.1,E.y+.36,.2,.12,col,a);}}
 function whiskers(c,A,lw,n=3,len=.62,col='rgba(43,33,24,.75)'){const N=A.N;c.strokeStyle=col;c.lineWidth=lw*.55;c.lineCap='round';
@@ -497,6 +508,8 @@ function track(now){
   A.cx=filt('cx',cxR,t);A.cy=filt('cy',cyR,t);A.u=filt('u',uR,t,1.5,.008);A.rot=filt('rot',rotRaw,t,2,1.2);
   A.yaw=filt('yaw',yaw,t,2,1.2);A.pitch=filt('pitch',pitch,t,2,1.2);A.hh=filt('hh',-L(T).y,t,1.5,2);
   const pts={N,EL:L(eL),ER:L(eR),M:L(avg(13,14)),UL:L(P(13))};
+  if(!A.oval)A.oval=OVAL.map(()=>({x:0,y:0}));
+  OVAL.forEach((idx,j)=>{const q=L(P(idx));A.oval[j].x=filt('ox'+j,q.x,t,2.2,3);A.oval[j].y=filt('oy'+j,q.y,t,2.2,3);});
   for(const k in pts){A[k].x=filt(k+'x',pts[k].x,t,2.2,3);A[k].y=filt(k+'y',pts[k].y,t,2.2,3);}
   face.A=A;face.yaw=A.yaw;face.pitch=A.pitch;face.ok=true;face.lastSeen=now;
   // face tricks (blendshapes)
