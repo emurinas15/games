@@ -55,6 +55,8 @@ html,body{background:#7A5BB8}
         <div class="seg" id="turn-seg"><button data-v="15"></button><button data-v="25"></button><button data-v="40"></button></div></div>
       <div class="g-row"><span id="t-side">Which side</span>
         <div class="seg" id="side-seg"><button data-v="any"></button><button data-v="peek"></button></div></div>
+      <div class="g-row"><span id="t-masktype">Mask</span>
+        <div class="seg" id="full-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-tricks">Face tricks</span>
         <div class="seg" id="tricks-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-shownums">Show numbers</span>
@@ -105,12 +107,12 @@ const guide=makeGuide('face',{},{target:{size:r=>Math.min(r.w*.4,r.h*.24),sizeMi
 const UI={
  en:{title:"Peekaboo Masks",sub:"Look away… and back! Every time you turn your head, you get a new funny animal face!",play:"Play",
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
-  g1:"The child sees their own face. After 5 seconds a little animal peeks in from the side of the screen and plays peekaboo. When the child turns the head away (to look at it) — poof! — that animal's mask lands on their face, and when they look back at the phone they see it, with a sound and sparkles. The masks move with the head: ears swing, a trunk sways, antennae wobble. Ten masks to collect; the score is the time it took.",
+  g1:"The child sees their own face. After 5 seconds a little animal peeks over a bush at the side of the screen. When the child turns the head away (to look at it) — poof! — that animal's mask lands on their face, and when they look back at the phone they see it, with a sound and sparkles. The masks move with the head: ears swing, a trunk sways, antennae wobble. Ten masks to collect; the score is the time it took.",
   swith:"Switch masks with",head:"Head turn",touch:"Touch",turn:"How far to turn",t15:"A little",t25:"Medium",t40:"Far",
   side:"Which side",any:"Any side",peek:"Animal's side",shownums:"Show numbers",music:"Music",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
   g2:"★ Stand the phone upright at the child's eye level, about 30–60 cm away, so the whole face and a little space above the head are in the picture. A turn counts after the head goes past the chosen angle and then comes back to the middle, so every mask is one full turn out and back.",
   g3:"★ Any side: any turn counts (the animal still peeks from alternating sides as a hint). Animal's side: only a turn toward the side the animal peeks from counts, so turns alternate left and right. Touch: tapping the screen switches the mask — for children who aren't turning yet, or for a grown-up to play along.",
-  tricks:"Face tricks",
+  tricks:"Face tricks",masktype:"Mask",fullM:"Full mask",stickM:"Stickers only",
   g5:"★ Face tricks: opening the mouth makes the animal do its thing (the bunny munches a carrot, the lion roars, the frog catches the fly, the elephant sprays water, the duck's bill opens with the mouth). A big smile sends up hearts, raised eyebrows make the ears jump, closed eyes make the animal fall asleep (Zzz), fish lips blow bubbles. Hints appear one by one during play. Sticking out the tongue and showing the hands aren't detected — the face tracker doesn't see the tongue, and hand tracking would slow the mask down.",
   hOpen:"Open your mouth wide! 😮",hSmile:"Big smile! 😁",hBrow:"Raise your eyebrows! 😲",hEyes:"Close your eyes… 😴",hFish:"Make fish lips! 🐟",
   g4:"★ Show numbers is for the therapist: the head turn in degrees (0 = looking straight at the phone). This is a game estimate, not a measurement.",
@@ -120,12 +122,12 @@ const UI={
   nocam:"No camera here. Drag sideways to turn the head, or switch to Touch in Settings.",aria:"Game area",s:" s"},
  he:{title:"מסכות קוקו",sub:"מסתכלים הצידה… וחוזרים! בכל סיבוב ראש מקבלים פרצוף חיה מצחיק חדש!",play:"שחקו",
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
-  g1:"הילד רואה את הפנים שלו. אחרי 5 שניות חיה קטנה מציצה מצד המסך ומשחקת קוקו. כשהילד מסובב את הראש הצידה (כדי להסתכל עליה) — פוף! — המסכה של החיה נוחתת על הפנים שלו, וכשהוא מסתכל חזרה לטלפון הוא רואה אותה, עם צליל ונצנצים. המסכות זזות עם הראש: אוזניים מתנדנדות, חדק מתנופף, מחושים רוטטים. עשר מסכות לאסוף; הניקוד הוא הזמן שלקח.",
+  g1:"הילד רואה את הפנים שלו. אחרי 5 שניות חיה קטנה מציצה מעל שיח בצד המסך. כשהילד מסובב את הראש הצידה (כדי להסתכל עליה) — פוף! — המסכה של החיה נוחתת על הפנים שלו, וכשהוא מסתכל חזרה לטלפון הוא רואה אותה, עם צליל ונצנצים. המסכות זזות עם הראש: אוזניים מתנדנדות, חדק מתנופף, מחושים רוטטים. עשר מסכות לאסוף; הניקוד הוא הזמן שלקח.",
   swith:"החלפת מסכה ב־",head:"סיבוב ראש",touch:"מגע",turn:"כמה לסובב",t15:"קצת",t25:"בינוני",t40:"הרבה",
   side:"לאיזה צד",any:"כל צד",peek:"הצד של החיה",shownums:"להציג מספרים",music:"מוזיקה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
   g2:"★ העמידו את הטלפון ישר בגובה העיניים של הילד, במרחק של כ־30–60 ס״מ, כך שכל הפנים ומעט מקום מעל הראש נראים בתמונה. סיבוב נספר אחרי שהראש עובר את הזווית שנבחרה וחוזר לאמצע, כך שכל מסכה היא סיבוב שלם הצידה וחזרה.",
   g3:"★ כל צד: כל סיבוב נספר (החיה עדיין מציצה מצדדים מתחלפים כרמז). הצד של החיה: נספר רק סיבוב לצד שממנו החיה מציצה, כך שהסיבובים מתחלפים ימינה ושמאלה. מגע: נגיעה במסך מחליפה מסכה — לילדים שעוד לא מסובבים את הראש, או למבוגר שמשחק יחד.",
-  tricks:"טריקים בפנים",
+  tricks:"טריקים בפנים",masktype:"מסכה",fullM:"מסכה מלאה",stickM:"רק מדבקות",
   g5:"★ טריקים בפנים: פתיחת הפה גורמת לחיה לעשות את שלה (הארנב כוסס גזר, האריה שואג, הצפרדע תופסת את הזבוב, הפיל מתיז מים, המקור של הברווז נפתח עם הפה). חיוך גדול מעלה לבבות, הרמת גבות מקפיצה את האוזניים, עצימת עיניים מרדימה את החיה (Zzz), ושפתיים של דג מפריחות בועות. רמזים מופיעים אחד־אחד במהלך המשחק. הוצאת לשון והראיית ידיים לא מזוהות — מעקב הפנים לא רואה את הלשון, ומעקב ידיים היה מאט את המסכה.",
   hOpen:"פתחו את הפה גדול! 😮",hSmile:"חיוך גדול! 😁",hBrow:"הרימו גבות! 😲",hEyes:"עצמו עיניים… 😴",hFish:"שפתיים של דג! 🐟",
   g4:"★ להציג מספרים – למטפל: סיבוב הראש במעלות (0 = מבט ישר לטלפון). זו הערכה של המשחק, לא מדידה.",
@@ -141,7 +143,7 @@ let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
 let swMode=LS.get('pm-mode','head');if(!['head','touch'].includes(swMode))swMode='head';
 let turnDeg=+LS.get('pm-turn','25');if(![15,25,40].includes(turnDeg))turnDeg=25;
 let sideMode=LS.get('pm-side','any');if(!['any','peek'].includes(sideMode))sideMode='any';
-let numsOn=LS.get('pm-nums','0')==='1',tricksOn=LS.get('pm-tricks','1')==='1';
+let numsOn=LS.get('pm-nums','0')==='1',tricksOn=LS.get('pm-tricks','1')==='1',fullOn=LS.get('pm-full','1')==='1';
 let best=0;
 const bestKey=()=>'pm-best-'+swMode+(swMode==='head'?turnDeg+sideMode:'');
 const loadBest=()=>{best=+LS.get(bestKey(),'0')||0;};
@@ -154,14 +156,14 @@ function segs(){
   document.querySelectorAll('#mode-seg button,#side-seg button').forEach(b=>b.textContent=u[b.dataset.v]);
   document.querySelectorAll('#turn-seg button').forEach(b=>{b.innerHTML='';b.append(u['t'+b.dataset.v]);const sm=document.createElement('small');sm.textContent=' '+b.dataset.v+'°';sm.style.cssText='font-size:.72em;opacity:.7';b.append(sm);});
   document.querySelectorAll('#nums-seg button,#tricks-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
-  mark('mode-seg',swMode);mark('turn-seg',turnDeg);mark('side-seg',sideMode);mark('nums-seg',+numsOn);mark('tricks-seg',+tricksOn);
+  mark('mode-seg',swMode);mark('turn-seg',turnDeg);mark('side-seg',sideMode);mark('nums-seg',+numsOn);mark('tricks-seg',+tricksOn);mark('full-seg',+fullOn);document.querySelectorAll('#full-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'fullM':'stickM']);
   // turn / side rows only matter for head turns
   for(const id of ['turn-seg','side-seg'])$(id).closest('.g-row').style.opacity=swMode==='head'?'1':'.4';
 }
 function setLang(l){
   lang=l;LS.set('bamboo-lang',l);const u=UI[l];
   document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
-  for(const k of ['title','sub','play','privacy','grown','g1','swith','turn','side','shownums','tricks','music','sfx','g2','g3','g4','g5','legal','sec','sec2','over','again'])
+  for(const k of ['title','sub','play','privacy','grown','g1','swith','turn','side','shownums','tricks','masktype','music','sfx','g2','g3','g4','g5','legal','sec','sec2','over','again'])
     {const e=$('t-'+k);if(e)e.textContent=u[k];}
   $('t-privacy2').textContent=u.privacy;
   $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');
@@ -176,6 +178,7 @@ bindSeg('turn-seg',v=>{turnDeg=+v;LS.set('pm-turn',v);loadBest();});
 bindSeg('side-seg',v=>{sideMode=v;LS.set('pm-side',v);loadBest();});
 bindSeg('nums-seg',v=>{numsOn=v==='1';LS.set('pm-nums',v);});
 bindSeg('tricks-seg',v=>{tricksOn=v==='1';LS.set('pm-tricks',v);});
+bindSeg('full-seg',v=>{fullOn=v==='1';LS.set('pm-full',v);});
 
 /* ================= CANVAS ================= */
 const cv=$('c'),ctx=cv.getContext('2d');
@@ -221,7 +224,8 @@ function ovalPath(A,grow=1){const pts=A.oval||Array.from({length:36},(_,i)=>{con
   const n=pts.length,P=i=>{const q=pts[(i+n)%n];return {x:q.x*grow,y:q.y*grow};},p=new Path2D();
   let a=P(0),b=P(1);p.moveTo((a.x+b.x)/2,(a.y+b.y)/2);
   for(let i=1;i<=n;i++){const q=P(i),r=P(i+1);p.quadraticCurveTo(q.x,q.y,(q.x+r.x)/2,(q.y+r.y)/2);}p.closePath();return p;}
-function tint(c,A,col,a=.4){a=Math.min(.95,a*1.5);const path=ovalPath(A,1.03);
+function tint(c,A,col,a=.4){return;   // 2 Dec 17:15 (Edgar): "drop the coloured shadow"
+  a=Math.min(.95,a*1.5);const path=ovalPath(A,1.03);
   c.save();c.clip(path);c.lineJoin='round';
   for(let i=0;i<7;i++){c.lineWidth=.78*(1-i/7)+.05;c.strokeStyle=rgba(col,a*.26);c.stroke(path);}
   c.restore();
@@ -289,7 +293,7 @@ const MASKS=[
    // mane: two fur rings, dark outside, golden inside; the face stays clear
    for(const [rx,ry,col,ph] of [[1.55,A.hh*1.32,'#B8632A',0],[1.32,A.hh*1.13,'#E59A35',.2]]){
     const p=furPath(cx,cy,rx*pf,ry*pf,20,.07,st.sx*.15,ph+Math.sin(t*1.3)*.03),ring=new Path2D(p);ring.ellipse(0,-.02,.9,A.hh*.9,0,0,7);   // the face stays clear (hole)
-    c.save();c.lineWidth=lw;c.strokeStyle=INK;c.stroke(p);const g=c.createRadialGradient(cx,cy,.8,cx,cy,rx*pf);g.addColorStop(0,mix(col,'w',.25));g.addColorStop(.75,col);g.addColorStop(1,mix(col,'k',.3));c.fillStyle=g;c.fill(ring,'evenodd');c.restore();
+    c.save();c.lineWidth=lw;c.strokeStyle=INK;c.stroke(p);const g=c.createRadialGradient(cx,cy,.8,cx,cy,rx*pf);g.addColorStop(0,mix(col,'w',.25));g.addColorStop(.75,col);g.addColorStop(1,mix(col,'k',.3));c.fillStyle=g;c.fill(A.full?p:ring,A.full?'nonzero':'evenodd');c.restore();   // full mask: no hole
     for(let i=0;i<20;i++){const a=i/20*6.28+ph,x=cx+Math.cos(a)*rx*pf*.82,y=cy+Math.sin(a)*ry*pf*.82;strands(c,x,y,.18*pf,a,2,'rgba(90,45,15,.45)',lw);}}
    tint(c,A,'#E8A33F',.5);
    for(const d of [-1,1]){const x=A.X(d*.62,.55),y=A.Y(-A.hh-.02,.55);shade(c,ell(x,y,.22,.2),'#D98A33',lw,x,y,.22);soft(c,x,y+.03,.11,.1,'#8A4A1E',.8);}},
@@ -436,11 +440,31 @@ function frogFly(A,t){const ph=t%4,a=t*1.4,fx=Math.cos(a)*1.45,fy=-A.hh*.35+Math
   return {x:fx,y:fy,zap:ph>3.3&&ph<3.65?(ph-3.3)/.35*1.0001:0,gone:ph>=3.48};}
 
 /* draw one mask on a face (A), with pop scale and optional fade. part: 'back' | 'front' | both */
+/* FULL MASK (2 Dec 17:15, Edgar: "can you do a full mask? no player's face"): an animal head covers the face
+   (follows the real face outline, a little bigger), with cartoon eyes that blink when the child blinks, brows that
+   lift with theirs and a mouth that smiles and opens with theirs. The mask's own nose, ears, whiskers etc. go on top. */
+function fullHead(c,A,m,lw,t){
+  const F=A.F||{jaw:0,smile:.35,brow:0,bL:(t%3.7)<.12?1:0,bR:(t%3.7)<.12?1:0},skin=m.full||m.skin;
+  const head=ovalPath(A,1.1);shade(c,head,skin,lw,0,-.15,A.hh*1.2,{hi:.3,lo:.2});
+  // soft cheeks of fur colour so it looks round
+  soft(c,-.55,.25,.35,.3,'#FFFFFF',.18);soft(c,.55,.25,.35,.3,'#FFFFFF',.18);
+  if(m.id!=='frog')for(const E of [A.EL,A.ER]){const b=E===A.EL?F.bL:F.bR,open=1-Math.max(0,Math.min(1,(b-.2)/.45));
+    if(open>.18){const ry=.17*open;shade(c,ell(E.x,E.y,.13,ry),'#2b2118',0,E.x,E.y,.17,{hi:.25,lo:0});
+      c.save();c.beginPath();c.ellipse(E.x,E.y,.13,ry,0,0,7);c.clip();c.fillStyle='#fff';c.fill(ell(E.x-.045,E.y-.06,.05,.05));c.fill(ell(E.x+.05,E.y+.05,.022,.022));c.restore();}
+    else{c.strokeStyle=INK;c.lineWidth=lw*1.5;c.lineCap='round';c.beginPath();c.arc(E.x,E.y+.04,.1,Math.PI*1.15,Math.PI*1.85);c.stroke();}
+    const by=E.y-.27-Math.max(0,F.brow)*.14;c.strokeStyle=mix(skin,'k',.5);c.lineWidth=lw*1.4;c.beginPath();c.moveTo(E.x-.09,by+.02);c.quadraticCurveTo(E.x,by-.04,E.x+.09,by+.02);c.stroke();}
+  if(m.id==='duck'||m.id==='elephant')return;   // bill / trunk cover the mouth
+  const M=A.M,j=Math.max(0,Math.min(1,(F.jaw-.06)/.45)),s=Math.max(0,Math.min(1,F.smile)),w=.13+.06*s;
+  if(j>.1){const h=.04+j*.2,p=new Path2D();p.moveTo(M.x-w,M.y-.02);p.quadraticCurveTo(M.x,M.y-.05-s*.03,M.x+w,M.y-.02);p.quadraticCurveTo(M.x+w*.9,M.y+h,M.x,M.y+h);p.quadraticCurveTo(M.x-w*.9,M.y+h,M.x-w,M.y-.02);
+    shade(c,p,'#8A2E2E',lw,M.x,M.y+h*.4,.15,{hi:.15,lo:.2});c.save();c.clip(p);c.fillStyle='#FF7C93';c.fill(ell(M.x,M.y+h,.09,.06));c.restore();}
+  else{c.strokeStyle=INK;c.lineWidth=lw*1.3;c.lineCap='round';c.beginPath();c.moveTo(M.x-w,M.y-.01-s*.03);c.quadraticCurveTo(M.x,M.y+.05+s*.07,M.x+w,M.y-.01-s*.03);c.stroke();}
+}
 function drawMask(c,A,id,st,t,pop=1,alpha=1,part){const m=MASK[id];if(!m||pop<=0.01)return;
   c.save();c.globalAlpha=alpha;c.translate(A.cx,A.cy);c.rotate(A.rot);
   pop*=1+.07*pulse(actK(A));const s=A.u*pop;c.translate(A.N.x*A.u*(1-pop),A.N.y*A.u*(1-pop));c.scale(s,s);
   const lw=lwOf(A)/pop;
   if(m.back&&part!=='front')m.back(c,A,st,t,lw);
+  if(A.full&&part!=='back')fullHead(c,A,m,lw,t);
   if(part!=='back')m.draw(c,A,st,t,lw);
   c.restore();}
 
@@ -520,7 +544,8 @@ function track(now){
     E.smile+=((((g.mouthSmileLeft||0)+(g.mouthSmileRight||0))/2)-E.smile)*k;
     E.brow+=(Math.max(g.browInnerUp||0,((g.browOuterUpLeft||0)+(g.browOuterUpRight||0))/2)-E.brow)*k;
     E.eyes+=(Math.min(g.eyeBlinkLeft||0,g.eyeBlinkRight||0)-E.eyes)*k;
-    E.kiss+=((g.mouthPucker||0)-E.kiss)*k;}
+    E.kiss+=((g.mouthPucker||0)-E.kiss)*k;
+    E.bL=g.eyeBlinkRight||0;E.bR=g.eyeBlinkLeft||0;}   // mirrored picture: screen-left eye = the child's right eye
 }
 function withX(A){const cy=Math.cos(A.yaw),sy=Math.sin(A.yaw),sp=Math.sin(A.pitch||0);A.X=(lx,z)=>lx*cy-z*sy;A.Y=(ly,z)=>ly+z*sp;A.E=A.E||NOE;return A;}
 const NOE={jaw:0,smile:0,brow:0,eyes:0,kiss:0,act:-1,actT:-9};
@@ -563,14 +588,14 @@ $('play').onclick=play;$('again').onclick=play;
 function menuA(yaw){const card=$('start').getBoundingClientRect(),top=86,bottom=card.top>200?card.top:H*.55,space=bottom-top;
   const r=Math.max(30,Math.min(W*.2,space/3.9)),neck=bottom+r*.15;return cartoonA(yaw,W,H,0,{hw:r*2,neck});}
 function curA(){   // the face the masks sit on this frame
-  if(mode==='camera'&&camOK&&state!=='menu'&&face.A){const A=withX(face.A);A.E=tricksOn?TR:NOE;return A;}
-  return withX(state==='menu'||state==='over'?menuA(Math.sin(demoT*1.3)*.5):cartoonA(fakeYaw));}
+  if(mode==='camera'&&camOK&&state!=='menu'&&face.A){const A=withX(face.A);A.E=tricksOn?TR:NOE;A.full=fullOn;A.F=face.hasE?face.E:null;return A;}
+  const A=withX(state==='menu'||state==='over'?menuA(Math.sin(demoT*1.3)*.5):cartoonA(fakeYaw));A.full=fullOn;return A;}
 
 /* 2 Dec v2 (Edgar: "animations not clear"): the friend peeks in → the child turns away → the friend hides with a
    giggle → the child looks back → the friend JUMPS from the side onto the face and becomes the mask (old mask
    tumbles off, a soft glow, stars, the animal's sound). The change happens where the child is looking. */
 const JUMP=.5;let jump=null,rings=[];
-function goAway(dir){awaySide=dir;phase='away';hideT=tNow;
+function goAway(dir){awaySide=dir;phase='away';hideT=tNow;hideLv=peekLevel(tNow-peekT-PEEK_DELAY).lv;peekRust=1;
   [0,.09,.18].forEach((a,i)=>tone({f0:700+i*140,f1:900+i*160,dur:.07,type:'sine',vol:.12,at:a}));   // a little giggle
   msg(swMode==='touch'?'':'back');}
 function reveal(){phase='jump';msg('');startJump(awaySide||side,order[got]);}
@@ -584,7 +609,7 @@ function land(counted){const A=curA(),id=jump.id;prev=cur;flyT=tNow;flyDir=-jump
   buildBasket();const b=$('basket').children[got-1];if(b){b.classList.add('pop');}
   if(got>=ROUND){celebT=0;party();setTimeout(()=>{SFX.chime();[523,659,784,1047].forEach((f,i)=>tone({f0:f,dur:1,type:'triangle',vol:.09,at:i*.09}));},400);}
 }
-let hideT=-9;
+let hideT=-9,hideLv=1;
 function party(){if(SEE.on)return;for(let i=0;i<60;i++)confetti.push({x:Math.random()*W,y:-20-Math.random()*H*.5,vx:(Math.random()-.5)*60,vy:H*(.22+Math.random()*.22),r:Math.random()*6,vr:(Math.random()-.5)*5,id:MASKS[i%MASKS.length].id,s:14+Math.random()*10});}
 function endGame(){
   state='over';musicStop();$('hud').classList.remove('on');msg('');$('nums').classList.remove('on');
@@ -661,6 +686,7 @@ let last=performance.now(),demoT=0,demoIdx=0,demoNext=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;tNow+=dt;
   if(mode==='camera')track(now);
+  peekRust=Math.max(0,peekRust-dt*1.6);
   if(mode!=='camera'&&!drag.on&&state==='play'&&swMode==='head')fakeYaw*=Math.pow(.25,dt);   // the cartoon head drifts back to the middle when let go
 
   if(state==='menu'){demoT+=dt;if(tNow>demoNext&&!jump){demoNext=tNow+2.8;startJump(demoIdx%2?1:-1,MASKS[demoIdx++%MASKS.length].id);}}
@@ -680,12 +706,13 @@ function frame(now){
     else if(phase==='gap'){gapT-=dt;if(gapT<=0){phase='wait';peekT=tNow;}}
     else if(phase==='wait'){
       const tp=tNow-peekT-PEEK_DELAY;
-      if(tp<0){msg('');}
+      if(tp<0){msg('');lastSeg=-1;}
       else{
-      {const u=tp-PK_IN,pu=u-dt;if(u>=0&&Math.floor((u-PK_BOO)/PK_LOOP)!==Math.floor((pu-PK_BOO)/PK_LOOP)&&u>=PK_BOO){   // BOO!
-        [523,659,784,1047].forEach((f,i)=>tone({f0:f,dur:.35,type:'triangle',vol:.07,at:i*.08}));
-        [0,.1].forEach((a,i)=>tone({f0:900+i*200,f1:1300+i*200,dur:.08,type:'sine',vol:.08,at:.36+a}));
-        const P=peekPos(W,H,side,1,SEE.on);if(!SEE.on)for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.5+(side<0?.4:-.4),sp=P.r*2.2;stars.push({x:P.x,y:P.y-P.r*.6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:a,life:.8,s:P.r*.09});}}}
+      {const sg=peekLevel(tp).seg;if(sg!==lastSeg){
+        if(sg===2||sg===6){peekRust=1;noise({dur:.25,freq:3500,vol:.07,type:'highpass'});}                 // ducks: leaves rustle
+        if(sg===0||sg===8)peekRust=.5;
+        if(sg===4||sg===10){tone({f0:500,f1:950,dur:.12,type:'sine',vol:.09});peekRust=.6;}              // pops up
+        lastSeg=sg;}}
       if(swMode==='head'){
         const dir=deg>0?1:-1,far=Math.abs(deg)>=thr||(lost&&Math.abs(lastYaw*180/Math.PI)>thr*.5);
         const okSide=sideMode==='any'||dir===side;
@@ -708,39 +735,50 @@ function frame(now){
 
 /* the friend peeking in from the side of the screen */
 const peekR=(w=W,h=H)=>Math.min(w,h)*.12;
-/* 2 Dec 16:06 (Edgar): "the animal on the side appears after 5 s, and does a slow joyful peekaboo".
-   tp = seconds since it appeared: 0–1.6 slow slide in; then every 3.2 s: paws come up over the eyes (0.7 s),
-   stay hidden (0.6 s), BOO — paws spring out to the sides with a happy bounce (stars + a little tune), then
-   paws come back down and it smiles and sways. */
-const PEEK_DELAY=5,PK_IN=1.6,PK_LOOP=3.2,PK_BOO=1.3;
+/* 2 Dec 17:15 (Edgar): "not peekaboo — peeking over a wall". A leafy bush sits at the side of the screen.
+   5 s after each mask the friend slowly rises behind it until its eyes show, looks around, ducks (the bush rustles),
+   then pops up with its whole head — and keeps doing little duck-and-peek moments. No paws.
+   level: 0 = hidden behind the bush, 1 = eyes just over it, 2 = whole head up. */
+const PEEK_DELAY=5;
 const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
-function peekPos(w,h,sd,k,see){const r=peekR(w,h)*(see?1.3:1),slide=ease(k);return {r,x:sd<0?-r*1.3+slide*r*2.1:w+r*1.3-slide*r*2.1,y:h*.46};}   // more of the friend shows
-function drawPeek(c,w,h,sd,id,k,t,see,tp=-1){
-  const P=peekPos(w,h,sd,k,see),r=P.r;let x=P.x,y=P.y+Math.sin(t*1.6)*r*.08;
-  // peekaboo pose
-  let cover=0,out=0,bounce=0;
-  if(tp>=PK_IN){const u=(tp-PK_IN)%PK_LOOP;
-    if(u<.7)cover=ease(u/.7);else if(u<PK_BOO)cover=1;
-    else if(u<PK_BOO+.35){const q=(u-PK_BOO)/.35;cover=1-ease(q*1.4);out=Math.sin(q*Math.PI*.5);}
-    else{const q=(u-PK_BOO-.35)/(PK_LOOP-PK_BOO-.35);out=1-ease(q*2.2);}
-    if(u>=PK_BOO)bounce=Math.exp(-(u-PK_BOO)*3.5)*Math.sin((u-PK_BOO)*14);}
-  if(see)SEE.halo(c,x,y,r*1.5);
-  const rot=sd*-.32+Math.sin(t*1.5)*.06;
-  c.save();c.translate(x,y);c.scale(1-bounce*.12,1+bounce*.16);
-  drawToken(c,0,0,r,id,t,rot,-sd);
-  // paws (the animal's own colour, pink pads)
-  const m=MASK[id];c.rotate(rot);
-  for(const d of [-1,1]){
-    const down={x:d*.5,y:1.12},eye={x:d*.36,y:-.06},side={x:d*1.05,y:-.45};
-    let px=down.x+(eye.x-down.x)*cover,py=down.y+(eye.y-down.y)*cover;
-    px+=(side.x-px)*out;py+=(side.y-py)*out;
-    if(cover<.02&&out<.02)continue;   // hidden below the chin
-    const wig=cover>.95?Math.sin(t*9+d)*.03:0,R=r*.3,X=px*r,Y=(py+wig)*r;
-    c.save();c.translate(X,Y);c.rotate(d*(.3-out*.9));
-    shade(c,ell(0,0,R,R*1.05),m.skin,2.5,0,0,R,{hi:.35,lo:.2});
-    c.fillStyle='#F6A8BB';c.fill(ell(0,R*.22,R*.42,R*.32));for(const k2 of [-1,0,1])c.fill(ell(k2*R*.42,-R*.38+Math.abs(k2)*R*.1,R*.14,R*.16));
-    c.restore();}
-  c.restore();
+function peekLevel(tp){if(tp<0)return {lv:0,look:0,seg:-1};
+  if(tp<1.6)return {lv:ease(tp/1.6),look:0,seg:0};                          // slowly rises until the eyes show
+  if(tp<2.8)return {lv:1,look:Math.sin((tp-1.6)/1.2*Math.PI*2),seg:1};      // looks this way and that
+  if(tp<3.05)return {lv:1-ease((tp-2.8)/.25),look:0,seg:2};                 // ducks!
+  if(tp<3.7)return {lv:0,look:0,seg:3};
+  if(tp<4.3){const q=(tp-3.7)/.6;return {lv:2*ease(q)+Math.sin(q*Math.PI)*.2,look:0,seg:4};}   // pops up: hello!
+  const u=(tp-4.3)%6.4;
+  if(u<3)return {lv:2,look:0,seg:5};
+  if(u<3.25)return {lv:2-2*ease((u-3)/.25),look:0,seg:6};
+  if(u<3.9)return {lv:0,look:0,seg:7};
+  if(u<5)return {lv:ease((u-3.9)/1.1),look:0,seg:8};
+  if(u<5.8)return {lv:1,look:Math.sin((u-5)/.8*Math.PI*2),seg:9};
+  {const q=(u-5.8)/.6;return {lv:1+ease(q)+Math.sin(q*Math.PI)*.15,look:0,seg:10};}}
+function bushGeo(w,h,sd,see){const r=peekR(w,h)*(see?1.3:1);return {r,bx:sd<0?r*1.15:w-r*1.15,top:h*.5};}
+function peekY(G,lv){const a=G.top+G.r*2.4,b=G.top-G.r*.32,c2=G.top-G.r*1.12;return lv<=1?a+(b-a)*lv:b+(c2-b)*(lv-1);}
+const BUSH=[[-.95,.5,.5],[-.35,.32,.58],[.35,.3,.6],[.98,.52,.5],[-.7,.95,.6],[0,.85,.68],[.72,.95,.6]];
+function drawBush(c,G,t,rust,a=1){const r=G.r;c.save();c.globalAlpha=a;
+  const blobs=BUSH.map(([dx,dy,rad],i)=>{const wx=Math.sin(t*22+i*1.7)*rust*.05*r,x=G.bx+dx*r+wx,y=G.top+dy*r,R=rad*r;return {x,y,R,p:furPath(x,y,R,R*.92,11,.07,0,i)};});
+  // one leafy silhouette: outline all blobs first, then fill them (no lines inside)
+  c.lineWidth=5;c.strokeStyle=INK;c.lineJoin='round';for(const b of blobs)c.stroke(b.p);
+  const g=c.createLinearGradient(0,G.top-r*.4,0,G.top+r*1.6);g.addColorStop(0,'#7DCB6B');g.addColorStop(.5,'#5DBB4A');g.addColorStop(1,'#3E8F33');
+  c.fillStyle=g;for(const b of blobs)c.fill(b.p);
+  // pointed leaves on top of it
+  const LV=[[-.95,.2,-.6],[-.55,0,-.3],[-.1,-.05,.1],[.4,0,.4],[.85,.18,.7],[-.75,.6,-.9],[-.25,.45,-.2],[.25,.5,.3],[.7,.62,.9],[0,.95,0],[-.5,1.05,-.5],[.5,1.05,.5]];
+  LV.forEach(([dx,dy,ang],i)=>{const x=G.bx+dx*r+Math.sin(t*22+i)*rust*.04*r,y=G.top+dy*r,L=r*.34,rot=ang-Math.PI/2+Math.sin(t*1.3+i)*.05;
+    c.save();c.translate(x,y);c.rotate(rot);const lf=new Path2D();lf.moveTo(0,0);lf.quadraticCurveTo(L*.5,-L*.32,L,0);lf.quadraticCurveTo(L*.5,L*.32,0,0);
+    shade(c,lf,i%3?'#6CC04A':'#8BD16B',1.6,L*.5,0,L*.5,{hi:.35,lo:.2});c.strokeStyle='rgba(40,110,40,.55)';c.lineWidth=1.2;c.beginPath();c.moveTo(L*.08,0);c.lineTo(L*.85,0);c.stroke();c.restore();});
+  for(const [dx,dy,col] of [[-.45,.22,'#FFFFFF'],[.55,.3,'#FFC4D2'],[.05,.7,'#FFE27A']]){const x=G.bx+dx*r,y=G.top+dy*r,R=r*.07;
+    c.fillStyle=col;for(let k=0;k<5;k++){const a2=k/5*Math.PI*2;c.fill(ell(x+Math.cos(a2)*R,y+Math.sin(a2)*R,R*.75,R*.75));}c.fillStyle='#F6A24B';c.fill(ell(x,y,R*.6,R*.6));}
+  c.restore();}
+let peekRust=0,lastPeek=null,lastSeg=-1;
+function drawPeek(c,w,h,sd,id,t,see,lv,look=0,bushA=1){
+  const G=bushGeo(w,h,sd,see),r=G.r,x=G.bx,y=peekY(G,lv)+Math.sin(t*1.7)*r*.03;
+  lastPeek={x,y,r};
+  if(lv>.02){c.save();c.beginPath();c.rect(-1e4,-1e4,2e4+w,1e4+G.top+G.r*.6);c.clip();   // behind the bush
+    if(see&&lv>.6)SEE.halo(c,x,y,r*1.4);
+    drawToken(c,x,y,r,id,t,look*.18+sd*-.08,look||-sd*.7);c.restore();}
+  drawBush(c,G,t,peekRust,bushA);
 }
 const elastic=k=>k>=1?1:1-Math.pow(2,-9*k)*Math.cos(k*11);
 function render(dt){
@@ -759,12 +797,13 @@ function render(dt){
   rings=rings.filter(o=>tNow-o.t0<.6);
   for(const o of rings){const k=(tNow-o.t0)/.6,R=A.u*(1+k*1.6);ctx.save();ctx.globalAlpha=(1-k)*.9;const g=ctx.createRadialGradient(A.cx,A.cy,R*.55,A.cx,A.cy,R);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,250,220,.9)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(A.cx,A.cy,R,0,7);ctx.fill();ctx.restore();}
   // the friend jumping from the side of the screen onto the face
-  if(jump){const k=Math.min(1,(tNow-jump.t0)/JUMP),e=k*k*(3-2*k),pp=peekPos(W,H,jump.side,1,SEE.on),r0=pp.r,x0=pp.x,y0=pp.y;
+  if(jump){const k=Math.min(1,(tNow-jump.t0)/JUMP),e=k*k*(3-2*k),G=bushGeo(W,H,jump.side,SEE.on),r0=G.r,x0=G.bx,y0=peekY(G,1.6);
     const x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*Math.min(H*.18,A.u*2),r=r0+(A.u*.95-r0)*e;
     drawToken(ctx,x,y,r,jump.id,tNow,-jump.side*k*Math.PI*2*.5*(1-k)+(1-k)*-jump.side*.3,jump.side<0?1:-1);}
   // peeking friend
-  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND){const tp=tNow-peekT-PEEK_DELAY;if(tp>=0)drawPeek(ctx,W,H,side,order[got],tp/PK_IN,tNow,SEE.on,tp);}
-  else if(state==='play'&&phase==='away'){const k=Math.max(.35,1-(tNow-hideT)/.4);drawPeek(ctx,W,H,awaySide,order[got],k,tNow,SEE.on);}   // hides half way, still peeking
+  if(state==='play'&&phase==='wait'&&celebT<0&&got<ROUND){const P=peekLevel(tNow-peekT-PEEK_DELAY);drawPeek(ctx,W,H,side,order[got],tNow,SEE.on,P.lv,P.look);}
+  else if(state==='play'&&phase==='away'){const k=Math.min(1,(tNow-hideT)/.3);drawPeek(ctx,W,H,awaySide,order[got],tNow,SEE.on,Math.max(0,hideLv*(1-k)));}   // ducks behind the bush
+  else if(jump&&state==='play'){drawPeek(ctx,W,H,jump.side,jump.id,tNow,SEE.on,0,0,1-Math.min(1,(tNow-jump.t0)/JUMP));}
   stars=stars.filter(o=>(o.life-=dt)>0);
   for(const o of stars){o.vy+=A.u*5*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.r+=dt*4;ctx.save();ctx.globalAlpha=Math.min(1,o.life*1.5);bigStar(ctx,o.x,o.y,o.s*1.6,o.r);ctx.restore();}
   drawFx(dt);
@@ -780,18 +819,18 @@ function render(dt){
     const A=withX(cartoonA(yaw,w,h*1.05));A.cy-=h*.04;const K=A.kid;
     drawKid(c,w,h,w/2,K.neck-h*.04,K.hw,0,t,K.yp,0);
     hst.sx=-Math.sin(t*3)*.08*(o.wob||0);
-    if(o.E)A.E=o.E;
+    if(o.E)A.E=o.E;A.full=fullOn;
     if(id)drawMask(c,A,id,hst,t,o.pop??1);
-    if(o.peek)drawPeek(c,w,h,o.peek.side,o.peek.id,o.peek.k,t,false,o.peek.tp??-1);
-    if(o.jumpK!=null){const k=o.jumpK,e=k*k*(3-2*k),r0=Math.min(w,h)*.12,x0=r0*.6,y0=h*.46,x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*h*.15,r=r0+(A.u*.95-r0)*e;drawToken(c,x,y,r,o.jid,t,(1-k)*.3,1);}
+    if(o.peek){const P=o.peek.tp!=null?peekLevel(o.peek.tp):{lv:o.peek.lv,look:0};drawPeek(c,w,h,o.peek.side,o.peek.id,t,false,P.lv,P.look);}
+    if(o.jumpK!=null){const k=o.jumpK,e=k*k*(3-2*k),r0=Math.min(w,h)*.12,x0=bushGeo(w,h,-1,false).bx,y0=peekY(bushGeo(w,h,-1,false),1.6),x=x0+(A.cx-x0)*e,y=y0+(A.cy-y0)*e-Math.sin(k*Math.PI)*h*.15,r=r0+(A.u*.95-r0)*e;drawToken(c,x,y,r,o.jid,t,(1-k)*.3,1);}
     if(o.glow>0&&o.glow<1){const k=o.glow,R=A.u*(1+k*1.6);c.save();c.globalAlpha=(1-k)*.9;const g=c.createRadialGradient(A.cx,A.cy,R*.55,A.cx,A.cy,R);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,250,220,.9)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(A.cx,A.cy,R,0,7);c.fill();c.restore();}
     if(o.stars)for(let i=0;i<8;i++){const a=i/8*6.28+t;bigStar(c,A.cx+Math.cos(a)*A.u*1.9,A.cy+Math.sin(a)*A.u*1.7,10,a);}
   }
   setupHowTo({lang:()=>lang,play:()=>play(),steps:[
-    {dur:5,cap:{en:'A friend plays peekaboo 👀',he:'חבר משחק קוקו 👀'},draw(c,w,h,t,k){const tp=k*5;scene(c,w,h,t,0,null,{peek:{side:-1,id:'bunny',k:tp/PK_IN,tp}});}},
-    {dur:2.6,cap:{en:'Turn your head to look… it hides!',he:'מסובבים את הראש… הוא מתחבא!'},draw(c,w,h,t,k){const y=-seg(k,.05,.45)*.75;scene(c,w,h,t,y,null,{peek:{side:-1,id:'bunny',k:1-seg(k,.5,.8)*.65}});}},
+    {dur:5,cap:{en:'A friend peeks over the bush 👀',he:'חבר מציץ מעל השיח 👀'},draw(c,w,h,t,k){scene(c,w,h,t,0,null,{peek:{side:-1,id:'bunny',tp:k*5}});}},
+    {dur:2.6,cap:{en:'Turn your head to look… it hides!',he:'מסובבים את הראש… הוא מתחבא!'},draw(c,w,h,t,k){const y=-seg(k,.05,.45)*.75;scene(c,w,h,t,y,null,{peek:{side:-1,id:'bunny',lv:2*(1-seg(k,.5,.7))}});}},
     {dur:3.4,cap:{en:'Look back — it jumps on your face!',he:'מסתכלים חזרה — הוא קופץ על הפנים!'},draw(c,w,h,t,k){const y=-.75*(1-seg(k,0,.25)),jk=k<.3?null:Math.min(1,(k-.3)/.2),on=k>=.5;
-      scene(c,w,h,t,y,on?'bunny':null,{peek:k<.3?{side:-1,id:'bunny',k:.35}:null,jumpK:jk!=null&&jk<1?jk:null,jid:'bunny',glow:on?(k-.5)/.3:0,pop:on?.3+.7*elastic((k-.5)*2.5):1,stars:k>.55,wob:1});}},
+      scene(c,w,h,t,y,on?'bunny':null,{peek:{side:-1,id:'bunny',lv:0},jumpK:jk!=null&&jk<1?jk:null,jid:'bunny',glow:on?(k-.5)/.3:0,pop:on?.3+.7*elastic((k-.5)*2.5):1,stars:k>.55,wob:1});}},
     {dur:3.4,cap:{en:'Again and again — 10 funny faces!',he:'שוב ושוב — 10 פרצופים מצחיקים!'},draw(c,w,h,t,k){const ids=['puppy','elephant','frog','duck'],i=Math.min(3,Math.floor(k*4)),kk=k*4-i;
       scene(c,w,h,t,0,kk<.35&&i>0?ids[i-1]:kk<.35?null:ids[i],{jumpK:kk<.35?kk/.35:null,jid:ids[i],glow:kk>=.35?(kk-.35)/.4:0,pop:kk>=.35?.3+.7*elastic((kk-.35)*3):1,wob:1});}},
     {dur:3,cap:{en:'Open your mouth — the lion roars!',he:'פותחים את הפה — האריה שואג!'},draw(c,w,h,t,k){const a=seg(k,.15,.2)>0&&k<.75?(k-.15)/.6:-1;scene(c,w,h,t,0,'lion',{E:{jaw:a>=0?1:0,smile:0,brow:0,eyes:0,kiss:0,act:a}});}},
