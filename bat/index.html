@@ -340,13 +340,15 @@ function track(now){
   const m=vmap(),L=res.landmarks||[];
   // found by the SHOULDERS (like Spider Swat) — from a few metres away the face is often too small to be sure of
   people=L.map(lm=>{const p=lm.map(q=>({x:m.ox+(1-q.x)*m.vw*m.s,y:m.oy+q.y*m.vh*m.s,v:q.visibility??1}));
-    const sw=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),sx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2;
-    const hs=[0,7,8].filter(i=>p[i].v>.4);
-    const hx=hs.length?hs.reduce((a,i)=>a+p[i].x,0)/hs.length:sx, hy=hs.length?hs.reduce((a,i)=>a+p[i].y,0)/hs.length:sy-sw*.75;
+    // Edgar 3 Dec: the HEAD alone is enough (nose, eyes or ears) — shoulders out of the picture don't stop the game
+    const shOk=p[11].v>=.4&&p[12].v>=.4,sw0=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),sw=shOk&&sw0>4?sw0:null;
+    const hs=[0,2,5,7,8].filter(i=>p[i].v>.5);
+    if(!hs.length)return null;
+    const hx=hs.reduce((a,i)=>a+p[i].x,0)/hs.length,hy=hs.reduce((a,i)=>a+p[i].y,0)/hs.length;
     const nose=p[0].v>.4?p[0]:{x:hx,y:hy};
-    return {nose,hx,hy,sw,cx:sx,ok:p[11].v>=.4&&p[12].v>=.4&&sw>4};}).filter(p=>p.ok);
+    return {nose,hx,hy,sw,cx:hx};}).filter(Boolean);
   people.sort((a,b)=>a.cx-b.cx);
-  if(mode==='solo'&&people.length>1)people=[people.reduce((a,b)=>b.sw>a.sw?b:a)];
+  if(mode==='solo'&&people.length>1)people=[people.reduce((a,b)=>(b.sw||0)>(a.sw||0)?b:a)];
   return true;
 }
 /* 23 Nov (Edgar): the same setup as Spider Swat — the see-through outline that fills green while the child holds still.
@@ -355,7 +357,7 @@ function track(now){
 const GTXT={en:{find:'Stand in front of the camera'},he:{find:'עמדו מול המצלמה'}};
 const guide=makeGuide('reach',{},{...GTXT,target:{y:.46,size:r=>Math.min(r.w*.22,r.h*.25),portrait:null}});
 const guides=[makeGuide('reachLow',{},GTXT),makeGuide('reachLow',{},GTXT)];
-const obP=p=>p?{x:p.nose.x,y:p.nose.y,size:p.sw}:null;
+const obP=p=>p&&p.sw?{x:p.nose.x,y:p.nose.y,size:p.sw}:null;
 const guideFor=P=>mode==='duo'?guides[P.k]:guide;
 const laneRect=P=>mode==='duo'?{...lanes()[P.k],y:0,h:H}:{x:0,y:0,w:W,h:H};
 /* Edgar 3 Dec: when a child walks out of place during the game, the game stops and shows the same standing outline as the
@@ -363,7 +365,7 @@ const laneRect=P=>mode==='duo'?{...lanes()[P.k],y:0,h:H}:{x:0,y:0,w:W,h:H};
 function pauseGuide(P,dt){
   const g=guideFor(P),p=personFor(P.k);
   if(!P.gOn){g.reset();P.gOn=true;P.cal=[];}
-  if(p){P.cal.push(p);if(P.cal.length>20)P.cal.shift();}
+  if(p&&p.sw){P.cal.push(p);if(P.cal.length>20)P.cal.shift();}
   if(g.update(dt,obP(p),laneRect(P))==='done'){
     const c=P.cal.length?P.cal:[p].filter(Boolean);
     if(c.length){const sw=c.reduce((a,q)=>a+q.sw,0)/c.length,hy=c.reduce((a,q)=>a+q.hy,0)/c.length;P.ref={sw,u:sw,top:hy-sw*.45};}
@@ -588,21 +590,21 @@ function readHead(P,dt){
   if(camOK){
     const p=personFor(P.k);
     if(!p)return;
-    const top=p.hy-p.sw*.45;   // the top of the head from the CURRENT size (Edgar 3 Dec: the fruit must sit right on the head)
+    if(p.sw)P.lastSw=p.sw;   // shoulders out of the picture -> keep using their last known size
+    const sw=p.sw||P.lastSw||P.ref.sw,top=p.hy-sw*.45;   // the top of the head from the CURRENT size (the fruit sits right on the head)
     if(P.head){const k=Math.min(1,dt*30);P.head.x+=(p.hx-P.head.x)*k;P.head.y+=(top-P.head.y)*k;}else P.head={x:p.hx,y:top};
-    P.seenT=tNow;
-    const r=p.sw/P.ref.sw;P.distBad=r>1.35?'back':r<.75?'closer':'';
+    P.seenT=tNow;P.distBad='';   // Edgar 3 Dec: no distance check during play
   } else {if(BOT)botHead(P);const F=P.fake;P.head={x:F.x,y:F.y-P.ref.u*.45};P.seenT=tNow;P.distBad='';}
 }
 const segDist=(px,py,x0,y0,x1,y1)=>{const dx=x1-x0,dy=y1-y0,L=dx*dx+dy*dy,k=L?Math.max(0,Math.min(1,((px-x0)*dx+(py-y0)*dy)/L)):0;return Math.hypot(px-(x0+dx*k),py-(y0+dy*k));};
 function stepPlayer(P,dt){
   readHead(P,dt);
-  const lost=tNow-P.seenT>.5;
+  const lost=tNow-P.seenT>GONE;   // the head gone for a moment -> keep playing (the fruit waits where the head was)
   if(P.paused){pauseGuide(P,dt);}
-  else if((lost||P.distBad)&&tNow-(P.resumeT||-9)>1){P.badT+=dt;if(P.badT>.4)P.paused=true;}else P.badT=0;
+  else if(lost&&tNow-(P.resumeT||-9)>1)P.paused=true;   // only a real absence (> 2 s) shows the setup outline
   const f=P.fruit;
   // the child left the picture with the fruit -> it goes back to the branch (and the bats coming for it give up)
-  if(f.st==='head'&&tNow-P.seenT>1.5){f.st='branch';f.grow=1;f.ready=false;P.wave.left=0;P.bats.forEach(b=>{if(b.fid===f.fid)b.judged=true;});}
+  if(f.st==='head'&&tNow-P.seenT>GONE){f.st='branch';f.grow=1;f.ready=false;P.wave.left=0;P.bats.forEach(b=>{if(b.fid===f.fid)b.judged=true;});}
   if(P.paused||P.done)return;
   P.t+=dt;
   const fp=fruitPos(P),hit=HIT(P),u=U(P),bp=branchPos(P);
@@ -668,7 +670,7 @@ function stepPlayer(P,dt){
   P.hops=P.hops.filter(hp=>!hp.done);
   P.msgs=P.msgs.filter(m=>P.t-m.t<1.2);
 }
-const HOP=.55,SNATCH=.15;
+const HOP=.55,SNATCH=.15,GONE=2;   // seconds the head may be out of sight before the game pauses
 const FLY_FLAP=16,WHIFF_EVERY=4*Math.PI/FLY_FLAP,WHIFF_LIFE=.8;   // wings beat at 16 rad/s while flying; a whiff every 2 beats (~.8 s), drifts after the bat at 60% of its speed and fades
 const PATH_FULL=.6,PATH_OFF=.72;   // flight path: dots grow until 60% of the warning, stay, then vanish start→finish from 72% to 100%, then the bat flies
 const basketPos=P=>{const s=Math.max(28,Math.min(50,U(P)*.42,H*.085));return {x:mode==='duo'?P.ln.x+P.ln.w*(P.k?.36:.64):P.ln.x+P.ln.w/2,y:H-s*.95-12,s};};
@@ -680,7 +682,7 @@ function frame(now){
   if(portraitPlay()){render(dt);requestAnimationFrame(frame);return;}
   if(state==='setup'){
     const ob=obP;
-    players.forEach(P=>{const p=personFor(P.k);if(p){P.cal=P.cal||[];P.cal.push(p);if(P.cal.length>20)P.cal.shift();}});
+    players.forEach(P=>{const p=personFor(P.k);if(p&&p.sw){P.cal=P.cal||[];P.cal.push(p);if(P.cal.length>20)P.cal.shift();}});
     const done=mode==='duo'?guides.map((g,k)=>g.update(dt,ob(personFor(k)),{...lanes()[k],y:0,h:H})==='done').every(Boolean):guide.update(dt,ob(personFor(0)),{x:0,y:0,w:W,h:H})==='done';
     if(done){players.forEach(P=>{const c=P.cal&&P.cal.length?P.cal:null;
         const sw=c?c.reduce((a,p)=>a+p.sw,0)/c.length:Math.min(W,H)*.2,hy=c?c.reduce((a,p)=>a+p.hy,0)/c.length:H*.46;
