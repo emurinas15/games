@@ -26,7 +26,8 @@
 .btn.crazy.shake{animation:shk .45s}
 .crazy-hint{background:#F3EAFB;border:3px solid var(--ink);border-radius:16px;padding:6px 12px;margin:8px 0 0;font:700 15px Fredoka,sans-serif;text-align:center}.crazy-hint[hidden]{display:none}
 @keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-.tvask{z-index:12;max-width:420px}.tvask p{font:600 18px Fredoka,sans-serif;margin:0 0 12px}
+.tvask{z-index:12;max-width:420px}.tvask p{font:600 18px Fredoka,sans-serif;margin:0 0 12px}.tvask .btn{font-size:24px}
+.btn2.tvm{margin:2px auto 10px;font-size:15px}
 .win{z-index:13;max-width:460px;padding-top:6px;max-height:none;overflow:visible}
 .win .btn{font-size:24px}
 .win h1{font-size:28px;margin:0 0 6px;color:#7B5A93}
@@ -100,6 +101,7 @@ body.casting .toast{visibility:hidden}
         <div class="seg" id="path-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-tv">TV delay</span>
         <div class="seg" id="tv-seg"><button data-v="0"></button><button data-v="0.5">½ s</button><button data-v="1">1 s</button><button data-v="1.5">1½ s</button></div></div>
+      <button class="btn2 tvm" id="tv-measure"></button>
       <div class="g-row"><span id="t-music">Music</span>
         <div class="seg" id="music-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-amb">Evening sounds</span>
@@ -117,7 +119,7 @@ body.casting .toast{visibility:hidden}
   </details>
 </div>
 
-<div class="card tvask" id="tvask" hidden><p id="tvq"></p><button class="btn" id="tv-yes"></button><button class="btn2" id="tv-no"></button></div>
+<div class="card tvask" id="tvask" hidden><p id="tvq"></p><button class="btn" id="tv-yes"></button><button class="btn2" id="tv-ok"></button><button class="btn2" id="tv-no"></button></div>
 <div class="card win" id="win" hidden>
   <canvas id="win-trophy" width="360" height="280"></canvas>
   <h1 id="win-t"></h1>
@@ -153,6 +155,7 @@ body.casting .toast{visibility:hidden}
    Only the head is tracked (where it is + how big the shoulders are). Nothing is recorded or sent. */
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,camLoad,timeoutP,goalText,fmtTime,goalBest,lockOn} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
+import {openTvSync,tvDefault} from '../shared/tvsync.js';
 import {setupHowTo,bigStar,ease} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
 import {drawKid} from '../bee/art.js';
@@ -188,8 +191,8 @@ const UI={
   gold:"⭐ Really crazy bats",goldT:"🌟 You found the SECRET level: REALLY CRAZY BATS!",goldP:"18 fruits in 90 seconds of Crazy bats — wow! Really crazy bats are golden, even faster and smarter, up to 3 at once. Their button is now next to Crazy bats.",goldGo:"⭐ Play it now!",
   winT:"You unlocked CRAZY BATS!",winP:"Faster bats — and sometimes 2 or 3 at once! Tap “🦇 Crazy bats” next to Play any time.",winGo:"🦇 Play it now!",winLater:"Later",
   yum:"Yum!",phew:"Phew!",pick:"Touch the fruit with your head",
-  tv:"TV delay",tvOff:"Off",tvq:"Playing on the TV? The picture on a TV comes a little late. Turn on the TV delay so the bats are fair?",tvYes:"Yes, 1 second",tvNo:"No",
-  g4:"★ TV delay: when the phone is mirrored to a TV, the TV picture comes about ½–1½ seconds late, so the child sees the bat late. With the TV delay on, the game judges each dodge against where the bat was that long ago — fair, and nothing looks different. A web page can't tell by itself that the screen is being mirrored, so it's set here (the game also asks after you open 📺).",level:n=>"Level "+n,allDone:"All 10 levels!",
+  tv:"TV delay",tvOff:"Off",tvq:v=>"Playing on the TV? The TV shows the game a little late, so the TV delay is now on: "+v+" s, the usual for this kind of phone. For a perfect match, measure your TV (20 seconds).",tvYes:"📏 Measure my TV",tvOk:"OK",tvNo:"Not on a TV",tvMeasure:"📏 Measure the TV delay",tvNow:v=>"📏 Measure the TV delay (now "+v+" s)",tvSet:v=>"TV delay: "+v+" s ✓",
+  g4:"★ TV delay: when the phone is mirrored to a TV, the TV picture comes late (about ¼–1½ s, depending on the phone and the TV), so the child sees the bat late. With the TV delay on, each bat takes that much longer to reach the fruit — fair, and nothing looks different. A web page can't tell by itself that the screen is mirrored, so after you open 📺 the game turns on the usual delay for this kind of phone (iPhone ½ s, Android 1 s, computer ¼ s). 📏 Measure the TV delay: a grown-up listens to the TV and taps the drum on the phone — first to 3 bells, then along with a steady beat (about 20 s, nothing flashes). If the taps are too scattered, it asks to try again instead of saving a wrong number. Use the TV's own speakers for this.",level:n=>"Level "+n,allDone:"All 10 levels!",
   blue:"Blue",pink:"Pink",winL:"Blue wins!",winR:"Pink wins!",tie:"A tie!",best:n=>"Best: "+n+" 🦇",bestT:t=>"Fastest: "+t,newBest:"New record!",great:"Great job!",
   dodged:n=>n+" bats dodged",reached:n=>"Level "+n,playagain:"Play again",menu:"Menu"},
  he:{title:"עטלף הפירות",sub:"שמרו על הפרי שעל הראש — אל תתנו לעטלף לקחת אותו!",subT:"התחמקו מכמה שיותר עטלפים בדקה אחת!",play:"שחקו",solo:"שחקן אחד",duo:"2 שחקנים",
@@ -213,8 +216,8 @@ const UI={
   gold:"⭐ עטלפים ממש משוגעים",goldT:"🌟 מצאתם את השלב הסודי: עטלפים ממש משוגעים!",goldP:"18 פירות ב-90 שניות של עטלפים משוגעים — וואו! העטלפים הממש משוגעים זהובים, מהירים וחכמים עוד יותר, עד 3 בבת אחת. הכפתור שלהם מחכה עכשיו ליד העטלפים המשוגעים.",goldGo:"⭐ לשחק עכשיו!",
   winT:"פתחתם את העטלפים המשוגעים!",winP:"עטלפים מהירים יותר — ולפעמים 2 או 3 בבת אחת! לוחצים על „🦇 עטלפים משוגעים” ליד „לשחק” מתי שרוצים.",winGo:"🦇 לשחק עכשיו!",winLater:"אחר כך",
   yum:"יאמי!",phew:"פיו!",pick:"געו בפרי עם הראש",
-  tv:"השהיית טלוויזיה",tvOff:"כבוי",tvq:"משחקים מול הטלוויזיה? התמונה בטלוויזיה מגיעה קצת באיחור. להפעיל השהיית טלוויזיה כדי שהעטלפים יהיו הוגנים?",tvYes:"כן, שנייה אחת",tvNo:"לא",
-  g4:"★ השהיית טלוויזיה: כשהטלפון משוכפל לטלוויזיה, התמונה בטלוויזיה מגיעה בערך חצי שנייה עד שנייה וחצי באיחור, ולכן הילד רואה את העטלף מאוחר. כשההשהיה פועלת, המשחק בודק כל התחמקות לפי המקום שבו העטלף היה לפני הזמן הזה — הוגן, ושום דבר לא נראה אחרת. דף אינטרנט לא יכול לדעת לבד שהמסך משוכפל, לכן מגדירים את זה כאן (המשחק גם שואל אחרי שפותחים את 📺).",level:n=>"שלב "+n,allDone:"כל 10 השלבים!",
+  tv:"השהיית טלוויזיה",tvOff:"כבוי",tvq:v=>"משחקים מול הטלוויזיה? הטלוויזיה מראה את המשחק קצת באיחור, אז השהיית הטלוויזיה פועלת עכשיו: "+v+" שנ׳, הרגיל לסוג הטלפון הזה. להתאמה מדויקת, מדדו את הטלוויזיה שלכם (20 שניות).",tvYes:"📏 למדוד את הטלוויזיה",tvOk:"אוקיי",tvNo:"לא משחקים מול טלוויזיה",tvMeasure:"📏 מדידת השהיית הטלוויזיה",tvNow:v=>"📏 מדידת השהיית הטלוויזיה (עכשיו "+v+" שנ׳)",tvSet:v=>"השהיית טלוויזיה: "+v+" שנ׳ ✓",
+  g4:"★ השהיית טלוויזיה: כשהטלפון משוכפל לטלוויזיה, התמונה בטלוויזיה מגיעה באיחור (בערך רבע שנייה עד שנייה וחצי, לפי הטלפון והטלוויזיה), ולכן הילד רואה את העטלף מאוחר. כשההשהיה פועלת, כל עטלף לוקח יותר זמן להגיע לפרי בדיוק בזמן הזה — הוגן, ושום דבר לא נראה אחרת. דף אינטרנט לא יכול לדעת לבד שהמסך משוכפל, ולכן אחרי שפותחים את 📺 המשחק מפעיל את ההשהיה הרגילה לסוג הטלפון (אייפון חצי שנייה, אנדרואיד שנייה, מחשב רבע שנייה). 📏 מדידת השהיית הטלוויזיה: מבוגר מקשיב לטלוויזיה ומקיש על התוף בטלפון — קודם ל-3 פעמונים, ואחר כך יחד עם קצב קבוע (בערך 20 שניות, שום דבר לא מהבהב). אם ההקשות מפוזרות מדי, המשחק מבקש לנסות שוב ולא שומר מספר שגוי. השתמשו ברמקולים של הטלוויזיה עצמה.",level:n=>"שלב "+n,allDone:"כל 10 השלבים!",
   blue:"כחול",pink:"ורוד",winL:"הכחול ניצח!",winR:"הוורוד ניצח!",tie:"תיקו!",best:n=>"שיא: "+n+" 🦇",bestT:t=>"הכי מהר: "+t,newBest:"שיא חדש!",great:"כל הכבוד!",
   dodged:n=>n+" עטלפים עקפתם",reached:n=>"שלב "+n,playagain:"עוד פעם",menu:"תפריט"}
 };
@@ -237,17 +240,22 @@ if(FAKE){if(SPEED[QS.get('speed')])speed=QS.get('speed');if(!hardMode())baseSpee
 S.track='orchard'; S.amb='night'; S.ambOn=LS.get('bat-amb','1')==='1';
 const syncSound=bindSound(()=>UI[lang],{ambKey:'bat-amb'});
 let casting=false;
-const cast=setupCast({canvas:$('c'),button:$('cast'),lang:()=>lang,sound:()=>(audio(),S),onChange:v=>{casting=v;document.body.classList.toggle('casting',v);}});
+const cast=setupCast({canvas:$('c'),button:$('cast'),lang:()=>lang,sound:()=>(audio(),S),onChange:v=>{casting=v;document.body.classList.toggle('casting',v);if(v&&!tvLag)setTv(tvDefault());}});
 
 const bestKey=()=>'bat-best-'+speed;
 /* after the 📺 "Show it on your TV" guide closes, offer the TV delay (only if it is off) */
 let askTv=false;
 $('cast').addEventListener('click',()=>{askTv=true;});
 new MutationObserver(()=>{const sh=document.querySelector('.cast-sheet');if(sh&&sh.hidden&&askTv){askTv=false;if(!tvLag)showTvAsk();}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
-function showTvAsk(){const u=UI[lang];$('tvq').textContent=u.tvq;$('tv-yes').textContent=u.tvYes;$('tv-no').textContent=u.tvNo;$('tvask').hidden=false;tvHid=!$('start').hidden;$('start').hidden=true;}
+/* 6 Dec (Edgar): opening 📺 = probably on a TV → the usual delay for this kind of phone goes on right away; the card offers to measure the real one */
+const setTv=v=>{tvLag=Math.round(v*20)/20;LS.set('bat-tvlag',String(tvLag));segs();};
+function showTvAsk(){setTv(tvDefault());const u=UI[lang];$('tvq').textContent=u.tvq(tvLag);$('tv-yes').textContent=u.tvYes;$('tv-ok').textContent=u.tvOk;$('tv-no').textContent=u.tvNo;$('tvask').hidden=false;tvHid=!$('start').hidden;$('start').hidden=true;}
 let tvHid=false;const tvClose=()=>{$('tvask').hidden=true;if(tvHid)$('start').hidden=false;tvHid=false;};
-$('tv-yes').onclick=()=>{tvLag=1;LS.set('bat-tvlag','1');tvClose();SFX.tink();segs();};
-$('tv-no').onclick=tvClose;
+function measureTv(){audio();SFX.tink();openTvSync({lang:()=>lang,onDone:v=>{if(v!=null){setTv(v);toast(UI[lang].tvSet(tvLag));}}});}
+$('tv-yes').onclick=()=>{tvClose();measureTv();};
+$('tv-ok').onclick=()=>{tvClose();SFX.tink();};
+$('tv-no').onclick=()=>{setTv(0);tvClose();SFX.tink();};
+$('tv-measure').onclick=measureTv;
 let tracking=LS.get('bat-track','1')==='1';   // 🎯 tracking bats (default) / 📏 predictable bats
 let showPath=LS.get('bat-path','0')==='1';   // help: bat hovers + white path lines instead of the round sign
 let tvLag=+LS.get('bat-tvlag','0')||0;   // seconds the TV picture runs behind (phone mirroring); bats then take that much longer to reach the fruit
@@ -263,6 +271,7 @@ function segs(){
   document.querySelectorAll('#trk-seg button').forEach(b=>{b.textContent=b.dataset.v==='1'?u.trkOn:u.trkOff;b.setAttribute('aria-pressed',(b.dataset.v==='1')===tracking);});
   document.querySelectorAll('#path-seg button').forEach(b=>{b.textContent=b.dataset.v==='1'?u.on:u.off;b.setAttribute('aria-pressed',(b.dataset.v==='1')===showPath);});
   document.querySelectorAll('#tv-seg button').forEach(b=>{if(b.dataset.v==='0')b.textContent=u.tvOff;b.setAttribute('aria-pressed',+b.dataset.v===tvLag);});
+  $('tv-measure').textContent=tvLag&&![.5,1,1.5].includes(tvLag)?u.tvNow(tvLag):u.tvMeasure;
   document.querySelectorAll('#modes .lv').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
   let bt='';
   if(mode==='solo'){if(until==='time'){const b=+LS.get(bestKey(),'0')||0;if(b)bt=u.best(b);}else{const g=goalBest('bat-'+speed,LEVELS);if(g.best)bt=u.bestT(fmtTime(g.best));}}
