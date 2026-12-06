@@ -107,6 +107,8 @@
         <div class="seg" id="round-seg"><button data-v="60"></button><button data-v="90"></button><button data-v="120"></button></div></div>
       <div class="g-row"><span id="t-reach">Reach</span>
         <div class="seg" id="reach-seg"><button data-v="near"></button><button data-v="far"></button></div></div>
+      <div class="g-row"><span id="t-blue">Blue spiders</span>
+        <div class="seg" id="blue-seg"><button data-v="easy"></button><button data-v="normal"></button><button data-v="hard"></button></div></div>
       <div class="g-row"><span id="t-two">Two-hand racket</span>
         <div class="seg" id="two-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-music">Music</span>
@@ -184,7 +186,7 @@ const UI={
   solo:"👤 1 player",duo:"👥 2 players",duonote:"Phone sideways · each player swats the spiders on their own side",
   both:"Both players: show me your arms and shoulders!",turn:"Turn the phone sideways for 2 players",
   pts:"points",hs:"High scores",hsnone:"No scores yet — play a round!",hsnew:"🏆 New high score!",name:"Your name",save:"Save",p1:"1 player",p2:"2 players",
-  out:["Blue is out!","Pink is out!"],newSup:"New super move:",ouch:"Ouch! Thorns!",thornWarn:"⚠️ Watch out — thorns are coming!",grab:"Copy the pose!",
+  out:["Blue is out!","Pink is out!"],newSup:"New super move:",ouch:"Ouch! Thorns!",tooFast:"Too fast!",blueT:"Blue spiders",blueV:{easy:"Easy",normal:"Normal",hard:"Hard"},thornWarn:"⚠️ Watch out — thorns are coming!",grab:"Copy the pose!",
   sup:{zap:"⚡ Zap!",ice:"🧊 Ice!",power:"💪 Power rackets!"},supName:{zap:"Y arms",ice:"Ice crown",power:"Strong arms"},
   g6:"★ Points: purple spider 1 · red 3 · blue (sneaky) 4 · armoured 6. The top 5 scores are kept on this device only, with a first name if you like.",
   g7:"★ 2-player battle: from 15 s, small black thorn balls flash among the spiders for 2 seconds — touching one is a strike (−3 points). 5 strikes and that player is out; the other keeps playing to the end. Super poses come in 3 tiers and appear one by one in a small column in the middle, weakest first — 🧊 Ice crown (a quarter into the round), 💪 Strong arms (almost halfway), ⚡ Y arms (two-thirds) — and then stay on the screen. Whoever holds a pose for 2 seconds first gets it; the card then rests 10 s and can be won again by either player. ⚡ Y arms (arms up in a Y) zaps every spider on the screen for 2 points each — but every thorn ball on the screen is a strike. 🧊 Ice crown (hands together above the head) freezes the other player's spiders for 8 s: they need two hits, or one hit right in the middle. 💪 Strong arms (elbows out at shoulder height, hands up, like a goal post) gives you giant rackets for 6 s: double hits, double points. The poses need about the same accuracy as Easy in Jungle Pose. One player plays without these.",
@@ -204,7 +206,7 @@ const UI={
   solo:"👤 שחקן אחד",duo:"👥 שני שחקנים",duonote:"טלפון לרוחב · כל שחקן מעיף את העכבישים בצד שלו",
   both:"שני השחקנים: תראו לי את הידיים והכתפיים!",turn:"סובבו את הטלפון לרוחב כדי לשחק בשניים",
   pts:"נקודות",hs:"שיאים",hsnone:"עוד אין שיאים — שחקו סבב!",hsnew:"🏆 שיא חדש!",name:"השם שלך",save:"שמירה",p1:"שחקן אחד",p2:"שני שחקנים",
-  out:["הכחול בחוץ!","הוורוד בחוץ!"],newSup:"תנוחת־על חדשה:",ouch:"אאוץ׳! קוצים!",thornWarn:"⚠️ זהירות — קוצים בדרך!",grab:"העתיקו את התנוחה!",
+  out:["הכחול בחוץ!","הוורוד בחוץ!"],newSup:"תנוחת־על חדשה:",tooFast:"מהיר מדי!",blueT:"עכבישים כחולים",blueV:{easy:"קל",normal:"רגיל",hard:"קשה"},ouch:"אאוץ׳! קוצים!",thornWarn:"⚠️ זהירות — קוצים בדרך!",grab:"העתיקו את התנוחה!",
   sup:{zap:"⚡ זאפ!",ice:"🧊 קרח!",power:"💪 מחבטי ענק!"},supName:{zap:"ידיים ב־Y",ice:"כתר קרח",power:"ידיים חזקות"},
   g6:"★ ניקוד: עכביש סגול 1 · אדום 3 · כחול (ערמומי) 4 · משוריין 6. חמשת השיאים נשמרים רק במכשיר הזה, עם שם פרטי אם רוצים.",
   g7:"★ קרב בשניים: מ־15 שניות מופיעים בין העכבישים ל־2 שניות כדורי קוצים שחורים קטנים — נגיעה בכדור היא פסילה (−3 נקודות). 5 פסילות והשחקן בחוץ; השני ממשיך עד הסוף. תנוחות־העל מגיעות ב־3 דרגות, אחת אחרי השנייה, מהחלשה לחזקה — 🧊 כתר קרח (ברבע הסבב), 💪 ידיים חזקות (כמעט באמצע), ⚡ ידיים ב־Y (בשני שלישים) — ונשארות על המסך. מי שמחזיק תנוחה 2 שניות ראשון — מקבל אותה; אחר כך הכרטיס נח 10 שניות ושוב אפשר לזכות בו. ⚡ ידיים ב־Y מחשמלות את כל העכבישים במסך, 2 נקודות לכל אחד — אבל כל כדור קוצים במסך הוא פסילה. 🧊 כתר קרח (כפות ידיים צמודות מעל הראש) מקפיא ל־8 שניות את העכבישים של השחקן השני: צריך שתי חבטות, או חבטה אחת בדיוק באמצע. 💪 ידיים חזקות (מרפקים לצדדים בגובה הכתפיים, ידיים למעלה, כמו שער) נותנות מחבטי ענק ל־6 שניות: חבטה כפולה, ניקוד כפול. התנוחות דורשות דיוק בערך כמו ״קל״ ב־Jungle Pose. שחקן יחיד משחק בלי אלה.",
@@ -213,6 +215,7 @@ const UI={
 
 let lang=LS.get('bamboo-lang','en'); if(!UI[lang])lang='en';
 let roundLen=+LS.get('sw-round','90'); if(![60,90,120].includes(roundLen))roundLen=90;
+let blueLvl=LS.get('sw-blue','normal');if(!['easy','normal','hard'].includes(blueLvl))blueLvl='normal';
 let reach=LS.get('sw-reach','near'); if(!['near','far'].includes(reach))reach='near';
 let twoOn=LS.get('sw-two','1')==='1';
 let who=LS.get('sw-who','solo'); if(!['solo','duo'].includes(who))who='solo';
@@ -239,6 +242,7 @@ function segs(){
   document.querySelectorAll('#round-seg button').forEach(b=>b.textContent=b.dataset.v+(lang==='he'?' שנ׳':' s'));
   document.querySelectorAll('#reach-seg button').forEach(b=>b.textContent=u[b.dataset.v]);
   document.querySelectorAll('#two-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
+  document.querySelectorAll('#blue-seg button').forEach(b=>b.textContent=u.blueV[b.dataset.v]);$('t-blue').textContent=u.blueT;mark('blue-seg',blueLvl);
   mark('round-seg',roundLen);mark('reach-seg',reach);mark('two-seg',+twoOn);
   document.querySelectorAll('#who-seg button').forEach(b=>b.textContent=u[b.dataset.v]);mark('who-seg',who);
   $('who-note').hidden=who!=='duo';$('who-note').textContent=u.duonote;
@@ -265,6 +269,7 @@ function subLine(){const n=goal.get(),u=UI[lang];$('t-sub').textContent=n?(who==
   $('ptime').textContent=he?`⏱ משחק: ${g} · 📖 סיפור: כ־14 דק׳ (10 שלבים)`:`⏱ Game: ${g} · 📖 Story: about 14 min (10 levels)`;}
 document.querySelectorAll('#round-seg button').forEach(b=>b.onclick=()=>{roundLen=+b.dataset.v;LS.set('sw-round',roundLen);loadBest();segs();subLine();hsRefresh();});
 document.querySelectorAll('#reach-seg button').forEach(b=>b.onclick=()=>{reach=b.dataset.v;LS.set('sw-reach',reach);loadBest();segs();hsRefresh();});
+document.querySelectorAll('#blue-seg button').forEach(b=>b.onclick=()=>{blueLvl=b.dataset.v;LS.set('sw-blue',blueLvl);segs();});
 document.querySelectorAll('#two-seg button').forEach(b=>b.onclick=()=>{twoOn=b.dataset.v==='1';LS.set('sw-two',b.dataset.v);segs();});
 document.querySelectorAll('#who-seg button').forEach(b=>b.onclick=()=>{who=b.dataset.v;LS.set('sw-who',who);audio();SFX.tink();segs();subLine();loadBest();hsRefresh();});
 
@@ -458,6 +463,15 @@ let spiders=[],helmets=[],pops=[],puffs=[],strands=[],floaters=[],bolts=[];
 let bigUsed=false,hintNext=30,hintT0=-99;   // 17 Nov (Edgar): no big racket by 30 s → a 4-s reminder cartoon in the corner
 let strikes=[0,0],out=[false,false],strikeT=[-9,-9],flashT=[-9,-9],iceUntil=[0,0],powerUntil=[0,0],nextMace=[0,0],cards=[];
 const rkPrev=new Map(),rkVel={};   // racket speed, for the blue spiders' dodge
+/* 6 Dec (Edgar): BLUE SPIDERS TRACK THE HAND. They react late (they see where the hand was a moment ago = reaction time) and they
+   can move only so fast — a share of THIS child's own quick-swat speed, in arm lengths per second — so a slow reach gets dodged and a
+   quick swat wins. They stay on their thread (0.9 arm from home, sliding around when cornered), inside the reach circle, and get tired after 2 s of dodging.
+   Grown-ups setting "Blue spiders": Easy / Normal / Hard. */
+const BLUE_D={easy:{rt:.45,f:.5},normal:{rt:.3,f:.6},hard:{rt:.2,f:.75}};
+const rkHist=[],swatStat=[{cur:0,peaks:[]},{cur:0,peaks:[]}];
+function handsAt(own,t){for(let i=rkHist.length-1;i>=0;i--)if(rkHist[i].t<=t)return rkHist[i].h.filter(h=>h.own===own);return [];}
+function quickSwat(k){const p=swatStat[k].peaks;if(p.length<3)return 2;const q=[...p].sort((a,b)=>a-b);return q[Math.floor(q.length/2)];}   // the child's typical quick swat, arm lengths per second
+function blueVmax(k){return Math.max(.4,Math.min(2.2,BLUE_D[blueLvl].f*quickSwat(k)));}
 const prevHit=new Map();   // racket id + spider id -> was overlapping last frame
 
 const sideBox=k=>{if(story&&cards.length&&state!=='menu')return {x0:0,x1:W-storyCardW()-14};if(!(duo()&&state!=='menu'))return {x0:0,x1:W};if(cards.length){const L=cardLayout();return k?{x0:L.x1+4,x1:W}:{x0:0,x1:L.x0-4};}return {x0:k*W/2,x1:(k+1)*W/2};};   // 2 players: own half (minus the super cards in the middle)   // 2 players: each has their own half
@@ -539,7 +553,27 @@ function addPts(k,n,x,y){
   floaters.push({x,y,txt:(n>0?'+':'')+n,col:n<0?'#F0604D':duo()?(k?'#FF9FC6':'#7FC8F8'):'#FFD84D',life:1});
 }
 function iceBurst(sp){FX.crack();for(let i=0;i<8;i++){const a=Math.random()*6.3;puffs.push({x:sp.x,y:sp.y,vx:Math.cos(a)*sp.s*4,vy:Math.sin(a)*sp.s*4,r:sp.s*.22,life:.5,ice:true});}}
+function blueEvade(sp,dt){
+  const k=sp.own||0,F=frame0(k),A=F.arm,D=BLUE_D[blueLvl];if(sp.ax===undefined){sp.ax=sp.x;sp.ex=0;sp.ey=0;sp.evT=0;}
+  const hs=state==='play'?handsAt(k,tNow-D.rt):[];let near=null,nd=1e9;
+  for(const h of hs){const d=Math.hypot(sp.x-h.x,(sp.bobY+sp.ey)-h.y);if(d<nd){nd=d;near=h;}}
+  let vx=0,vy=0;
+  if(near&&nd<A){   // the hand it saw is within one arm: move away from it, up to the speed cap (slower when tired)
+    sp.evT+=dt;sp.life+=dt*.6;const tired=sp.evT>2?Math.max(.2,1-(sp.evT-2)/2.5):1,vm=blueVmax(k)*A*tired,push=Math.sqrt(1-nd/A);
+    const ux=(sp.x-near.x)/(nd||1),uy=((sp.bobY+sp.ey)-near.y)/(nd||1);vx=ux*vm*push;vy=uy*vm*push;
+    if(nd<A*.6){sp.face='oops';sp.faceT=tNow+.3;}}
+  else{sp.evT=Math.max(0,sp.evT-dt*.5);const back=A*.3;vx=-Math.sign(sp.ex)*Math.min(Math.abs(sp.ex)/dt,back);vy=-Math.sign(sp.ey)*Math.min(Math.abs(sp.ey)/dt,back);}   // drift home
+  {const L=Math.hypot(sp.ex,sp.ey),lim=A*.9;   // at the end of its leash: slide around the side instead of stopping
+   if(L>lim*.95){const rx=sp.ex/L,ry=sp.ey/L,vr=vx*rx+vy*ry;if(vr>0){const sp0=Math.hypot(vx,vy);let tx=-ry,ty=rx;if(tx*vx+ty*vy<0||(Math.abs(tx*vx+ty*vy)<1e-6&&(sp.id*10)%1<.5)){tx=-tx;ty=-ty;}vx=tx*sp0;vy=ty*sp0;}}}
+  sp.ex+=vx*dt;sp.ey+=vy*dt;
+  const L=Math.hypot(sp.ex,sp.ey),lim=A*.9;if(L>lim){sp.ex*=lim/L;sp.ey*=lim/L;}   // stays on its thread: up to 0.9 arm from home
+  const bx=sideBox(k);sp.ex=Math.max(bx.x0+sp.s-sp.ax,Math.min(bx.x1-sp.s-sp.ax,sp.ex));
+  sp.ey=Math.max(H_TOP(sp)-sp.bobY,Math.min(H*.8-sp.s*.5-sp.bobY,sp.ey));
+  sp.x=sp.ax+sp.ex;
+}
+const H_TOP=sp=>{let top=H*(H>W?.12:.18)+sp.s*.6;for(const b of uiRects())if(b.bottom<H*.5&&sp.x+sp.s>b.left-8&&sp.x-sp.s<b.right+8)top=Math.max(top,b.bottom+8+sp.s*.6);return top;};
 function hit(sp,rk){
+  if(sp.type==='b'&&sp.evT>.05&&!sp.ice)floaters.push({x:sp.x,y:sp.y-sp.s,txt:UI[lang].tooFast,col:'#FFFFFF',life:1,fs:20});   // caught while dodging
   const dx=sp.x-rk.x,dy=sp.y-rk.y,d=Math.hypot(dx,dy)||1;
   if(story&&sp.type==='f'&&!sp.ice){FX.knock();sp.face='angry';sp.faceT=tNow+.7;sp.sv+=Math.sign(dx||1)*4;storyStrike(sp.x,sp.y,ST[lang].hot);return;}
   if(sp.ice&&story){sp.ice=false;iceBurst(sp);sp.hp=1;}   // story mode: a frozen baby spider goes back to bed with one boop
@@ -726,13 +760,16 @@ function frame(now){
       // swats: a racket newly touching a spider counts as one hit
       const rks=rackets();
       for(const rk of rks){const p=rkPrev.get(rk.id),o=rkVel[rk.id]||{x:0,y:0},ix=p?(rk.x-p.x)/Math.max(dt,.001):0,iy=p?(rk.y-p.y)/Math.max(dt,.001):0;
-        rkVel[rk.id]={x:o.x+(ix-o.x)*.3,y:o.y+(iy-o.y)*.3};rkPrev.set(rk.id,{x:rk.x,y:rk.y});}   // smoothed hand speed
+        rkVel[rk.id]={x:o.x+(ix-o.x)*.3,y:o.y+(iy-o.y)*.3};rkPrev.set(rk.id,{x:rk.x,y:rk.y});
+        const S=swatStat[rk.own],spd=Math.hypot(rkVel[rk.id].x,rkVel[rk.id].y)/frame0(rk.own).arm;   // swat speed in arm lengths per second
+        if(spd>1)S.cur=Math.max(S.cur,spd);else if(S.cur>0){S.peaks.push(S.cur);if(S.peaks.length>8)S.peaks.shift();S.cur=0;}}   // smoothed hand speed
+      rkHist.push({t:tNow,h:rks.map(r=>({own:r.own,x:r.x,y:r.y,r:r.r}))});while(rkHist.length&&rkHist[0].t<tNow-1.2)rkHist.shift();
       for(const sp of spiders){
         if(sp.state==='fly'||sp.state==='gone')continue;
         if(sp.state==='hang'&&tNow-sp.hangT>sp.life)sp.state='up';
         // blue spiders: a racket coming slowly toward them makes them pull up for a moment, then drop back
         const F=frame0(sp.own||0);
-        if((sp.type==='b'||sp.type==='n')&&!sp.ice&&sp.state==='hang'&&tNow>sp.dodgeReady)for(const rk of rks){
+        if(sp.type==='n'&&!sp.ice&&sp.state==='hang'&&tNow>sp.dodgeReady)for(const rk of rks){
           if(rk.own!==(sp.own||0))continue;
           const v=rkVel[rk.id],dx=sp.x-rk.x,dy=sp.y-rk.y,d=Math.hypot(dx,dy);
           if(d<rk.r+sp.s*3.2&&d>rk.r+sp.s*.5){const toward=(v.x*dx+v.y*dy)/d;
@@ -760,10 +797,11 @@ function frame(now){
         const F=frame0(sp.own||0),sh=Math.abs(sp.x-F.shL.x)<Math.abs(sp.x-F.shR.x)?F.shL:F.shR,R=F.arm*1.2,dx=Math.abs(sp.x-sh.x);
         let top=H*(H>W?.12:.18)+sp.s*.6,bot=H*.8-sp.s*.5;for(const b of uiRects())if(sp.x+sp.s>b.left-8&&sp.x-sp.s<b.right+8){if(b.bottom<H*.5)top=Math.max(top,b.bottom+8+sp.s*.6);else bot=Math.min(bot,b.top-8-sp.s*.7);}
         const ext=dx<R?Math.sqrt(R*R-dx*dx):0,yMin=Math.max(top,sh.y-ext),yMax=Math.max(yMin,Math.min(bot,sh.y+ext*.35));
-        const from=sp.y,dir=sp.bobDir=-(sp.bobDir||1),minStep=F.sw*.2,room=dir<0?from-yMin:yMax-from;
+        const from=sp.bobY??sp.y,dir=sp.bobDir=-(sp.bobDir||1),minStep=F.sw*.2,room=dir<0?from-yMin:yMax-from;
         let to;if(room>=minStep)to=from+dir*(minStep+Math.random()*(room-minStep));else{sp.bobDir=-dir;const room2=dir<0?yMax-from:from-yMin;to=from-dir*Math.min(room2,minStep+Math.random()*Math.max(0,room2-minStep));}
         sp.bobFrom=from;sp.bobTo=Math.max(yMin,Math.min(yMax,to));sp.bobT0=tNow;sp.ty=sp.bobTo;}
-      const k=Math.min(1,(tNow-sp.bobT0)/1),e=.5-.5*Math.cos(Math.PI*k);sp.y=sp.bobFrom+(sp.bobTo-sp.bobFrom)*e;}
+      const k=Math.min(1,(tNow-sp.bobT0)/1),e=.5-.5*Math.cos(Math.PI*k);sp.bobY=sp.bobFrom+(sp.bobTo-sp.bobFrom)*e;
+      blueEvade(sp,dt);sp.y=sp.bobY+(sp.ey||0);}
     else if(sp.state==='up'){sp.y-=dt*H*.6;sp.face='happy';if(sp.y<-sp.s*2)sp.state='gone';}
     else if(sp.state==='fly'){sp.x+=sp.vx*dt;sp.y+=sp.vy*dt;sp.rot=(sp.rot||0)+sp.spin*dt;sp.k=Math.max(.25,sp.k-dt*.9);if(sp.y<-150||sp.x<-150||sp.x>W+150)sp.state='gone';}
     sp.sv+=(-sp.swing*18-sp.sv*2.2)*dt;sp.swing+=sp.sv*dt;
