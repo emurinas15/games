@@ -22,6 +22,7 @@
 .seg button.locked{opacity:.55;background:repeating-linear-gradient(0deg,#f3eefa,#f3eefa)}
 .play-row{display:flex;gap:10px;align-items:stretch}.play-row .btn{flex:1;min-width:0;margin:0;display:flex;align-items:center;justify-content:center;line-height:1.05}   /* 29 Nov (Edgar): 🦇 Crazy bats sits next to Play */
 .play-row #play{margin:0}.btn.crazy{background:#B79CF2;font-size:26px}.btn.crazy.locked{background:#E4DAF6;color:var(--ink);-webkit-text-stroke:0}
+.btn.gold{background:#FFD45C;font-size:24px;color:var(--ink);-webkit-text-stroke:0}.btn.gold[hidden]{display:none}.play-row.three .btn{font-size:20px}.play-row.three #play{flex:.8}
 .btn.crazy.shake{animation:shk .45s}
 .crazy-hint{background:#F3EAFB;border:3px solid var(--ink);border-radius:16px;padding:6px 12px;margin:8px 0 0;font:700 15px Fredoka,sans-serif;text-align:center}.crazy-hint[hidden]{display:none}
 @keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
@@ -76,7 +77,7 @@ body.casting .toast{visibility:hidden}
 <div class="card home" id="start">
   <h1 id="t-title">Fruit Bat</h1>
   <p class="sub" id="t-sub"></p>
-  <div class="play-row"><button class="btn" id="play"><span id="t-play">Play</span></button><button class="btn crazy" id="crazy-btn"><span id="t-crazy">🦇 Crazy bats</span></button></div>
+  <div class="play-row"><button class="btn" id="play"><span id="t-play">Play</span></button><button class="btn crazy" id="crazy-btn"><span id="t-crazy">🦇 Crazy bats</span></button><button class="btn gold" id="gold-btn" hidden><span id="t-gold">⭐ Really crazy bats</span></button></div>
   <p class="crazy-hint" id="crazy-hint" hidden></p>
   <div class="levels modes" id="modes">
     <button class="lv" data-m="solo"><canvas width="220" height="128"></canvas><b id="t-solo"></b></button>
@@ -155,14 +156,15 @@ import {setupCast} from '../shared/cast.js';
 import {setupHowTo,bigStar,ease} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
 import {drawKid} from '../bee/art.js';
-import {drawBat,drawFruit,drawWarn,drawLane,drawDusk,drawPhew,drawBranch,drawBasket,drawTrophy,drawFlightPath,drawWhiff,FRUITS,FRUIT_NAMES,BOWS} from './art.js';
+import {drawBat,drawFruit,drawWarn,drawLane,drawDusk,drawPhew,drawBranch,drawBasket,drawTrophy,drawFlightPath,drawWhiff,FRUITS,FRUIT_NAMES,BOWS,BAT_COL} from './art.js';
 
 const ROUND=60,LEVELS=10,PER=3,BAND=[.4,.6];
 const IV=[4.0,3.8,3.5,3.3,3.0,2.8,2.6,2.4,2.2,2.0];   // seconds between bats, by level (normal)
 const SPEED={
   normal:{warn:2.5,iv:1,  side:1.7/1.1, dive:1.3/1.1,gap:1.1, pair:0},   // flight times; 6 Dec: bats 10% faster
   fast:  {warn:1.5,iv:.8, side:1.25/1.1,dive:1.0/1.1, gap:.8,  pair:0},
-  crazy: {warn:1.2,iv:.62,side:1.05,dive:.82, gap:.55, pair:.35}   // unlocked by finishing all 10 levels
+  crazy: {warn:1.2,iv:.62,side:1.05,dive:.82, gap:.55, pair:.35},   // unlocked by finishing all 10 levels
+  gold:  {warn:1.02,iv:.55,side:1.0, dive:.78, gap:.5,  pair:0}     // ⭐ secret: 18 fruits in the first 90 s of a Crazy bats game (Edgar 6 Dec)
 };
 const UI={
  en:{title:"Fruit Bat",sub:"Keep the fruit on your head — don't let the bat get it!",subT:"Dodge as many bats as you can in 1 minute!",play:"Play",solo:"1 player",duo:"2 players",
@@ -183,6 +185,7 @@ const UI={
   g6:"★ Bats — 🎯 Tracking (default): from level 3, while the sign fills it follows the fruit (side bats move up and down, top bats left and right, corner bats turn their aim); when the sign is full the bat stops, waits a short moment and flies to where the fruit was — so the child can't just find one safe spot. If the child stays crouched for more than 2 seconds, more bats come from the top. 📏 Predictable: bats keep their lane (high, low, from the top anywhere in the middle half of the screen). 🦇 Crazy bats always uses the hardest options: its own fast speed, tracking bats from level 1, no flight-path help.",
   path:"Show flight path",
   g5:"★ Show flight path (help, off by default): instead of the round sign, the bat waits at the edge of the screen looking where it will go, and white lines grow along its path. When the lines reach the other side, it flies exactly that way. Good for younger children or when it is hard to see where the bat will fly.",
+  gold:"⭐ Really crazy bats",goldT:"🌟 You found the SECRET level: REALLY CRAZY BATS!",goldP:"18 fruits in 90 seconds of Crazy bats — wow! Really crazy bats are golden, even faster and smarter, up to 3 at once. Their button is now next to Crazy bats.",goldGo:"⭐ Play it now!",
   winT:"You unlocked CRAZY BATS!",winP:"Faster bats — and sometimes 2 or 3 at once! Tap “🦇 Crazy bats” next to Play any time.",winGo:"🦇 Play it now!",winLater:"Later",
   yum:"Yum!",phew:"Phew!",pick:"Touch the fruit with your head",
   tv:"TV delay",tvOff:"Off",tvq:"Playing on the TV? The picture on a TV comes a little late. Turn on the TV delay so the bats are fair?",tvYes:"Yes, 1 second",tvNo:"No",
@@ -207,6 +210,7 @@ const UI={
   g6:"★ עטלפים — 🎯 עוקבים (ברירת מחדל): משלב 3, בזמן שהסימן מתמלא העטלף עוקב אחרי הפרי (עטלף מהצד זז למעלה ולמטה, עטלף מלמעלה ימינה ושמאלה, עטלף מהפינה מכוון מחדש); כשהסימן מלא הוא עוצר, מחכה רגע קצר ועף למקום שבו היה הפרי — כך שהילד לא יכול פשוט למצוא מקום בטוח אחד. אם הילד נשאר כפוף יותר מ-2 שניות, יבואו יותר עטלפים מלמעלה. 📏 צפויים: העטלפים שומרים על המסלול שלהם (גבוה, נמוך, מלמעלה מכל מקום בחצי האמצעי של המסך). 🦇 עטלפים משוגעים תמיד באפשרויות הכי קשות: מהירות מהירה משלו, עטלפים עוקבים משלב 1, בלי עזרת מסלול.",
   path:"הצגת מסלול העוף",
   g5:"★ הצגת מסלול העוף (עזרה, כבוי כברירת מחדל): במקום הסימן העגול, העטלף מחכה בקצה המסך ומסתכל לאן הוא יעוף, וקווים לבנים גדלים לאורך המסלול שלו. כשהקווים מגיעים לצד השני, הוא עף בדיוק בדרך הזאת. טוב לילדים צעירים או כשקשה לראות לאן העטלף יעוף.",
+  gold:"⭐ עטלפים ממש משוגעים",goldT:"🌟 מצאתם את השלב הסודי: עטלפים ממש משוגעים!",goldP:"18 פירות ב-90 שניות של עטלפים משוגעים — וואו! העטלפים הממש משוגעים זהובים, מהירים וחכמים עוד יותר, עד 3 בבת אחת. הכפתור שלהם מחכה עכשיו ליד העטלפים המשוגעים.",goldGo:"⭐ לשחק עכשיו!",
   winT:"פתחתם את העטלפים המשוגעים!",winP:"עטלפים מהירים יותר — ולפעמים 2 או 3 בבת אחת! לוחצים על „🦇 עטלפים משוגעים” ליד „לשחק” מתי שרוצים.",winGo:"🦇 לשחק עכשיו!",winLater:"אחר כך",
   yum:"יאמי!",phew:"פיו!",pick:"געו בפרי עם הראש",
   tv:"השהיית טלוויזיה",tvOff:"כבוי",tvq:"משחקים מול הטלוויזיה? התמונה בטלוויזיה מגיעה קצת באיחור. להפעיל השהיית טלוויזיה כדי שהעטלפים יהיו הוגנים?",tvYes:"כן, שנייה אחת",tvNo:"לא",
@@ -219,11 +223,17 @@ let lang=LS.get('bamboo-lang','en'); if(!UI[lang])lang='en';
 let mode=LS.get('bat-mode','solo'); if(!['solo','duo'].includes(mode))mode='solo';
 let until=LS.get('bat-until','levels'); if(!['levels','time'].includes(until))until='levels';
 let crazyOpen=LS.get('bat-crazy','0')==='1';
+let goldOpen=LS.get('bat-gold','0')==='1';   // ⭐ Golden bats (secret, no hint before it opens)
+const GOLD_N=18,GOLD_T=90;
+const hardMode=()=>speed==='crazy'||speed==='gold';   // the hardest options are always on
+const NIGHT={...BAT_COL},GOLDC={fur:'#E3A02A',mane:'#FFF1C2',wing:'#9A6512',wingIn:'#D49A2E',ear:'#FFB3C1'};
+const batLook=()=>Object.assign(BAT_COL,speed==='gold'?GOLDC:NIGHT);
 let baseSpeed=LS.get('bat-speed','normal'); if(baseSpeed!=='fast')baseSpeed='normal';   // the Speed setting: normal / fast
 let speed=baseSpeed;   // this game's speed: baseSpeed, or 'crazy' when started with the 🦇 button
 const QS=new URLSearchParams(location.search),FAKE=QS.has('fake')||QS.has('bot'),BOT=QS.has('bot'),SPEEDUP=+QS.get('speedup')||1;   // ?fake = drag a finger as the head; ?bot = plays by itself (testing)
 if(QS.has('unlock')){crazyOpen=true;}
-if(FAKE){if(SPEED[QS.get('speed')])speed=QS.get('speed');if(speed!=='crazy')baseSpeed=speed;if(QS.get('mode'))mode=QS.get('mode');if(QS.get('until'))until=QS.get('until');}   // test overrides
+if(QS.has('goldopen')){crazyOpen=goldOpen=true;}
+if(FAKE){if(SPEED[QS.get('speed')])speed=QS.get('speed');if(!hardMode())baseSpeed=speed;if(QS.get('mode'))mode=QS.get('mode');if(QS.get('until'))until=QS.get('until');}   // test overrides
 S.track='orchard'; S.amb='night'; S.ambOn=LS.get('bat-amb','1')==='1';
 const syncSound=bindSound(()=>UI[lang],{ambKey:'bat-amb'});
 let casting=false;
@@ -249,6 +259,7 @@ function segs(){
   document.querySelectorAll('#until-seg button').forEach(b=>{b.textContent=u[b.dataset.v];b.setAttribute('aria-pressed',b.dataset.v===until);});
   document.querySelectorAll('#speed-seg button').forEach(b=>{const v=b.dataset.v;b.textContent=u[v];b.setAttribute('aria-pressed',v===baseSpeed);});
   {const cb=$('crazy-btn');cb.classList.toggle('locked',!crazyOpen);$('t-crazy').textContent=crazyOpen?u.crazy:u.crazyL;}
+  $('gold-btn').hidden=!goldOpen;$('t-gold').textContent=u.gold;document.querySelector('.play-row').classList.toggle('three',goldOpen);
   document.querySelectorAll('#trk-seg button').forEach(b=>{b.textContent=b.dataset.v==='1'?u.trkOn:u.trkOff;b.setAttribute('aria-pressed',(b.dataset.v==='1')===tracking);});
   document.querySelectorAll('#path-seg button').forEach(b=>{b.textContent=b.dataset.v==='1'?u.on:u.off;b.setAttribute('aria-pressed',(b.dataset.v==='1')===showPath);});
   document.querySelectorAll('#tv-seg button').forEach(b=>{if(b.dataset.v==='0')b.textContent=u.tvOff;b.setAttribute('aria-pressed',+b.dataset.v===tvLag);});
@@ -272,7 +283,7 @@ function addHS(s){const a=getHS(),id=Date.now().toString(36);a.push({id,n:LS.get
   const rank=a.findIndex(e=>e.id===id);setHS(a);return rank<5?{id,rank}:null;}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function showHS(){const u=UI[lang],sp=hsView||speed,a=getHS(sp,until),el=$('hs');
-  const tabs='<div class="hs-tabs">'+['normal','fast','crazy'].map(v=>'<button data-v="'+v+'" aria-pressed="'+(v===sp)+'"'+(v==='crazy'&&!crazyOpen?' disabled':'')+'>'+esc(v==='crazy'&&!crazyOpen?u.crazyL:u[v])+'</button>').join('')+'</div>';
+  const tabs='<div class="hs-tabs">'+['normal','fast','crazy'].concat(goldOpen?['gold']:[]).map(v=>'<button data-v="'+v+'" aria-pressed="'+(v===sp)+'"'+(v==='crazy'&&!crazyOpen?' disabled':'')+'>'+esc(v==='crazy'&&!crazyOpen?u.crazyL:u[v])+'</button>').join('')+'</div>';
   el.innerHTML=tabs+'<h3>'+esc(until==='time'?u.hsTime:u.hsLv)+'</h3>'+(a.length?'<ol>'+a.map((e,i)=>'<li><span>'+(i+1)+'. '+(esc(e.n)||'⭐')+'</span><b dir="ltr">'+(until==='time'?'🦇 '+e.s:fmtTime(e.s))+'</b></li>').join('')+'</ol>':'<p class="none">'+esc(u.hsnone)+'</p>');
   el.querySelectorAll('.hs-tabs button').forEach(b=>b.onclick=()=>{hsView=b.dataset.v;SFX.tink();showHS();});}
 $('hs-btn').onclick=()=>{const el=$('hs');el.hidden=!el.hidden;hsView=null;if(!el.hidden)showHS();audio();SFX.tink();};
@@ -402,7 +413,8 @@ const branchPos=P=>({x:P.ln.x+P.ln.w/2,y:Math.max(topY()+FR(P)*1.6,standY(P)-FR(
 /* 🎯 Tracking bats (Edgar 26 Nov): from level 3, while the sign fills the bat follows the fruit; when the sign is full it locks,
    waits a short "ready" beat (no tracking) and flies through where the fruit was. rate = how fast it follows (1/s). */
 function trackCfg(P){
-  const L=P.level,cr=speed==='crazy';if(!tracking&&!cr)return null;if(L<=2&&!cr)return null;   // 🦇 Crazy bats: always tracking, from level 1 (Edgar 6 Dec)
+  const L=P.level,cr=hardMode(),gd=speed==='gold';if(!tracking&&!cr)return null;if(L<=2&&!cr)return null;   // 🦇 Crazy / ⭐ Golden bats: always tracking, from level 1 (Edgar 6 Dec)
+  if(gd)return {rate:7,ready:.3};   // golden: follows faster, same fair ready beat
   const rate=cr?5:L<=5?1.5:L<=7?3:5;
   const ready=cr?.3:speed==='fast'?(L<=5?.45:L<=7?.4:.3):(L<=5?.6:L<=7?.5:.4);
   return {rate,ready};
@@ -411,6 +423,7 @@ function pickType(P){
   const L=P.level,cr=speed==='crazy',T=['high','low','top','diag'];
   let w=L===1?[1,0,0,0]:L===2?[.5,0,.5,0]:L===3?[.45,.35,.2,0]:L<=5?[.4,.3,.3,0]:L<=7?[.5,.12,.38,0]:[.37,.07,.3,.26];
   if(cr&&L>=4&&L<=7)w=[.35,.15,.25,.25];
+  if(speed==='gold')w=L<=2?[.45,0,.25,.3]:[.35,0,.32,.33];   // golden: diagonal bats from level 1
   if(trackCfg(P)){w=[w[0]+w[1],0,w[2],w[3]];   // tracking side bats come at the fruit's height, so they do the high/low job themselves
     if(P.duckT>2&&Math.random()<.8)return 'top';}
   else if(L>=3&&P.duckT>2&&Math.random()<.8)return 'top';   // predictable mode too (Edgar 3 Dec: challenge the smart kids)   // staying crouched? -> bats from the top (ducking doesn't help)
@@ -422,7 +435,7 @@ function pickType(P){
 /* how many bats come for one fruit (keeps the top levels busy and the whole game ~2 minutes) */
 /* the bats for the next fruit start getting ready right away — even while that fruit is still growing on the branch */
 function newWave(P){const f=P.fruit;f.ready=true;f.fid++;P.wave={left:waveSize(P),nextT:P.t+.1};}
-function waveSize(P){const L=P.level;let n=L<=4?1:L<=7?(Math.random()<.5?2:1):2;if(speed==='crazy'&&L>=3)n=L>=8&&Math.random()<.4?3:2;return n;}
+function waveSize(P){const L=P.level;let n=L<=4?1:L<=7?(Math.random()<.5?2:1):2;if(speed==='crazy'&&L>=3)n=L>=8&&Math.random()<.4?3:2;if(speed==='gold')n=L<=2?2:(Math.random()<.5?3:2);return n;}
 function makeBat(P,type,cfg,side){
   const ln=P.ln,u=U(P),f=P.fruit.st==='head'?fruitPos(P):branchPos(P),R=Math.max(22,Math.min(46,u*.38));
   const lvk=1+.025*(P.level-1),b={type,st:'warn',t:0,ft:0,warn:cfg.warn,R,judged:false,mood:'hungry',fid:P.fruit.fid},tc=trackCfg(P);
@@ -439,7 +452,7 @@ function makeBat(P,type,cfg,side){
     b.dir=dir;b.y=tc?Math.max(R*.8,Math.min(H-u*.35,f.y)):laneY(P,type);b.x=dir>0?ln.x-u:ln.x+ln.w+u;b.vx=dir*W/cfg.side*lvk;b.vy=0;
     b.wx=dir>0?ln.x+R*1.25:ln.x+ln.w-R*1.25;b.wy=b.y;b.dirv={x:dir,y:0};
   }
-  if(showPath&&speed!=='crazy'){   // (not in 🦇 Crazy bats — no help there) the bat waits inside the screen, where the sign would be, and flies from there
+  if(showPath&&!hardMode()){   // (not in 🦇 Crazy bats — no help there) the bat waits inside the screen, where the sign would be, and flies from there
     const br=batR(P),hx=type==='top'?b.x:b.dir>0?ln.x+br*3:ln.x+ln.w-br*3,hy=type==='top'||type==='diag'?topY()+br*.6:b.y;
     if(type==='diag'){const dx=f.x-hx,dy=f.y-hy,L=Math.hypot(dx,dy),sp=Math.hypot(b.vx,b.vy);b.vx=dx/L*sp;b.vy=dy/L*sp;b.dirv={x:dx/L,y:dy/L};}
     b.x=hx;b.y=hy;b.hover=true;
@@ -475,7 +488,7 @@ function levelUp(P){
 /* ================= GAME ================= */
 let badT=0,state='menu',tNow=0,countT=0,lastCount=9,elapsed=0,setupT=0,pops=[],lastSec=99;
 async function play(){
-  audio();SFX.go();
+  audio();SFX.go();batLook();goldNew=false;
   $('start').hidden=true;$('end').hidden=true;
   if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';
     try{await camLoad(startCam);$('toast').classList.remove('on');}
@@ -490,10 +503,11 @@ async function play(){
 function hideGuides(){guide.hide();guides.forEach(g=>g.hide());}
 function startCount(){state='count';countT=tNow;lastCount=9;}
 $('play').onclick=()=>{speed=baseSpeed;play();};$('again').onclick=()=>play();   // Play again keeps this game's speed
+$('gold-btn').onclick=()=>{speed='gold';play();};
 $('crazy-btn').onclick=()=>{
   if(!crazyOpen){audio();tone({f0:300,f1:200,dur:.18,type:'triangle',vol:.15});const e=$('crazy-btn');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');const h=$('crazy-hint');h.textContent=UI[lang].crazyLocked;h.hidden=false;clearTimeout(h.tm);h.tm=setTimeout(()=>h.hidden=true,4000);return;}
   speed='crazy';play();};
-$('menu').onclick=()=>{$('end').hidden=true;$('start').hidden=false;state='menu';segs();if(!$('hs').hidden)showHS();};
+$('menu').onclick=()=>{speed=baseSpeed;batLook();$('end').hidden=true;$('start').hidden=false;state='menu';segs();if(!$('hs').hidden)showHS();};
 $('stopx').onclick=()=>endGame(true);
 
 let press=false;
@@ -505,20 +519,21 @@ function moveFake(e){const k=mode==='duo'&&e.clientX>W/2?1:0,P=players[k];if(P)P
 function endGame(quit){
   hideGuides();state='over';if(mode==='solo')getHS();   // carry in the old record before this game counts
   musicStop();$('stopx').classList.remove('on');
-  if(quit){state='menu';$('start').hidden=false;segs();return;}
+  if(quit){state='menu';speed=baseSpeed;batLook();$('start').hidden=false;segs();return;}
   FX.whistle();
   const A=players[0],B=players[1];
   lastRes={mode,until,a:A.ev,b:B?B.ev:0,la:A.level,lb:B?B.level:0,da:A.done,db:B?B.done:false,secs:elapsed,newBest:false,gb:null,unlocked:false};
   if(until==='levels'&&players.some(P=>P.done)){
     if(mode==='solo')lastRes.gb=goalBest('bat-'+speed,LEVELS,A.doneT);
-    if(!crazyOpen&&speed!=='crazy'){crazyOpen=true;LS.set('bat-crazy','1');lastRes.unlocked=true;}
+    if(!crazyOpen&&!hardMode()){crazyOpen=true;LS.set('bat-crazy','1');lastRes.unlocked=true;}
   }
   if(until==='time'&&mode==='solo'){const b=+LS.get(bestKey(),'0')||0;if(A.ev>b){lastRes.newBest=b>0;LS.set(bestKey(),String(A.ev));}}
   lastRes.hs=null;
   if(mode==='solo'&&(until==='time'?A.ev>0:A.done)){lastRes.hs=addHS(until==='time'?A.ev:Math.round(A.doneT*10)/10);}
   setTimeout(FX.win,500);confetti();
   fillEnd();
-  if(lastRes.unlocked&&LS.get('bat-crazy-seen','0')!=='1'){LS.set('bat-crazy-seen','1');setTimeout(showWin,900);}
+  if(goldNew&&LS.get('bat-gold-seen','0')!=='1'){LS.set('bat-gold-seen','1');goldNew=false;setTimeout(()=>showWin('gold'),900);}
+  else if(lastRes.unlocked&&LS.get('bat-crazy-seen','0')!=='1'){LS.set('bat-crazy-seen','1');setTimeout(showWin,900);}
   else $('end').hidden=false;
 }
 function fillEnd(){
@@ -547,9 +562,9 @@ function fillEnd(){
   $('t-again').textContent=u.playagain;$('t-privacy2').textContent=u.privacy;
 }
 /* 🏆 one-time celebration when Crazy bats opens: a bat trophy, a picture of Crazy bats mode, how to turn it on */
-let winOn=false;
-function showWin(){
-  const u=UI[lang];$('win-t').textContent='🏆 '+u.winT;$('win-p').textContent=u.winP;$('win-go').textContent=u.winGo;$('win-later').textContent=u.winLater;
+let winOn=false,winKind='crazy',goldNew=false;
+function showWin(kind='crazy'){
+  winKind=kind;const u=UI[lang],g=kind==='gold';$('win-t').textContent=g?u.goldT:'🏆 '+u.winT;$('win-p').textContent=g?u.goldP:u.winP;$('win-go').textContent=g?u.goldGo:u.winGo;$('win-later').textContent=u.winLater;
   $('win').hidden=false;winOn=true;drawWinPreview();fitWin();
   [523,659,784,1047,784,1047,1319].forEach((f,i)=>tone({f0:f,dur:i>4?.5:.18,type:'triangle',vol:.26,at:i*.13}));setTimeout(()=>SFX.chime(),950);
   for(let k=0;k<3;k++)setTimeout(confetti,k*450);
@@ -557,17 +572,20 @@ function showWin(){
 }
 function fitWin(){const c=$('win');if(c.hidden)return;c.style.zoom=1;const need=c.scrollHeight+8,avail=innerHeight-70;c.style.zoom=need>avail?Math.max(.55,avail/need):1;}
 addEventListener('resize',fitWin);
-function drawWinPreview(){   // not a screenshot — a drawn "Crazy bats" scene
-  const c=$('win-prev').getContext('2d'),w=720,hh=330,t=1.3;c.setTransform(1,0,0,1,0,0);drawDusk(c,w,hh,t);
+function drawWinPreview(){   // not a screenshot — a drawn "Crazy bats" (or ⭐ Golden bats) scene
+  const c=$('win-prev').getContext('2d'),w=720,hh=330,t=1.3,g=winKind==='gold';c.setTransform(1,0,0,1,0,0);drawDusk(c,w,hh,t);if(g)drawGoldSky(c,w,hh,t);
+  Object.assign(BAT_COL,g?GOLDC:NIGHT);
   const ks=64,kx=w*.5,r=drawKid(c,kx,hh*.93,ks,'mid','#BFE3FF',t);drawFruit(c,kx,r.headY-ks*.45,ks*.45,'peach',t,{mood:'oh'});
   drawBat(c,w*.2,hh*.42,52,t,{mood:'hungry',look:1,tilt:.12,trail:{x:1,y:0}});
   drawBat(c,w*.8,hh*.3,52,t+.5,{mood:'hungry',look:-1,lookY:1,tilt:-.3,dive:.4,trail:{x:-.8,y:.6}});
   drawBat(c,w*.6,hh*.16,42,t+.9,{mood:'hungry',lookY:1,dive:.8,trail:{x:0,y:1}});
   drawWarn(c,w*.07,hh*.78,36,.7,{x:1,y:0},t);
-  c.save();c.direction='ltr';c.font='900 64px Grandstander,Fredoka,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=7;c.strokeStyle=INK;c.strokeText('🦇 ×3',w*.84,hh*.84);c.fillStyle='#FFD84D';c.fillText('🦇 ×3',w*.84,hh*.84);c.restore();
+  c.save();c.direction='ltr';c.font='900 64px Grandstander,Fredoka,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=7;c.strokeStyle=INK;c.strokeText(g?'⭐ ×3':'🦇 ×3',w*.84,hh*.84);c.fillStyle='#FFD84D';c.fillText(g?'⭐ ×3':'🦇 ×3',w*.84,hh*.84);c.restore();
+  batLook();
 }
-$('win-go').onclick=()=>{winOn=false;$('win').hidden=true;speed='crazy';segs();play();};
+$('win-go').onclick=()=>{winOn=false;$('win').hidden=true;speed=winKind==='gold'?'gold':'crazy';segs();play();};
 $('win-later').onclick=()=>{winOn=false;$('win').hidden=true;$('end').hidden=false;};
+if(QS.has('wingold'))setTimeout(()=>{lastRes={mode:'solo',until:'levels',a:30,b:0,la:10,lb:0,da:true,db:false,secs:126,newBest:false,gb:null,unlocked:false};fillEnd();$('start').hidden=true;showWin('gold');},800);
 if(QS.has('win'))setTimeout(()=>{lastRes={mode:'solo',until:'levels',a:30,b:0,la:10,lb:0,da:true,db:false,secs:126,newBest:false,gb:null,unlocked:true};fillEnd();$('start').hidden=true;showWin();},800);
 function confetti(){for(let i=0;i<40;i++)pops.push({x:W*(.2+Math.random()*.6),y:H*.35,vx:(Math.random()-.5)*W*.9,vy:-H*(.4+Math.random()*.7),life:1.6+Math.random()*.6,c:['#FFD84D','#FF9FB0','#7DCB6B','#B79CF2'][i%4]});}
 
@@ -666,7 +684,8 @@ function stepPlayer(P,dt){
   }
   P.bats=P.bats.filter(b=>b.st!=='gone');
   // fruits hopping into the basket
-  for(const hp of P.hops)if(!hp.done&&P.t-hp.t>=HOP){hp.done=true;P.lvEv++;P.bounceT=P.t;FX.plop();
+  for(const hp of P.hops)if(!hp.done&&P.t-hp.t>=HOP){hp.done=true;P.lvEv++;P.fruits=(P.fruits||0)+1;
+    if(speed==='crazy'&&!goldOpen&&P.fruits>=GOLD_N&&elapsed<=GOLD_T){goldOpen=true;LS.set('bat-gold','1');goldNew=true;}   // the secret — no hint, revealed at the endP.bounceT=P.t;FX.plop();
     if(P.lvEv>=PER){const bk=basketPos(P);for(let i=0;i<14;i++)pops.push({x:bk.x,y:bk.y-bk.s*.4,vx:(Math.random()-.5)*W*.4,vy:-H*(.3+Math.random()*.5),life:1.1+Math.random()*.4,c:['#FFD84D','#FF9FB0','#7DCB6B','#B79CF2'][i%4]});
       P.lvShow=P.lvEv;levelUp(P);}}
   P.hops=P.hops.filter(hp=>!hp.done);
@@ -768,6 +787,12 @@ function drawPlayer(P){
   if(P.paused&&state==='play'){ctx.fillStyle='rgba(255,248,236,.35)';ctx.fillRect(ln.x,0,ln.w,H);guideFor(P).draw(ctx,laneRect(P),lang);}
   else if(f.st==='branch'&&f.grow>=1&&state==='play'&&P.ev===0&&P.t>2.5)bubble(u.pick,ln.x+ln.w/2,H*.52,Math.max(15,Math.min(21,W*.024)),'#FFF3C4');
 }
+/* ⭐ Golden bats: a soft golden glow along the top and a few slow twinkling stars (no blinking) */
+function drawGoldSky(c,w,h,t){
+  const g=c.createLinearGradient(0,0,0,h*.28);g.addColorStop(0,'rgba(255,205,90,.32)');g.addColorStop(1,'rgba(255,205,90,0)');c.fillStyle=g;c.fillRect(0,0,w,h*.28);
+  for(let i=0;i<7;i++){const x=w*(.06+i*.145)+Math.sin(i*7.1)*w*.03,y=h*(.05+((i*37)%10)/100),s=Math.min(w,h)*.012*(1+.25*Math.sin(t*1.5+i)),p=new Path2D();
+    for(let j=0;j<8;j++){const a=j*Math.PI/4,r=j%2?s*.35:s;p[j?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r);}p.closePath();c.fillStyle='rgba(255,246,200,.9)';c.fill(p);}
+}
 function drawDiagLane(x0,y0,d,w,k){
   ctx.save();ctx.translate(x0,y0);ctx.rotate(Math.atan2(d.y,d.x));const L=Math.hypot(W,H)*1.2;
   const g=ctx.createLinearGradient(0,-w,0,w);g.addColorStop(0,'rgba(123,90,147,0)');g.addColorStop(.5,`rgba(123,90,147,${.08+.2*k})`);g.addColorStop(1,'rgba(123,90,147,0)');
@@ -778,6 +803,7 @@ function render(dt){
   const u=UI[lang],live=camOK&&video.readyState>=2;
   if(state==='menu'||state==='loading'){drawDusk(ctx,W,H,tNow);drawDemo();drawPops(dt);return;}
   if(live){drawMirrored();ctx.fillStyle='rgba(255,248,236,.1)';ctx.fillRect(0,0,W,H);} else drawDusk(ctx,W,H,tNow);
+  if(speed==='gold'&&state!=='menu')drawGoldSky(ctx,W,H,tNow);
   if(portraitPlay()){drawTurnPhone();return;}
   const fs=Math.max(18,Math.min(26,W*.035));
   if(state==='setup'){if(mode==='duo')guides.forEach((g,k)=>g.draw(ctx,{...lanes()[k],y:0,h:H},lang));else guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return drawPops(dt);}
