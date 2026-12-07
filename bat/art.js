@@ -1,6 +1,7 @@
 /* Fruit Bat — sticker kawaii art (bold dark outlines, flat colours, shiny eyes, pink cheeks). All drawn in code,
    with soft curves only (no grids, rings of lines or icon sets). */
 import { INK, ell, sticker } from '../shared/kit.js';
+import { drawFruit, FRUITS, FRUIT_NAMES } from './fruits.js';
 
 /* 24 Nov (Edgar): the "night bat" — dark body and wings with a golden face, so it stands out in any room.
    Plus a thick white sticker border (and a thin dark edge outside it), so it pops on light walls AND dark furniture. */
@@ -142,93 +143,8 @@ export function drawBasket(c, x, y, s, kind, n, t, name = '', rtl = false, bounc
   c.restore();
 }
 
-/* ---------- the fruits (each level has its own) ---------- */
-export const FRUITS = ['fig', 'banana', 'mango', 'loquat', 'dates', 'guava', 'papaya', 'lychee', 'mulberry', 'peach'];   // what fruit bats really eat
-export const FRUIT_NAMES = { en: ['Fig', 'Banana', 'Mango', 'Loquat', 'Dates', 'Guava', 'Papaya', 'Lychee', 'Mulberry', 'Peach'],
-  he: ['תאנה', 'בננה', 'מנגו', 'שסק', 'תמרים', 'גויאבה', 'פפאיה', 'ליצ׳י', 'תות עץ', 'אפרסק'] };
-const leaf = (c, x, y, s, a, lw, col = '#7DCB6B') => { c.save(); c.translate(x, y); c.rotate(a); const p = new Path2D(); p.moveTo(0, 0); p.quadraticCurveTo(s * .5, -s * .42, s, 0); p.quadraticCurveTo(s * .5, s * .42, 0, 0); sticker(c, p, col, lw); c.restore(); };
-const shine = (c, x, y, rx, ry, a = -.5) => { c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(ell(x, y, rx, ry, a)); };
-const stem = (c, x0, y0, x1, y1, lw, col = INK) => { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2 + lw, (y0 + y1) / 2, x1, y1); c.stroke(); };
-/* (x,y) = middle, r = radius. mood: 'happy' | 'oh' (worried, a bat is coming) | 'yay' */
-export function drawFruit(c, x, y, r, kind, t, { mood = 'happy', wob = 0 } = {}) {
-  c.save(); c.translate(x, y); c.rotate(wob);
-  const lw = Math.max(2.2, r * .11);
-  let fy = 0;   // where the face goes
-  switch (kind) {
-    case 'fig': {   // purple teardrop with a little stalk
-      stem(c, 0, -r * .85, r * .12, -r * 1.15, lw * 1.2, '#6B8F3A');
-      const p = new Path2D(); p.moveTo(0, -r * .9); p.bezierCurveTo(r * .35, -r * .85, r * .4, -r * .4, r * .75, -r * .05); p.bezierCurveTo(r * 1.1, r * .4, r * .75, r * .98, 0, r * .95);
-      p.bezierCurveTo(-r * .75, r * .98, -r * 1.1, r * .4, -r * .75, -r * .05); p.bezierCurveTo(-r * .4, -r * .4, -r * .35, -r * .85, 0, -r * .9); p.closePath();
-      sticker(c, p, '#8E5BA8', lw);
-      c.save(); c.clip(p); c.fillStyle = '#B07CC6'; c.globalAlpha = .6; c.fill(ell(-r * .3, r * .1, r * .45, r * .7)); c.restore();
-      leaf(c, r * .1, -r * 1.05, r * .55, -.4, lw * .8); shine(c, -r * .4, r * .05, r * .1, r * .2, .2); fy = r * .3; break; }
-    case 'banana': {   // one curved banana lying on the head
-      const p = new Path2D(); p.moveTo(-r * 1.1, -r * .35); p.quadraticCurveTo(-r * .2, r * .95, r * 1.1, -r * .35); p.quadraticCurveTo(r * .9, -r * .05, r * .85, -r * .02);
-      p.quadraticCurveTo(-r * .1, r * .35, -r * .95, -r * .5); p.closePath();
-      const q = new Path2D(); q.moveTo(-r * 1.15, -r * .4); q.quadraticCurveTo(-r * .2, r * 1.0, r * 1.15, -r * .4); q.quadraticCurveTo(r * .95, -r * .55, r * .82, -r * .45);
-      q.quadraticCurveTo(-r * .1, r * -.05, -r * .92, -r * .62); q.closePath();
-      sticker(c, q, '#FFD84D', lw);
-      c.fillStyle = '#7A5A3A'; c.fill(ell(-r * 1.05, -r * .55, r * .1, r * .08)); c.fill(ell(r * 1.08, -r * .45, r * .08, r * .07));
-      shine(c, -r * .2, r * .22, r * .3, r * .05, .15); fy = r * .05; r *= .8; break; }
-    case 'mango': {
-      const p = new Path2D(); p.moveTo(-r * .2, -r * .85); p.bezierCurveTo(r * .7, -r * 1.05, r * 1.15, -r * .1, r * .8, r * .5); p.bezierCurveTo(r * .5, r * 1.0, -r * .6, r * .95, -r * .9, r * .35);
-      p.bezierCurveTo(-r * 1.1, -r * .2, -r * .8, -r * .75, -r * .2, -r * .85); p.closePath();
-      sticker(c, p, '#FFC23D', lw);
-      c.save(); c.clip(p); c.fillStyle = '#FF7A45'; c.globalAlpha = .6; c.fill(ell(r * .6, -r * .4, r * .7, r * .55)); c.restore();
-      leaf(c, -r * .15, -r * .86, r * .7, -.9, lw * .8); shine(c, -r * .5, -r * .2, r * .16, r * .09); fy = r * .12; break; }
-    case 'loquat': {   // שסק: two small orange ovals on a twig
-      stem(c, -r * .3, -r * .45, r * .1, -r * 1.05, lw * 1.1, '#7A5A3A'); stem(c, r * .45, -r * .35, r * .1, -r * 1.05, lw * 1.1, '#7A5A3A');
-      leaf(c, r * .1, -r * 1.0, r * .9, -.25, lw * .8, '#5DB760');
-      sticker(c, ell(r * .5, r * .2, r * .48, r * .55), '#FFB03D', lw); shine(c, r * .35, -r * .05, r * .09, r * .06); c.fillStyle = 'rgba(122,90,58,.7)'; c.fill(ell(r * .5, r * .74, r * .06, r * .05));
-      sticker(c, ell(-r * .35, r * .15, r * .58, r * .66), '#FFA02E', lw); shine(c, -r * .58, -r * .15, r * .11, r * .07);
-      c.translate(-r * .35, 0); fy = r * .25; r *= .62; break; }
-    case 'dates': {   // a little bunch of three brown dates
-      stem(c, 0, -r * .5, 0, -r * 1.05, lw * 1.2, '#E0A94A');
-      for (const [dx, dy, a] of [[-.55, .05, .35], [.55, .05, -.35]]) { sticker(c, ell(r * dx, r * dy, r * .32, r * .55, a), '#9A5A2E', lw * .85); shine(c, r * (dx - .1), r * (dy - .25), r * .06, r * .14, a); }
-      sticker(c, ell(0, r * .25, r * .45, r * .72), '#A8642F', lw); shine(c, -r * .15, -r * .1, r * .08, r * .2, .1);
-      fy = r * .3; r *= .75; break; }
-    case 'guava': {   // round green guava with a little crown at the bottom
-      sticker(c, ell(0, 0, r * .95, r * .9), '#A9D86B', lw);
-      c.save(); c.clip(ell(0, 0, r * .95, r * .9)); c.fillStyle = '#D9EE8E'; c.globalAlpha = .6; c.fill(ell(-r * .3, -r * .3, r * .55, r * .45)); c.restore();
-      c.fillStyle = '#7A9A3A'; c.fill(ell(0, r * .88, r * .1, r * .06));
-      leaf(c, r * .05, -r * .85, r * .6, -.5, lw * .8, '#5DB760'); shine(c, -r * .45, -r * .35, r * .18, r * .1); fy = r * .08; break; }
-    case 'papaya': {   // long, orange-yellow with green blush
-      const p = new Path2D(); p.moveTo(0, -r * 1.0); p.bezierCurveTo(r * .55, -r * 1.0, r * .75, -r * .2, r * .72, r * .35); p.bezierCurveTo(r * .7, r * .95, -r * .7, r * .95, -r * .72, r * .35);
-      p.bezierCurveTo(-r * .75, -r * .2, -r * .55, -r * 1.0, 0, -r * 1.0); p.closePath();
-      sticker(c, p, '#FFB547', lw);
-      c.save(); c.clip(p); c.fillStyle = '#8CCB5E'; c.globalAlpha = .55; c.fill(ell(0, -r * .9, r * .7, r * .45)); c.restore();
-      shine(c, -r * .35, -r * .1, r * .1, r * .28, .1); fy = r * .25; break; }
-    case 'lychee': {   // red, bumpy round
-      const p = new Path2D(); const n = 14;
-      for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = r * (.92 + (i % 2) * .07); p[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr * .96); }
-      p.closePath(); sticker(c, p, '#F0566A', lw);
-      c.fillStyle = 'rgba(160,30,50,.35)'; for (const [sx, sy] of [[.5, .3], [-.4, .5], [.55, -.25], [.1, .65], [-.6, -.1]]) c.fill(ell(r * sx, r * sy, r * .08, r * .06));
-      stem(c, 0, -r * .88, r * .1, -r * 1.15, lw * 1.1, '#7A5A3A'); leaf(c, r * .08, -r * 1.08, r * .55, -.4, lw * .8);
-      shine(c, -r * .45, -r * .35, r * .17, r * .09); fy = r * .08; break; }
-    case 'mulberry': {   // dark purple, made of little round bumps
-      stem(c, 0, -r * .85, r * .05, -r * 1.2, lw * 1.1, '#6B8F3A'); leaf(c, r * .05, -r * 1.05, r * .6, -.5, lw * .8);
-      const body = ell(0, 0, r * .72, r * .95); sticker(c, body, '#5B2D6E', lw);
-      c.save(); c.clip(body); for (const [bx, by] of [[-.35, -.6], [.15, -.65], [.45, -.3], [-.5, -.1], [0, -.2], [.4, .2], [-.3, .35], [.15, .6], [-.1, .9], [.5, .7], [-.55, .7]]) { c.fillStyle = 'rgba(160,100,190,.55)'; c.fill(ell(r * bx, r * by, r * .16, r * .14)); } c.restore();
-      c.lineWidth = lw; c.strokeStyle = INK; c.stroke(body);
-      shine(c, -r * .3, -r * .4, r * .1, r * .15, .2); fy = r * .1; break; }
-    case 'peach': {
-      const p = new Path2D(); p.moveTo(0, -r * .82); p.bezierCurveTo(r * .75, -r * 1.05, r * 1.1, -r * .2, r * .9, r * .4); p.bezierCurveTo(r * .7, r * .95, -r * .7, r * .95, -r * .9, r * .4);
-      p.bezierCurveTo(-r * 1.1, -r * .2, -r * .75, -r * 1.05, 0, -r * .82); p.closePath();
-      sticker(c, p, '#FFB38A', lw);
-      c.save(); c.clip(p); c.fillStyle = '#FF8E86'; c.globalAlpha = .55; c.fill(ell(r * .45, r * .1, r * .55, r * .75)); c.restore();
-      c.strokeStyle = 'rgba(43,33,24,.5)'; c.lineWidth = lw * .7; c.beginPath(); c.moveTo(0, -r * .78); c.quadraticCurveTo(-r * .3, -r * .2, -r * .05, r * .3); c.stroke();
-      leaf(c, 0, -r * .82, r * .6, -.7, lw * .8); shine(c, -r * .55, -r * .25, r * .14, r * .09); fy = r * .2; break; }
-  }
-  // face
-  const eY = fy - r * .05, eX = r * .26, er = r * .1;
-  if (mood === 'yay') { c.strokeStyle = INK; c.lineWidth = lw * .8; c.lineCap = 'round'; for (const d of [-1, 1]) { c.beginPath(); c.arc(d * eX, eY + er * .4, er, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } }
-  else for (const d of [-1, 1]) { const rr = mood === 'oh' ? er * 1.3 : er; c.fillStyle = INK; c.fill(ell(d * eX, eY, rr, rr * 1.15)); c.fillStyle = '#fff'; c.fill(ell(d * eX + rr * .35, eY - rr * .4, rr * .38, rr * .38)); }
-  c.fillStyle = 'rgba(255,120,150,.55)'; c.fill(ell(-r * .48, fy + r * .14, r * .11, r * .07)); c.fill(ell(r * .48, fy + r * .14, r * .11, r * .07));
-  c.strokeStyle = INK; c.lineWidth = lw * .75; c.lineCap = 'round';
-  if (mood === 'oh') { c.fillStyle = '#7A2E3A'; c.fill(ell(0, fy + r * .2, r * .07, r * .09)); }
-  else { c.beginPath(); c.arc(0, fy + r * .1, r * .13, .15 * Math.PI, .85 * Math.PI); c.stroke(); }
-  c.restore();
-}
+/* ---------- the fruits: drawn in fruits.js (realistic set, 7 Dec) ---------- */
+export { drawFruit, FRUITS, FRUIT_NAMES };
 
 /* ---------- the warning: a round sticker with the bat peeking out; its edge fills up (amber) while the bat gets ready.
    It grows a little as it fills and gives a small wiggle at the end — no blinking (safe for children with epilepsy).
