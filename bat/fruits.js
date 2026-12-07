@@ -193,8 +193,9 @@ export function drawFruit(c, x, y, r, kind, t, { mood = 'happy', wob = 0 } = {})
         for (let k = 0; k < m; k++) beads.push([((k + .5) / m - .5) * 2 * wdt + (row % 2 ? .04 : -.04), v]); }
       const br = r * .135, ps = beads.map(([a, b]) => circ(r * a, r * b, br));
       c.lineWidth = lw * 2; c.strokeStyle = INK; for (const p of ps) c.stroke(p);
-      beads.forEach(([a, b], i) => { const bx = r * a, by = r * b; c.fillStyle = rad(c, bx, by, br, [[0, '#7A2C78'], [.65, '#45164A'], [1, '#230826']], bx - br * .35, by - br * .35); c.fill(ps[i]); });
-      beads.forEach(([a, b]) => { c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(circ(r * a - br * .3, r * b - br * .35, br * .2)); });
+      beads.forEach(([a, b], i) => { const bx = r * a, by = r * b; const pk = (i * 7) % 5 === 0;   // a few riper, pinker beads
+        c.fillStyle = rad(c, bx, by, br, pk ? [[0, '#FFE4E8'], [.6, '#F6A9BA'], [1, '#D9758F']] : [[0, '#FFFBF6'], [.6, '#FBDDE0'], [1, '#E7A9B6']], bx - br * .35, by - br * .35); c.fill(ps[i]); });
+      beads.forEach(([a, b]) => { c.fillStyle = 'rgba(255,255,255,.9)'; c.fill(circ(r * a - br * .3, r * b - br * .35, br * .2)); });
       const cap = new Path2D(); cap.moveTo(-r * .3, -r * .82); cap.quadraticCurveTo(0, -r * .65, r * .3, -r * .82); cap.quadraticCurveTo(0, -r * 1.0, -r * .3, -r * .82); body(c, cap, '#7DB04A', lw * .7);
       fy = -r * .02; fs = .85; break; }
     case 'peach': {
