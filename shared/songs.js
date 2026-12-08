@@ -309,6 +309,21 @@ export const STYLES = {
     ev.push(['~shaker', 0, i % 2 ? .3 : .16, 0, 0, sw]);
     if (b8 === 60) [79, 81, 84, 86, 88].forEach((n, j) => ev.push(['orchestral_harp', n, .07 + j * .01, .5, .4, j * .05]));
     return ev; } },
+  /* Fishing on My Head (8 Dec, Edgar): a lazy afternoon at the pond — dreamy vibraphone melody with a soft echo, a lazy
+     nylon-guitar arpeggio that sways like a boat, plucked acoustic bass, little water bubbles at the end of bars, a
+     flute answering an octave up in the B sections. Same core melody, C major. */
+  fishing: { bpm: 96, play(s) {
+    const { mel, ch, root, i, sec } = at(s), ev = [], k = ((s % STEPS) + STEPS) % STEPS, sw = i % 2 ? .04 : 0;
+    if (sec === 'end' && k >= STEPS - 8) {
+      if (i === 0) { ev.push(['vibraphone', 84, .26, 2.4, .5]); ch.forEach((n, j) => ev.push(['acoustic_guitar_nylon', n, .14, 2, .35, j * .05])); ev.push(['acoustic_bass', root, .22, 1.6, .1]); ev.push(['~bubble', 1, .5, 0, 0]); }
+      return ev; }
+    if (mel != null) ev.push(['vibraphone', mel > 88 ? mel - 12 : mel, .26, 1.1, .5, sw]);
+    if (mel != null && sec[0] === 'B' && i % 2 === 0) ev.push(['flute', mel, .07, .8, .45]);
+    ev.push(['acoustic_guitar_nylon', [ch[0], ch[1], ch[2], ch[1], ch[0] + 12 > 72 ? ch[0] : ch[0] + 12, ch[2], ch[1], ch[2]][i], .075, .9, .3, sw]);
+    if (i === 0) ev.push(['acoustic_bass', root, .22, .9, .08]);
+    if (i === 5) ev.push(['acoustic_bass', root + 7 > 52 ? root - 5 : root + 7, .15, .6, .08, sw]);
+    if (i === 7 && (k >> 3) % 2) ev.push(['~bubble', (k >> 3) % 4 === 1 ? 1.2 : .9, .3, 0, 0]);
+    return ev; } },
   /* Banana Head (18 Nov, Edgar): tropical, funny and goofy — bouncy marimba melody with little 'slide-up' grace notes,
      staccato bassoon 'boop' bass doubled by a plucky acoustic bass, low marimba off-beat chords (calypso), bongos and a
      shaker, a goofy xylophone run + slide whistle at the end of every 8 bars, and monkeys 'ooh-ooh-ah-ah' far in the

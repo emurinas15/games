@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Fishing on My Head · Bamboo Physio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;900&family=Fredoka:wght@500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+html,body{background:#3E9FC4}
+.nums{position:fixed;right:10px;bottom:calc(var(--safe-b) + 8px);background:rgba(255,255,255,.9);border:2px solid var(--ink);border-radius:12px;padding:3px 9px;font:600 13px Fredoka,sans-serif;z-index:5;display:none;direction:ltr}
+.nums.on{display:block}
+.side-line{font:700 17px Fredoka,sans-serif;text-align:center;margin:4px 0 10px}
+.g-row[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted></video>
+
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 33 C 10 20, 20 9, 34 6 C 33 20, 24 31, 8 33 Z" fill="#7DCB6B" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 30 C 17 23, 23 16, 29 11" fill="none" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/></svg><span>Bamboo Physio</span></div>
+  <div class="tr"><button class="snd" id="snd" aria-pressed="false">🔊</button>
+  <div class="lang"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-he" aria-pressed="false">עב</button></div></div>
+</div>
+
+<div class="hud" id="hud">
+  <div class="pill"><b id="score">0</b><small id="t-sec">seconds</small></div>
+  <div class="pill"><b id="caught">0</b><small id="t-fish">fish</small></div>
+  <div class="pill"><b id="best">–</b><small id="t-best">fastest</small></div>
+</div>
+
+<div class="msg" id="msg"></div>
+<div class="count" id="count"></div>
+<div class="toast" id="toast"></div>
+<div class="nums" id="nums"></div>
+
+<div class="card home kid" id="start">
+  <h1 id="t-title">Fishing on My Head</h1>
+  <p class="sub" id="t-sub"></p>
+  <button class="btn" id="play"><span id="t-play">Play</span></button>
+  <p class="note" id="t-privacy"></p>
+  <details id="grown">
+    <summary id="t-grown">For grown-ups</summary>
+    <div class="g-body">
+      <p id="t-g1"></p>
+      <div class="g-row"><span id="t-sides">Sides</span>
+        <div class="seg" id="sides-seg"><button data-v="both"></button><button data-v="L"></button><button data-v="R"></button></div></div>
+      <div class="g-row" id="ratio-row"><span id="t-ratio">Fish per side</span>
+        <div class="seg" id="ratio-seg"><button data-v="1"></button><button data-v="2"></button><button data-v="3"></button></div></div>
+      <div class="g-row" id="more-row"><span id="t-more">More on</span>
+        <div class="seg" id="more-seg"><button data-v="L"></button><button data-v="R"></button></div></div>
+      <div class="g-row"><span id="t-tilt">How far to tilt</span>
+        <div class="seg" id="tilt-seg"><button data-v="12"></button><button data-v="20"></button><button data-v="30"></button></div></div>
+      <div class="g-row"><span id="t-hold">Hold</span>
+        <div class="seg" id="hold-seg"><button data-v="2"></button><button data-v="3"></button><button data-v="5"></button></div></div>
+      <div class="g-row"><span id="t-straight">Head straight</span>
+        <div class="seg" id="straight-seg"><button data-v="10"></button><button data-v="20"></button><button data-v="30"></button></div></div>
+      <div class="g-row"><span id="t-count">Fish to catch</span>
+        <div class="seg" id="count-seg"><button data-v="6"></button><button data-v="10"></button><button data-v="16"></button></div></div>
+      <div class="g-row"><span id="t-shownums">Show numbers</span>
+        <div class="seg" id="nums-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-music">Music</span>
+        <div class="seg" id="music-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-amb">Pond sounds</span>
+        <div class="seg" id="amb-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-sfx">Sound effects</span>
+        <div class="seg" id="sfx-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <p id="t-g2"></p>
+      <p id="t-g3"></p>
+      <p id="t-g4"></p>
+      <p id="t-g5"></p>
+      <p class="mini" id="t-legal"></p>
+    </div>
+  </details>
+</div>
+
+<div class="card" id="end" hidden>
+  <div class="center"><span class="newbest" id="newbest" hidden></span></div>
+  <h1 id="t-over"></h1>
+  <div class="big-score"><span id="final">0</span><small id="t-sec2"></small></div>
+  <p class="side-line" id="side-line"></p>
+  <p class="best-line" id="best-line"></p>
+  <button class="btn" id="again"><span id="t-again">Play again</span></button>
+  <p class="note" id="t-privacy2"></p>
+</div>
+
+<script type="module">
+import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,startFaceTracker,coverMap,drawMirroredVideo,playSample,loadSamples,drawKid,camLoad} from '../shared/kit.js';
+import {makeGuide} from '../shared/guide.js';
+import {SEE,setupSee} from '../shared/see.js';
+import {setupHowTo,seg,bigStar} from '../shared/howto.js';
+
+/* Fishing on My Head — head-control game (8 Dec 2026, Edgar's idea). Lateral neck flexion, alternating sides.
+   A little pond with fish sits on top of the child's head. Two fishermen sit on hanging swings above the child's ears.
+   Ear down toward a fisherman (side flexion) → his hook drops into the pond; hold the tilt (3 s by default) and the fish
+   drift toward the hook until one bites. Then the head must come back straight (within the "head straight" zone) for
+   the fisherman to pull the fish up into his bucket. The splash scares the other fish, and they swim to the other side
+   of the pond — the next catch is on the other side. The fisherman whose side has no fish is asleep (Zzz).
+   Grown-ups: both sides even, or 2:1 / 3:1 more on the left or right ear, or one side only. Score = time for the round.
+   Sides are the CHILD's: the picture is a mirror, so the child's right ear is on the right of the screen. */
+
+/* ================= TEXT ================= */
+const UI={
+ en:{title:"Fishing on My Head",sub:"Tilt your ear down to a fisherman, hold still, and help him catch a fish!",play:"Play",
+  privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
+  g1:"A little pond with fish sits on top of the child's head, and two fishermen sit on swings above the ears. Ear down toward a fisherman (side bend of the neck) and his hook goes into the pond. Hold the tilt and the fish swim to the hook until one bites. Then the head comes back straight, and the fisherman pulls the fish up into his bucket. The splash scares the other fish to the other side of the pond, so the next fish is caught on the other side. The fisherman with no fish on his side is asleep. Score: the time it took to catch them all.",
+  sides:"Sides",both:"Both",L:"Left ear",R:"Right ear",ratio:"Fish per side",r1:"Even",r2:"2 : 1",r3:"3 : 1",more:"More on",
+  tilt:"How far to tilt",t12:"A little",t20:"Medium",t30:"A lot",hold:"Hold",straight:"Head straight",s10:"Strict",s20:"Normal",s30:"Easy",
+  count:"Fish to catch",shownums:"Show numbers",music:"Music",amb:"Pond sounds",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
+  g2:"★ Left and right are the child's own ears. The picture is a mirror, so the child's right ear is on the right of the screen. \"2 : 1\" with \"More on: Right ear\" = two fish with the right ear down, then one with the left, and so on. One side only: the other fisherman stays home, and every fish is caught with that ear down.",
+  g3:"★ How far to tilt is measured on the line between the eyes: A little 12°, Medium 20°, A lot 30°. Head straight = the head must come back near the middle before the fish can be pulled up: Strict ±5°, Normal ±9° (about 20% of a full side bend), Easy ±14° (never more than the tilt goal minus 6°).",
+  g4:"★ Stand the phone upright at eye level, about 40–60 cm away, so the face and some space above the head are in the picture. Watch for the shoulder lifting toward the ear instead of the head tilting.",
+  g5:"★ Show numbers is for the therapist: head tilt in degrees and the side. These are game estimates, not measurements.",
+  legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0 · Splash: Oculus Audio Pack 01, CC BY 4.0",
+  sec:"seconds",fish:"fish",best:"fastest",sec2:"seconds",over:"All the fish are caught!",again:"Play again",newbest:"New record!",bestis:"Fastest: ",
+  ready:"Getting ready…",tilt2:"Ear down to the fisherman!",holdit:"Hold still…",straight2:"Head straight!",
+  other:"He's asleep — other side!",face:"Show me your face",
+  nocam:"No camera here. Drag sideways (or use the arrow keys) to tilt the head.",aria:"Game area",
+  sideLine:(l,r)=>`Left ear: ${l} · Right ear: ${r}`,overN:n=>`${n} fish caught!`},
+ he:{title:"דייגים על הראש",sub:"הטו את האוזן אל הדייג, החזיקו בלי לזוז, ועזרו לו לתפוס דג!",play:"שחקו",
+  privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
+  g1:"על הראש של הילד יש בריכה קטנה עם דגים, ומעל האוזניים יושבים שני דייגים על נדנדות. מטים את האוזן אל אחד הדייגים (כפיפה צידית של הצוואר) והחכה שלו יורדת לבריכה. מחזיקים את ההטיה, והדגים שוחים אל החכה עד שאחד נתפס. אז מחזירים את הראש לישר, והדייג מושך את הדג לדלי שלו. ההתזה מבהילה את שאר הדגים, והם שוחים לצד השני של הבריכה, כך שהדג הבא נתפס בצד השני. הדייג שאין דגים בצד שלו ישן. הניקוד: הזמן שלקח לתפוס את כולם.",
+  sides:"צדדים",both:"שניהם",L:"אוזן שמאל",R:"אוזן ימין",ratio:"דגים לכל צד",r1:"שווה",r2:"2 : 1",r3:"3 : 1",more:"יותר ב־",
+  tilt:"כמה להטות",t12:"קצת",t20:"בינוני",t30:"הרבה",hold:"החזקה",straight:"ראש ישר",s10:"מדויק",s20:"רגיל",s30:"קל",
+  count:"כמה דגים",shownums:"להציג מספרים",music:"מוזיקה",amb:"צלילי בריכה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
+  g2:"★ ימין ושמאל הם האוזניים של הילד עצמו. התמונה היא מראה, ולכן האוזן הימנית של הילד נמצאת בצד ימין של המסך. ״2 : 1״ עם ״יותר ב־: אוזן ימין״ = שני דגים עם אוזן ימין למטה, אחר כך אחד עם שמאל, וחוזר חלילה. צד אחד בלבד: הדייג השני נשאר בבית, וכל הדגים נתפסים עם האוזן הזאת למטה.",
+  g3:"★ ההטיה נמדדת על הקו שבין העיניים: קצת 12°, בינוני 20°, הרבה 30°. ראש ישר = הראש צריך לחזור קרוב לאמצע לפני שאפשר למשוך את הדג: מדויק ±5°, רגיל ±9° (כ־20% מכפיפה צידית מלאה), קל ±14° (אף פעם לא יותר מזווית ההטיה פחות 6°).",
+  g4:"★ העמידו את הטלפון ישר בגובה העיניים, במרחק של כ־40–60 ס״מ, כך שהפנים ומעט מקום מעל הראש נראים בתמונה. שימו לב שהכתף לא עולה אל האוזן במקום שהראש יטה.",
+  g5:"★ להציג מספרים – למטפל: הטיית הראש במעלות והצד. אלה הערכות של המשחק, לא מדידות.",
+  legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי כלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0 · התזה: Oculus Audio Pack 01, ‏CC BY 4.0",
+  sec:"שניות",fish:"דגים",best:"הכי מהר",sec2:"שניות",over:"כל הדגים נתפסו!",again:"עוד פעם",newbest:"שיא חדש!",bestis:"הכי מהר: ",
+  ready:"מתכוננים…",tilt2:"אוזן למטה אל הדייג!",holdit:"להחזיק…",straight2:"ראש ישר!",
+  other:"הוא ישן — לצד השני!",face:"תראו לי את הפנים",
+  nocam:"אין כאן מצלמה. גררו לצדדים (או חיצים במקלדת) כדי להטות את הראש.",aria:"אזור המשחק",
+  sideLine:(l,r)=>`אוזן שמאל: ${l} · אוזן ימין: ${r}`,overN:n=>`נתפסו ${n} דגים!`}
+};
+
+/* ================= SETTINGS ================= */
+const STRAIGHT={10:5,20:9,30:14};      // % of a full side bend (~45°) → degrees
+let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
+const pick=(k,def,ok)=>{const v=LS.get(k,def);return ok.includes(v)?v:def;};
+let sides=pick('fi-sides','both',['both','L','R']);
+let ratio=+pick('fi-ratio','1',['1','2','3']);
+let more=pick('fi-more','R',['L','R']);
+let tiltGoal=+pick('fi-tilt','20',['12','20','30']);
+let holdS=+pick('fi-hold','3',['2','3','5']);
+let straightPct=+pick('fi-straight','20',['10','20','30']);
+let fishGoal=+pick('fi-count','10',['6','10','16']);
+let numsOn=LS.get('fi-nums','0')==='1';
+const straightDeg=()=>Math.max(3,Math.min(STRAIGHT[straightPct],tiltGoal-6));
+let best=0;
+const bestKey=()=>['fi-best',sides,sides==='both'?ratio+more:'',tiltGoal,holdS,straightPct,fishGoal].join('-');
+const loadBest=()=>{best=+LS.get(bestKey(),'0')||0;$('best').textContent=best?Math.round(best):'–';};
+
+S.track='fishing';S.amb='pond';S.ambVol=.45;S.musicVol=.8;S.ambOn=LS.get('fi-amb','1')==='1';
+const syncSound=bindSound(()=>UI[lang],{ambKey:'fi-amb'});
+
+function segs(){
+  const u=UI[lang],mark=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));
+  const label=(id,f)=>document.querySelectorAll('#'+id+' button').forEach(b=>{const [a,sm]=f(b.dataset.v);b.innerHTML='';b.append(a);if(sm){const e=document.createElement('small');e.textContent=' '+sm;e.style.cssText='font-size:.72em;opacity:.7';b.append(e);}});
+  label('sides-seg',v=>[u[v]]);label('ratio-seg',v=>[u['r'+v]]);label('more-seg',v=>[u[v]]);
+  label('tilt-seg',v=>[u['t'+v],v+'°']);label('hold-seg',v=>[v+(lang==='he'?' שנ׳':' s')]);
+  label('straight-seg',v=>[u['s'+v],'±'+Math.max(3,Math.min(STRAIGHT[v],tiltGoal-6))+'°']);label('count-seg',v=>[v]);
+  document.querySelectorAll('#nums-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
+  mark('sides-seg',sides);mark('ratio-seg',ratio);mark('more-seg',more);mark('tilt-seg',tiltGoal);mark('hold-seg',holdS);mark('straight-seg',straightPct);mark('count-seg',fishGoal);mark('nums-seg',+numsOn);
+  $('ratio-row').hidden=sides!=='both';$('more-row').hidden=sides!=='both'||ratio===1;
+}
+function setLang(l){
+  lang=l;LS.set('bamboo-lang',l);const u=UI[l];
+  document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
+  for(const k of ['title','sub','play','privacy','grown','g1','sides','ratio','more','tilt','hold','straight','count','shownums','music','amb','sfx','g2','g3','g4','g5','legal','sec','fish','best','sec2','again'])
+    {const e=$('t-'+k);if(e)e.textContent=u[k];}
+  $('t-privacy2').textContent=u.privacy;
+  $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');
+  $('c').setAttribute('aria-label',u.aria);
+  segs();syncSound();if(msgKey)msg(msgKey);
+  if(!$('end').hidden)fillEnd(lastNew);
+}
+$('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
+const bindSeg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);segs();loadBest();});
+bindSeg('sides-seg',v=>{sides=v;LS.set('fi-sides',v);});
+bindSeg('ratio-seg',v=>{ratio=+v;LS.set('fi-ratio',v);});
+bindSeg('more-seg',v=>{more=v;LS.set('fi-more',v);});
+bindSeg('tilt-seg',v=>{tiltGoal=+v;LS.set('fi-tilt',v);});
+bindSeg('hold-seg',v=>{holdS=+v;LS.set('fi-hold',v);});
+bindSeg('straight-seg',v=>{straightPct=+v;LS.set('fi-straight',v);});
+bindSeg('count-seg',v=>{fishGoal=+v;LS.set('fi-count',v);});
+bindSeg('nums-seg',v=>{numsOn=v==='1';LS.set('fi-nums',v);});
+
+/* ================= CANVAS ================= */
+const cv=$('c'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener('resize',resize);resize();
+
+/* ================= ART (sticker style) ================= */
+const BG='#3E9FC4',WATER='#5EC8EC',WATER_D='#3AA6D3',GRASS='#8BD16B',GRASS_D='#5FAE4A',WOOD='#C98A4B',ROPE='#B98B55',SKIN='#F6CFA8';
+const FISH_COL=[['#FF9A3C','#FFD27A'],['#FFD84D','#FFF1A8'],['#FF8FB8','#FFD0E2'],['#7FC8F8','#D2EEFF'],['#B48CF2','#E3D4FF'],['#7FD67A','#D3F5C8']];
+// the two fishermen: [screen-left = child's left ear, screen-right = child's right ear]
+const FM=[{coat:'#FFD84D',hat:'sou',boot:'#3E7FC4',beard:false},{coat:'#7FC56B',hat:'beanie',boot:'#9A6340',beard:true}];
+
+function limb(c,x0,y0,x1,y1,cx,cy,w,lw,col){const p=new Path2D();p.moveTo(x0,y0);p.quadraticCurveTo(cx,cy,x1,y1);
+  c.lineCap='round';c.lineJoin='round';c.strokeStyle=INK;c.lineWidth=w+lw*2;c.stroke(p);c.strokeStyle=col;c.lineWidth=w;c.stroke(p);}
+
+/* a fish seen from the side, facing +x (dir -1 flips). s = body length */
+function drawFish(c,x,y,s,col,dir=1,t=0,o={}){
+  const lw=Math.max(1.8,s*.07),wag=Math.sin(t*(o.fast?22:9))*.35;
+  c.save();c.translate(x,y);c.scale(dir,1);c.rotate(o.rot||0);
+  const tail=new Path2D();c.save();c.translate(-s*.38,0);c.rotate(wag);
+  tail.moveTo(0,0);tail.quadraticCurveTo(-s*.18,-s*.28,-s*.32,-s*.26);tail.quadraticCurveTo(-s*.2,0,-s*.32,s*.26);tail.quadraticCurveTo(-s*.18,s*.28,0,0);
+  sticker(c,tail,col[0],lw);c.restore();
+  const fin=new Path2D();fin.moveTo(-s*.12,-s*.2);fin.quadraticCurveTo(0,-s*.42,s*.14,-s*.22);sticker(c,fin,col[0],lw);
+  sticker(c,ell(0,0,s*.45,s*.27),col[0],lw);
+  c.fillStyle=col[1];c.fill(ell(s*.05,s*.09,s*.3,s*.12));
+  c.strokeStyle='rgba(43,33,24,.35)';c.lineWidth=lw*.8;c.beginPath();c.arc(-s*.05,0,s*.2,-1.1,1.1);c.stroke();
+  if(o.happy){c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();c.arc(s*.24,-s*.03,s*.06,Math.PI*1.1,Math.PI*1.9);c.stroke();}
+  else{c.fillStyle='#fff';c.fill(ell(s*.24,-s*.04,s*.085,s*.085));c.fillStyle=INK;c.fill(ell(s*.26,-s*.04,s*.05,s*.055));c.fillStyle='#fff';c.fill(ell(s*.275,-s*.06,s*.018,s*.018));}
+  c.fillStyle='rgba(255,120,140,.55)';c.fill(ell(s*.2,s*.08,s*.05,s*.03));
+  c.strokeStyle=INK;c.lineWidth=lw*.8;c.beginPath();c.arc(s*.39,s*.04,s*.04,.3,2.2);c.stroke();
+  c.restore();
+}
+
+/* a fisherman on a hanging swing. (x,y) = middle of his body, s = size, faces +x (rod toward the middle); d flips.
+   o.sleep 0..1, o.happy 0..1, o.pull 0..1 (rod pulled up), o.wave, o.t */
+function drawFisherman(c,x,y,s,d,o={}){
+  const f=FM[d<0?0:1],lw=Math.max(2.2,s*.045),t=o.t||0,sl=o.sleep||0,bob=Math.sin(t*(sl>.5?1.2:2.2))*s*.02;
+  c.save();c.translate(x,y+bob);c.scale(-d,1);   // face toward the middle of the screen
+  // legs + boots dangling under the plank
+  for(const k of [-1,1]){const sw=Math.sin(t*2+k)*s*.05*(1-sl);
+    limb(c,k*s*.12,s*.36,k*s*.14+sw,s*.66,k*s*.16,s*.5,s*.12,lw,'#4A5A8A');
+    sticker(c,ell(k*s*.14+sw+s*.04,s*.7,s*.1,s*.065),f.boot,lw);}
+  // swing plank
+  sticker(c,new Path2D(`M${-s*.5} ${s*.34} h${s} v${s*.1} h${-s} Z`),WOOD,lw);
+  // body (raincoat)
+  sticker(c,ell(0,s*.1,s*.33,s*.32),f.coat,lw);
+  c.strokeStyle='rgba(43,33,24,.35)';c.lineWidth=lw*.8;c.beginPath();c.moveTo(0,-s*.12);c.lineTo(0,s*.36);c.stroke();
+  // the arms hold the rod handle in front
+  const pull=o.pull||0,hx=s*.3,hy=s*.05-pull*s*.12;
+  limb(c,-s*.2,-s*.02,hx,hy,-s*.05,s*.2,s*.11,lw,f.coat);
+  limb(c,s*.2,-s*.04,hx+s*.06,hy-s*.04,s*.3,s*.12,s*.11,lw,f.coat);
+  sticker(c,ell(hx+s*.04,hy-s*.02,s*.07,s*.065),SKIN,lw);
+  // head
+  const hy0=-s*.36;
+  c.save();c.translate(0,hy0);c.rotate(sl*.35*Math.sin(t*.9)*.3+sl*.18);
+  sticker(c,ell(0,0,s*.27,s*.25),SKIN,lw);
+  if(f.beard){const b=new Path2D();b.moveTo(-s*.22,s*.02);b.quadraticCurveTo(-s*.2,s*.3,0,s*.32);b.quadraticCurveTo(s*.2,s*.3,s*.22,s*.02);b.quadraticCurveTo(0,s*.14,-s*.22,s*.02);sticker(c,b,'#F2EEE6',lw);}
+  // eyes
+  for(const k of [-1,1]){const ex=k*s*.09+s*.03,ey=-s*.02;
+    if(sl>.5){c.strokeStyle=INK;c.lineWidth=lw*1.1;c.beginPath();c.arc(ex,ey,s*.04,.2*Math.PI,.8*Math.PI);c.stroke();}
+    else if(o.happy>.5){c.strokeStyle=INK;c.lineWidth=lw*1.1;c.beginPath();c.arc(ex,ey+s*.01,s*.045,Math.PI*1.1,Math.PI*1.9);c.stroke();}
+    else{c.fillStyle=INK;c.fill(ell(ex,ey,s*.04,s*.05));c.fillStyle='#fff';c.fill(ell(ex+s*.014,ey-s*.02,s*.015,s*.015));}
+    c.fillStyle='rgba(255,130,150,.5)';c.fill(ell(k*s*.16+s*.03,s*.07,s*.05,s*.032));}
+  sticker(c,ell(s*.05,s*.05,s*.045,s*.035),'#F2A98A',lw*.7);   // nose
+  if(!f.beard||o.happy>.5){if(o.happy>.5){const m=new Path2D();m.moveTo(-s*.03,s*.11);m.quadraticCurveTo(s*.05,s*.22,s*.13,s*.11);m.closePath();sticker(c,m,'#C9465A',lw*.7);}
+    else if(sl<.5){c.strokeStyle=INK;c.lineWidth=lw*.8;c.beginPath();c.arc(s*.05,s*.1,s*.05,.2*Math.PI,.8*Math.PI);c.stroke();}
+    else{c.fillStyle=INK;c.fill(ell(s*.05,s*.13,s*.025,s*.02));}}
+  // hat
+  if(f.hat==='sou'){sticker(c,ell(0,-s*.17,s*.36,s*.08),f.coat,lw);const h=new Path2D();h.moveTo(-s*.22,-s*.17);h.quadraticCurveTo(-s*.2,-s*.42,0,-s*.42);h.quadraticCurveTo(s*.2,-s*.42,s*.22,-s*.17);h.closePath();sticker(c,h,f.coat,lw);}
+  else{const h=new Path2D();h.moveTo(-s*.27,-s*.1);h.quadraticCurveTo(-s*.26,-s*.42,0,-s*.42);h.quadraticCurveTo(s*.26,-s*.42,s*.27,-s*.1);h.closePath();sticker(c,h,'#E2574C',lw);
+    sticker(c,new Path2D(`M${-s*.28} ${-s*.16} h${s*.56} v${s*.09} h${-s*.56} Z`),'#F6EEE0',lw*.8);sticker(c,ell(0,-s*.46,s*.07,s*.07),'#F6EEE0',lw*.8);}
+  c.restore();
+  c.restore();
+}
+/* the bucket hangs on the outside of the swing; n = fish in it */
+function drawBucket(c,x,y,s,n,t,bounce=0){
+  const lw=Math.max(2,s*.06);c.save();c.translate(x,y);c.rotate(Math.sin(t*1.5)*.05+bounce*.2*Math.sin(t*30));
+  c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();c.moveTo(-s*.32,-s*.3);c.quadraticCurveTo(0,-s*.75,s*.32,-s*.3);c.stroke();
+  for(let i=0;i<Math.min(4,n);i++){const a=(i-1.5)*.35;c.save();c.translate((i-1.5)*s*.15,-s*.36);c.rotate(-Math.PI/2+a);drawFish(c,0,0,s*.38,FISH_COL[i%FISH_COL.length],1,t+i);c.restore();}
+  const b=new Path2D();b.moveTo(-s*.38,-s*.3);b.lineTo(s*.38,-s*.3);b.lineTo(s*.28,s*.3);b.lineTo(-s*.28,s*.3);b.closePath();sticker(c,b,'#A7B4C2',lw);
+  sticker(c,ell(0,-s*.3,s*.38,s*.08),'#8796A6',lw);
+  if(n>0){c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=lw*.8;c.beginPath();c.arc(0,s*.04,s*.17,0,7);c.fill();c.stroke();
+    c.fillStyle=INK;c.font=`700 ${Math.round(s*.24)}px Fredoka,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(n,0,s*.05);}
+  c.restore();
+}
+function drawZ(c,x,y,s,t){c.save();c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=Math.max(2,s*.05);c.font=`900 ${Math.round(s*.28)}px Grandstander,Fredoka,sans-serif`;c.textAlign='center';
+  for(let i=0;i<3;i++){const k=((t*.5+i/3)%1),a=k<.15?k/.15:1-(k-.15)/.85;c.globalAlpha=Math.max(0,a);const xx=x+k*s*.4,yy=y-k*s*.7;c.font=`900 ${Math.round(s*(.2+k*.15))}px Grandstander,Fredoka,sans-serif`;c.strokeText('z',xx,yy);c.fillText('z',xx,yy);}
+  c.restore();}
+
+/* ================= TRACKING ================= */
+const video=$('v');
+let mode='demo',tracker=null,camOK=false,camTried=false,lastVT=-1;
+const head={ok:false,lastSeen:0,roll:0,face:null};
+function track(now){
+  if(!tracker||video.readyState<2||video.currentTime===lastVT)return;lastVT=video.currentTime;
+  let res;try{res=tracker.detectForVideo(video,now);}catch(e){return;}
+  const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];if(!lm){head.ok=false;return;}
+  const vw=video.videoWidth||640,vh=video.videoHeight||480,m=coverMap(video,W,H);
+  const P=i=>({x:m.ox+(1-lm[i].x)*vw*m.s,y:m.oy+lm[i].y*vh*m.s});
+  const avg=(i,j)=>{const a=P(i),b=P(j);return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
+  // head tilt on the eye-to-eye line (as in Banana Head): roll > 0 = the screen-right side is lower = the child's RIGHT ear down
+  let eL=avg(33,133),eR=avg(263,362);if(eL.x>eR.x)[eL,eR]=[eR,eL];
+  const roll=Math.atan2(eR.y-eL.y,eR.x-eL.x)*180/Math.PI;
+  const T=P(10),B=P(152),s1=P(234),s2=P(454);
+  const F={cx:(T.x+B.x)/2,cy:(T.y+B.y)/2,ry:Math.hypot(B.x-T.x,B.y-T.y)/2,rx:Math.hypot(s2.x-s1.x,s2.y-s1.y)/2,rot:roll*Math.PI/180};
+  head.roll+=(roll-head.roll)*(head.ok?.3:1);
+  if(!head.face)head.face={...F};else{const q=head.ok?.4:1;for(const key in F)head.face[key]+=(F[key]-head.face[key])*q;}
+  head.ok=true;head.lastSeen=now;
+}
+/* no camera: drag sideways (or arrow keys) tilts the cartoon head. ?bot plays by itself (for testing) */
+const BOT=/[?&]bot\b/.test(location.search);
+let drag={on:false,x0:0,r0:0},fakeRoll=0,keyDir=0;
+cv.addEventListener('pointerdown',e=>{drag={on:true,x0:e.clientX,r0:fakeRoll};});
+cv.addEventListener('pointermove',e=>{if(!drag.on)return;fakeRoll=Math.max(-45,Math.min(45,drag.r0+(e.clientX-drag.x0)/W*120));});
+addEventListener('pointerup',()=>{drag.on=false;});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keyDir=-1;if(e.key==='ArrowRight')keyDir=1;});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')keyDir=0;});
+
+/* ================= GEOMETRY =================
+   The pond sits on top of the head and turns with it. The fishermen hang still above the ears, at the place the
+   head was the last time it was straight (anchor), so tilting the head swings the pond under one of them. */
+function faceTo(F,lx,ly){const c=Math.cos(F.rot),s=Math.sin(F.rot);return {x:F.cx+lx*c-ly*s,y:F.cy+lx*s+ly*c};}
+function pondOf(F,top=76){
+  const rx=F.rx*1.3*(SEE.on?1.1:1),ry=F.rx*.46*(SEE.on?1.1:1);
+  const p=faceTo(F,0,-F.ry*1.32-ry*.5);
+  return {cx:p.x,cy:Math.max(p.y,top+ry*1.1),rx,ry,rot:F.rot};
+}
+function pondPt(P,u,v){const c=Math.cos(P.rot),s=Math.sin(P.rot),x=u*P.rx,y=v*P.ry;return {x:P.cx+x*c-y*s,y:P.cy+x*s+y*c};}
+function fishermanPos(A,d,w,h,top=76){
+  const s=Math.max(46,A.rx*.98);
+  let x=A.cx+d*Math.max(A.rx*1.7,s*1.15),y=A.cy-A.ry*1.32-A.rx*.8-s*.7;
+  x=Math.max(s*.75,Math.min(w-s*.75,x));y=Math.max(top+s*.75,y);
+  return {x,y,s,tip:{x:x-d*s*1.05,y:y-s*.3},bucket:{x:x+d*s*.52,y:y+s*.98}};
+}
+const HOOK_U=.6;
+
+/* ================= GAME ================= */
+let state='menu',tNow=0,score=0,countT=0,lastNew=false;
+let anchor=null,phase='fish',active=1,pi=0,pattern=[1],hold=0,straightT=0,reelT=0,hooked=null,idleT=0,caught=[0,0],
+    drop=[0,0],wake=[0,0],happyT=[-9,-9],bucketT=[-9,-9],grumpT=[-9,-9],fish=[],splashes=[],stars=[],fleeT=-9,lastHoldTick=0,endT=-1;
+const sideIdx=d=>d<0?0:1;
+function buildPattern(){
+  if(sides!=='both'){pattern=[sides==='L'?-1:1];return;}
+  const m=more==='L'?-1:1;pattern=[];for(let i=0;i<ratio;i++)pattern.push(m);pattern.push(-m);
+}
+function newFish(u,v,enter=false){const c=FISH_COL[Math.floor(Math.random()*FISH_COL.length)];
+  return {u,v,vu:0,vv:0,dir:Math.random()<.5?-1:1,col:c,tu:u,tv:v,re:0,size:.82+Math.random()*.3,ph:Math.random()*9,enter:enter?1:0};}
+function resetFish(){fish=[];for(let i=0;i<5;i++)fish.push(newFish(active*(.2+Math.random()*.6),(Math.random()-.5)*.8));}
+let msgKey='';function msg(k){const m=$('msg');if(k){m.textContent=UI[lang][k];m.classList.add('on')}else m.classList.remove('on');msgKey=k;}
+
+async function play(){
+  audio();loadSamples(S.AC,{kalimba:NOTES});loadSplash();SFX.go();musicStart();
+  $('start').hidden=true;$('end').hidden=true;
+  score=0;caught=[0,0];pi=0;buildPattern();active=pattern[0];phase='fish';hold=0;straightT=0;hooked=null;idleT=0;endT=-1;
+  drop=[0,0];wake=[active<0?1:0,active>0?1:0];happyT=[-9,-9];bucketT=[-9,-9];splashes=[];stars=[];fakeRoll=0;anchor=null;resetFish();
+  $('score').textContent='0';$('caught').textContent='0/'+fishGoal;loadBest();$('hud').classList.add('on');
+  if(!camTried&&!BOT){
+    camTried=true;msg('ready');state='ready';
+    try{tracker=await camLoad(()=>startFaceTracker(video));camOK=true;mode='camera';}
+    catch(e){mode='finger';msg('');const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000);}
+  } else mode=camOK&&!BOT?'camera':'finger';
+  guide.reset();
+  if(mode==='finger'){state='count';countT=tNow;} else {state='ready';msg('');}
+}
+$('play').onclick=play;$('again').onclick=play;
+const guide=makeGuide('face',{},{target:{y:.64,size:r=>Math.min(r.w*.34,r.h*.19),sizeMin:.55,sizeMax:2,dx:.22,dy:.16}});
+
+/* ---- sounds ---- */
+const NOTES=[67,69,72,74,76,79,81,84];
+function note(i,v=.16){const m=NOTES[Math.max(0,Math.min(7,i))];if(!playSample(S.AC,'kalimba',m,S.AC.currentTime+.01,v,S.BUS.sfx))tone({f0:440*Math.pow(2,(m-69)/12),dur:.25,type:'triangle',vol:.1});}
+let SPLASH=null;function loadSplash(){if(SPLASH||!S.AC)return;SPLASH=1;fetch('../shared/sfx/splash.mp3').then(r=>r.arrayBuffer()).then(b=>S.AC.decodeAudioData(b)).then(d=>{SPLASH=d;}).catch(()=>{SPLASH=null;});}
+function splashSnd(v=.5,rate=1){const a=S.AC;if(!a||!S.sfxOn||!S.soundOn)return;
+  if(SPLASH&&SPLASH!==1){const s=a.createBufferSource(),g=a.createGain();s.buffer=SPLASH;s.playbackRate.value=rate;g.gain.value=v;s.connect(g);g.connect(S.BUS.sfx);s.start();}
+  else noise({dur:.35,vol:.3*v*2,freq:1400});
+  tone({f0:420*rate,f1:160,dur:.18,type:'sine',vol:.18*v*2});}
+function plop(){tone({f0:900,f1:260,dur:.12,type:'sine',vol:.18});noise({dur:.06,vol:.12,freq:2500,type:'highpass'});}
+function reelSnd(){for(let i=0;i<10;i++)noise({dur:.025,vol:.22,freq:3200,type:'highpass',at:i*.06});tone({f0:300,f1:900,dur:.6,type:'triangle',vol:.06});}
+function hooray(pan=0){[0,.12,.24].forEach((d,i)=>tone({f0:520+i*130,f1:700+i*160,dur:.16,type:'triangle',vol:.13,at:d}));}
+function snore(){tone({f0:120,f1:90,dur:.6,type:'sawtooth',vol:.05,filter:500});noise({dur:.5,vol:.08,freq:600,at:.65});}
+
+function endGame(){
+  state='over';musicStop();$('hud').classList.remove('on');msg('');$('nums').classList.remove('on');
+  lastNew=!best||score<best;if(lastNew){best=score;LS.set(bestKey(),best.toFixed(1));}
+  fillEnd(lastNew);$('end').hidden=false;SFX.chime();
+}
+function fillEnd(nb){const u=UI[lang];$('final').textContent=Math.round(score);$('newbest').hidden=!nb;$('newbest').textContent=u.newbest;
+  $('t-over').textContent=u.overN(caught[0]+caught[1]);$('side-line').textContent=u.sideLine(caught[0],caught[1]);
+  $('best-line').textContent=u.bestis+Math.round(best);$('t-privacy2').textContent=u.privacy;$('t-sec2').textContent=u.sec2;}
+
+/* the face the pond sits on this frame (camera, or the cartoon child) */
+function cartoonFace(roll,w=W,h=H){const hw=Math.min(w*.4,h*.24),neck=h*.92,r=hw*.5,rot=roll*Math.PI/180;
+  return {cx:w/2+Math.sin(rot)*r*1.1,cy:neck-Math.cos(rot)*r*1.1,rx:r,ry:r*1.02,rot,hw,neck};}
+let demoT=0;
+function curRoll(){return mode==='camera'?head.roll:fakeRoll;}
+function currentFace(){
+  if(mode==='camera'&&camOK&&state!=='menu'&&head.face)return head.face;
+  return cartoonFace(state==='menu'?Math.sin(demoT*.7)*24:fakeRoll);
+}
+
+function splashAt(p,n,sz){for(let i=0;i<n;i++){const a=-Math.PI*(.15+Math.random()*.7);const sp=sz*(2+Math.random()*3);splashes.push({x:p.x,y:p.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.7+Math.random()*.3,r:sz*(.06+Math.random()*.05)});}}
+function burst(x,y,n,sz){for(let i=0;i<n;i++){const a=Math.random()*6.28,sp=sz*(2+Math.random()*4);stars.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-sz*2,r:a,life:1+Math.random()*.4,s:sz*(.1+Math.random()*.08)});}}
+
+/* fish swim: wander on the active side; while the hook is in and held, they drift to it; after a catch they flee */
+function stepFish(dt,hookOn,holdK){
+  const hu=active*HOOK_U,hv=.15,fleeing=tNow-fleeT<1.3;
+  for(const f of fish){
+    if(f===hooked){f.u+= (hu-f.u)*Math.min(1,dt*10);f.v+=(hv-f.v)*Math.min(1,dt*10);f.ph+=dt*2;continue;}
+    if(f.enter>0)f.enter=Math.max(0,f.enter-dt*1.6);
+    f.re-=dt;
+    const lo=sides==='both'?.12:-.2;
+    if(f.re<=0||Math.hypot(f.tu-f.u,f.tv-f.v)<.06){f.tu=active*(lo+Math.random()*(.88-lo));f.tv=(Math.random()-.5)*.9;f.re=1.8+Math.random()*2.5;}
+    let tu=f.tu,tv=f.tv,sp=fleeing?1.4:.32;
+    if(hookOn&&holdK>0){const k=Math.min(1,.25+holdK);tu=tu+(hu-tu)*k;tv=tv+(hv-tv)*k;sp=.32+holdK*.5;}
+    const du=tu-f.u,dv=tv-f.v,dd=Math.hypot(du,dv)||1;
+    f.vu+=((du/dd)*sp*Math.min(1,dd*3)-f.vu)*Math.min(1,dt*3);f.vv+=((dv/dd)*sp*Math.min(1,dd*3)-f.vv)*Math.min(1,dt*3);
+    f.u+=f.vu*dt;f.v+=f.vv*dt;
+    const r=Math.hypot(f.u/.9,f.v/.75);if(r>1){f.u/=r;f.v/=r;}
+    if(Math.abs(f.vu)>.04)f.dir=f.vu>0?1:-1;
+    f.ph+=dt*(1+Math.hypot(f.vu,f.vv)*3);
+  }
+  // keep them apart a little
+  for(let i=0;i<fish.length;i++)for(let j=i+1;j<fish.length;j++){const a=fish[i],b=fish[j];if(a===hooked||b===hooked)continue;
+    const du=b.u-a.u,dv=(b.v-a.v)*1.6,d=Math.hypot(du,dv);if(d<.22&&d>0){const k=(.22-d)*.5*Math.min(1,dt*8);a.u-=du/d*k;b.u+=du/d*k;}}
+}
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;tNow+=dt;
+  if(mode==='camera')track(now);
+  if(keyDir)fakeRoll=Math.max(-40,Math.min(40,fakeRoll+keyDir*dt*60));
+  else if(!drag.on&&!BOT&&mode==='finger'&&state==='play'&&!keyDir){}  // stays where it was dragged
+
+  if(state==='menu'){demoT+=dt;stepFish(dt,false,0);}
+  else if(state==='ready'){const F=head.face;if(mode==='camera'&&guide.update(dt,head.ok&&F?{x:F.cx,y:F.cy,size:F.rx*2}:null,{x:0,y:0,w:W,h:H})==='done'){state='count';countT=tNow;msg('');}}
+  else if(state==='count'){
+    const n=3-Math.floor(tNow-countT),el=$('count');
+    if(n>0){if(el.textContent!==String(n)){el.textContent=n;el.style.display='block';SFX.tick();}}
+    else{el.style.display='none';el.textContent='';state='play';SFX.boing();idleT=0;}
+    stepFish(dt,false,0);
+  }
+  else if(state==='play')playStep(dt,now);
+  render(dt);
+  requestAnimationFrame(frame);
+}
+
+function playStep(dt,now){
+  const lost=mode==='camera'&&(!head.ok||now-head.lastSeen>500);
+  score+=dt;$('score').textContent=Math.floor(score);
+  if(BOT){const tgt=phase==='fish'?active*(tiltGoal+7)+Math.sin(tNow*3)*2:0;fakeRoll+=(tgt-fakeRoll)*Math.min(1,dt*2.2);}
+  const roll=curRoll(),F=currentFace();
+  // anchor: where the head is when it is straight — the fishermen stay there
+  if(!anchor)anchor={cx:F.cx,cy:F.cy,rx:F.rx,ry:F.ry};
+  else if(!lost&&Math.abs(roll)<straightDeg()+2){const k=Math.min(1,dt*1.2);for(const key of ['cx','cy','rx','ry'])anchor[key]+=(F[key]-anchor[key])*k;}
+  const toward=d=>roll*d, zone=straightDeg(), ai=sideIdx(active);
+  let key='';
+  for(const d of [-1,1]){const i=sideIdx(d);const awake=(sides==='both'||sides===(d<0?'L':'R'))&&(d===active);wake[i]+=((awake?1:0)-wake[i])*Math.min(1,dt*3);}
+  if(endT>=0){endT+=dt;stepFish(dt,false,0);drop[0]+=(0-drop[0])*Math.min(1,dt*4);drop[1]+=(0-drop[1])*Math.min(1,dt*4);if(endT>1.4)endGame();return;}
+  if(lost){key='face';}
+  else if(phase==='fish'){
+    const holding=toward(active)>=tiltGoal-(hold>0?3:0);
+    drop[ai]+=((holding?1:0)-drop[ai])*Math.min(1,dt*(holding?5:7));
+    const oi=1-ai;drop[oi]+=(0-drop[oi])*Math.min(1,dt*7);
+    if(holding&&drop[ai]>.85){
+      if(hold===0)plop();
+      hold+=dt;idleT=0;key='holdit';
+      const tick=Math.floor(hold);if(tick>lastHoldTick){lastHoldTick=tick;note(tick*2);}
+      if(hold>=holdS){   // a fish bites!
+        let bestF=null,bd=9;for(const f of fish){const dd=Math.hypot(f.u-active*HOOK_U,(f.v-.15)*1.5);if(dd<bd){bd=dd;bestF=f;}}
+        hooked=bestF;phase='hooked';straightT=0;hold=0;lastHoldTick=0;SFX.boing();
+        const P=pondOf(F);splashAt(pondPt(P,active*HOOK_U,.15),10,P.rx*.5);splashSnd(.35,1.3);
+      }
+    }else{
+      if(hold>0){hold=Math.max(0,hold-dt*1.5);lastHoldTick=Math.floor(hold);}
+      idleT+=dt;
+      const wrong=-active;
+      if(sides==='both'&&toward(wrong)>=tiltGoal){key='other';if(tNow-grumpT[sideIdx(wrong)]>2.5){grumpT[sideIdx(wrong)]=tNow;snore();}}
+      else if(idleT>3.5)key='tilt2';
+      if(idleT>2)SEE.beacon(active,.5);
+    }
+  }
+  else if(phase==='hooked'){
+    drop[ai]=1;
+    if(Math.abs(roll)<=zone){straightT+=dt;if(straightT>=.35){phase='reel';reelT=0;reelSnd();
+      }}
+    else {straightT=Math.max(0,straightT-dt);key='straight2';SEE.beacon(-Math.sign(roll),.4);}
+  }
+  else if(phase==='reel'){
+    reelT+=dt;drop[ai]=Math.max(0,1-reelT/.35);
+    if(reelT>=1.1){   // into the bucket!
+      caught[ai]++;bucketT[ai]=tNow;happyT[ai]=tNow;hooray();SFX.chime();
+      const fp=fishermanPos(anchor,active,W,H);burst(fp.bucket.x,fp.bucket.y-fp.s*.3,14,fp.s*.9);
+      fish=fish.filter(f=>f!==hooked);hooked=null;
+      const tot=caught[0]+caught[1];$('caught').textContent=tot+'/'+fishGoal;
+      if(tot>=fishGoal){endT=0;phase='done';}
+      else{
+        pi++;const next=pattern[pi%pattern.length];
+        const P=pondOf(F);splashAt(pondPt(P,active*HOOK_U,.1),12,P.rx*.5);splashSnd(.3,1.1);
+        active=next;fleeT=tNow;for(const f of fish)f.re=0;
+        setTimeout(()=>{if(state==='play'&&fish.length<5){fish.push(newFish(active*.95,-.2,true));plop();}},1300);
+        phase='fish';idleT=0;
+      }
+    }
+  }
+  stepFish(dt,phase==='fish'&&drop[ai]>.85,phase==='fish'?hold/holdS:0);
+  msg(key);
+  if(numsOn&&mode==='camera'){const n=$('nums');n.classList.add('on');n.textContent=`tilt ${Math.abs(roll).toFixed(0)}° ${roll>1?'R':roll<-1?'L':''} · goal ${tiltGoal}° · straight ±${zone}°`;}
+  else $('nums').classList.remove('on');
+}
+
+/* ================= DRAW =================
+   o: {F, A (anchor), active, drop[2], hold 0..1, phase, reelT, hooked, fish, caught[2], wake[2], t, sides, w, h} */
+function drawWorld(c,o){
+  const {F,A,t,w,h}=o,top=o.top??76,P=pondOf(F,top);
+  const show=d=>o.sides==='both'||o.sides===(d<0?'L':'R');
+  // ropes + fishermen + buckets (behind the line)
+  const fp={};
+  for(const d of [-1,1]){if(!show(d))continue;const i=sideIdx(d),p=fishermanPos(A,d,w,h,top);fp[d]=p;
+    c.strokeStyle=ROPE;c.lineWidth=Math.max(2,p.s*.05);for(const k of [-1,1]){c.beginPath();c.moveTo(p.x+k*p.s*.42,-10);c.lineTo(p.x+k*p.s*.42,p.y+p.s*.36);c.stroke();}
+    c.strokeStyle=ROPE;c.beginPath();c.moveTo(p.x+d*p.s*.46,p.y+p.s*.42);c.lineTo(p.bucket.x,p.bucket.y-p.s*.36);c.stroke();
+    drawBucket(c,p.bucket.x,p.bucket.y,p.s*.62,o.caught[i],t+i,Math.max(0,1-(t-(o.bucketT?o.bucketT[i]:-9))/.5));
+  }
+  // the pond on top of the head
+  c.save();c.translate(P.cx,P.cy);c.rotate(P.rot);
+  const lw=Math.max(2.5,P.rx*.035);
+  sticker(c,ell(0,P.ry*.12,P.rx*1.08,P.ry*1.18),GRASS,lw);
+  if(!o.see){for(const k of [-1,1])for(let j=0;j<3;j++){const x=k*P.rx*(.86+j*.06),y=-P.ry*(.3+j*.12),hh=P.ry*(.9+j*.25);
+    const r=new Path2D();r.moveTo(x,y+P.ry*.3);r.quadraticCurveTo(x+k*P.rx*.04,y-hh*.5,x+k*P.rx*.08,y-hh);c.strokeStyle=INK;c.lineWidth=lw*2.4;c.lineCap='round';c.stroke(r);c.strokeStyle=GRASS_D;c.lineWidth=lw*1.2;c.stroke(r);
+    if(j===1)sticker(c,ell(x+k*P.rx*.08,y-hh,P.rx*.025,P.ry*.16),'#8A5A34',lw*.6);}}
+  const water=ell(0,0,P.rx,P.ry);sticker(c,water,WATER,lw);
+  c.save();c.clip(water);
+  c.fillStyle=WATER_D;c.fill(ell(0,P.ry*.55,P.rx*1.1,P.ry*.6));
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=lw*.8;
+  for(let i=0;i<3;i++){const k=((t*.25+i/3)%1);c.globalAlpha=1-k;c.beginPath();c.ellipse((i-1)*P.rx*.45,-P.ry*.25+i*P.ry*.2,P.rx*.08+k*P.rx*.12,P.ry*.08+k*P.ry*.1,0,0,7);c.stroke();}
+  c.globalAlpha=1;
+  if(!o.see){sticker(c,ell(-P.rx*.15,-P.ry*.55,P.rx*.11,P.ry*.2,.3),'#6CC35A',lw*.8);c.fillStyle='#FF8FB8';c.fill(ell(-P.rx*.13,-P.ry*.6,P.rx*.035,P.ry*.07));}
+  c.restore();
+  c.restore();
+  // fish (inside the water)
+  c.save();c.translate(P.cx,P.cy);c.rotate(P.rot);c.clip(ell(0,0,P.rx*.98,P.ry*.98));c.rotate(-P.rot);c.translate(-P.cx,-P.cy);
+  const fsz=P.rx*.4*(o.see?1.15:1);
+  for(const f of o.fish){if(f===o.hooked&&o.phase==='reel')continue;const p=pondPt(P,f.u,f.v),jump=f.enter?-Math.sin((1-f.enter)*Math.PI)*P.ry*1.2:0;
+    drawFish(c,p.x,p.y+jump,fsz*f.size,f.col,f.dir,f.ph,{fast:f===o.hooked,rot:f===o.hooked?Math.sin(t*14)*.3:0});}
+  c.restore();
+  // lines, bobbers, hooks
+  for(const d of [-1,1]){if(!fp[d])continue;const i=sideIdx(d),p=fp[d],dp=ease(o.drop[i]);
+    const rest={x:p.tip.x,y:p.tip.y+p.s*.55+Math.sin(t*2+i)*p.s*.03},inW=pondPt(P,d*HOOK_U,.15);
+    let hk={x:rest.x+(inW.x-rest.x)*dp,y:rest.y+(inW.y-rest.y)*dp};
+    let reelFish=null;
+    if(o.phase==='reel'&&d===o.active){const k=Math.min(1,o.reelT/1.1),e=ease(k),bk=p.bucket;
+      const a={x:inW.x,y:inW.y},b={x:bk.x,y:bk.y-p.s*.45},mid={x:(a.x+b.x)/2+d*p.s*.2,y:Math.min(a.y,b.y)-p.s*1.4};
+      hk={x:(1-e)*(1-e)*a.x+2*(1-e)*e*mid.x+e*e*b.x,y:(1-e)*(1-e)*a.y+2*(1-e)*e*mid.y+e*e*b.y};reelFish={x:hk.x,y:hk.y+fsz*.35,r:e*Math.PI*2*d};}
+    // the line
+    c.strokeStyle='rgba(43,33,24,.85)';c.lineWidth=Math.max(1.4,p.s*.025);c.beginPath();c.moveTo(p.tip.x,p.tip.y);
+    c.quadraticCurveTo((p.tip.x+hk.x)/2,(p.tip.y+hk.y)/2+p.s*.15*(1-dp),hk.x,hk.y);c.stroke();
+    // the rod (drawn over the line start)
+    const hand={x:p.x-d*p.s*.32,y:p.y+p.s*.03};
+    c.lineCap='round';c.strokeStyle=INK;c.lineWidth=p.s*.07+4;c.beginPath();c.moveTo(hand.x+d*p.s*.08,hand.y+p.s*.05);c.lineTo(p.tip.x,p.tip.y);c.stroke();
+    c.strokeStyle='#8A5A34';c.lineWidth=p.s*.07;c.stroke();
+    // bobber on the line, sitting on the water when the hook is in; dips while the fish nibble
+    const bk=.55,bx=p.tip.x+(hk.x-p.tip.x)*bk,by=p.tip.y+(hk.y-p.tip.y)*bk;
+    const surf=dp>.8&&o.phase==='fish'&&d===o.active,nib=surf?Math.max(0,Math.sin(t*9))*o.hold*p.s*.05:0;
+    const br=p.s*.09;
+    if(o.see&&d===o.active)SEE.halo(c,bx,by,br*3.2);
+    c.save();c.translate(bx,by+nib);sticker(c,ell(0,0,br,br*1.15),'#fff',2);c.fillStyle='#E2574C';c.beginPath();c.ellipse(0,0,br,br*1.15,0,Math.PI,0);c.fill();
+    c.strokeStyle=INK;c.lineWidth=2;c.stroke(ell(0,0,br,br*1.15));c.restore();
+    // hold ring around the bobber
+    if(surf&&o.hold>0){c.lineCap='round';c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=br*.55;c.beginPath();c.arc(bx,by,br*2.1,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,o.hold));c.stroke();
+      c.strokeStyle='#FFD84D';c.lineWidth=br*.3;c.stroke();}
+    // hook (+ the fish on it while flying to the bucket)
+    if(reelFish){drawFish(c,reelFish.x,reelFish.y,fsz*(o.hooked?o.hooked.size:1),o.hooked?o.hooked.col:FISH_COL[0],d,t,{fast:true,rot:Math.PI/2*-d*.6+Math.sin(t*16)*.3,happy:false});}
+    c.strokeStyle='#5E6B78';c.lineWidth=Math.max(1.6,p.s*.03);c.beginPath();c.arc(hk.x,hk.y+p.s*.04,p.s*.04,-Math.PI*.5,Math.PI*.9);c.stroke();
+  }
+  // the fishermen (over the rod butt)
+  for(const d of [-1,1]){if(!fp[d])continue;const i=sideIdx(d),p=fp[d];
+    const hap=t-(o.happyT?o.happyT[i]:-9)<1.6,pull=o.phase==='reel'&&d===o.active?Math.min(1,o.reelT/.3):0;
+    if(o.see&&d===o.active&&o.phase!=='reel')SEE.halo(c,p.x,p.y,p.s*1.2);
+    drawFisherman(c,p.x,p.y,p.s,d,{t:t+i*2,sleep:1-o.wake[i],happy:hap?1:0,pull});
+    if(o.wake[i]<.5&&o.sides==='both')drawZ(c,p.x+d*p.s*.15,p.y-p.s*.75,p.s,t+i);
+  }
+}
+const ease=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
+
+function render(dt){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const cam=mode==='camera'&&camOK&&state!=='menu';
+  if(cam&&state==='ready'){if(video.readyState>=2){drawMirroredVideo(ctx,video,W,H);ctx.fillStyle='rgba(30,90,120,.25)';ctx.fillRect(0,0,W,H);}else{ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);}
+    guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return;}
+  const F=currentFace();
+  if(cam&&SEE.on){SEE.bg(ctx,W,H,'#1D4E7A');SEE.ghost(ctx,video,W,H,.22);}
+  else if(cam&&video.readyState>=2)drawMirroredVideo(ctx,video,W,H);
+  else{ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);drawKid(ctx,W,H,W/2,F.neck,F.hw,F.rot,tNow,0,0);}
+  const A=state==='play'&&anchor?anchor:(()=>{const f0=state==='menu'||mode!=='camera'?cartoonFace(0):F;return {cx:f0.cx,cy:f0.cy,rx:f0.rx,ry:f0.ry};})();
+  if(state!=='over'){
+    const menu=state==='menu';
+    drawWorld(ctx,{F,A,t:tNow,w:W,h:H,sides,active,drop:menu?[Math.max(0,-Math.sin(demoT*.7)),Math.max(0,Math.sin(demoT*.7))].map(x=>x>.75?1:0):drop,
+      hold:hold/holdS,phase,reelT,hooked,fish,caught,wake:menu?[1,1]:wake,happyT,bucketT,see:SEE.on});
+  }
+  splashes=splashes.filter(o=>(o.life-=dt)>0);
+  for(const o of splashes){o.vy+=o.r*60*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;ctx.fillStyle='rgba(220,245,255,.95)';ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.fill();ctx.stroke();}
+  stars=stars.filter(o=>(o.life-=dt)>0);
+  for(const o of stars){o.vy+=o.s*40*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.r+=dt*4;ctx.save();ctx.globalAlpha=Math.min(1,o.life*1.5);bigStar(ctx,o.x,o.y,o.s*1.6,o.r);ctx.restore();}
+}
+
+/* ================= HOW TO PLAY (cartoon for a 5-year-old) ================= */
+{
+  const demoFish=a=>[0,1,2,3].map(i=>({u:a*(.3+i*.15)+Math.sin(i*2)*.05,v:[-.3,.2,-.05,.35][i],dir:i%2?1:-1,col:FISH_COL[i],size:.9,ph:i,enter:0}));
+  function scene(c,w,h,t,roll,o={}){
+    c.fillStyle=BG;c.fillRect(0,0,w,h);
+    const hw=Math.min(w*.26,h*.3),neck=h*1.0,r=hw*.5,rot=roll*Math.PI/180;
+    drawKid(c,w,h,w/2,neck,hw,rot,t,0,0);
+    const F={cx:w/2+Math.sin(rot)*r*1.1,cy:neck-Math.cos(rot)*r*1.1,rx:r,ry:r*1.02,rot};
+    const A={cx:w/2,cy:neck-r*1.1,rx:r,ry:r*1.02};
+    const f=o.fish||demoFish(o.side||1);
+    if(o.toHook)f.forEach((x,i)=>{if(i===0){x.u+=((o.side||1)*HOOK_U-x.u)*o.toHook;x.v+=(.15-x.v)*o.toHook;}});
+    drawWorld(c,{F,A,t,w,h,sides:'both',active:o.side||1,drop:o.drop||[0,0],hold:o.hold||0,phase:o.phase||'fish',reelT:o.reelT||0,hooked:o.hooked?f[0]:null,
+      fish:f,caught:o.caught||[0,0],wake:o.side===-1?[1,0]:[0,1],happyT:o.happyT||[-9,-9],bucketT:[-9,-9],see:false,top:8});
+  }
+  setupHowTo({lang:()=>lang,play:()=>play(),steps:[
+    {dur:2.6,cap:{en:'Fish swim on your head 🐟',he:'דגים שוחים לך על הראש 🐟'},draw(c,w,h,t,k){scene(c,w,h,t,0);}},
+    {dur:3.4,cap:{en:'Ear down to the fisherman — hold still',he:'אוזן למטה אל הדייג — לא זזים'},draw(c,w,h,t,k){const r=seg(k,0,.25)*24;scene(c,w,h,t,r,{side:1,drop:[0,seg(k,.15,.3)],hold:seg(k,.3,1),toHook:seg(k,.3,1)});}},
+    {dur:3,cap:{en:'A fish bites! Head straight — into the bucket',he:'דג נתפס! ראש ישר — לתוך הדלי'},draw(c,w,h,t,k){const r=24*(1-seg(k,0,.3));
+      scene(c,w,h,t,r,{side:1,drop:[0,1],phase:k<.35?'hooked':'reel',reelT:Math.max(0,(k-.35)/.6*1.1),hooked:1,toHook:1,caught:[0,k>.97?1:0]});}},
+    {dur:3.4,cap:{en:'Splash! The fish swim to the other side',he:'שפריץ! הדגים שוחים לצד השני'},draw(c,w,h,t,k){const r=-seg(k,.4,.7)*24;const f=demoFish(-1).map((x,i)=>({...x,u:x.u*seg(k,0,.4)+(.6-.1*i)*(1-seg(k,0,.4))}));
+      scene(c,w,h,t,r,{side:-1,fish:f,drop:[seg(k,.6,.75),0],caught:[0,1]});}}
+  ]});
+}
+setupSee({onChange:()=>syncSound()});
+setLang(lang);
+loadBest();
+requestAnimationFrame(frame);
+if(BOT)setTimeout(()=>play(),300);
+</script>
+</body>
+</html>
