@@ -363,6 +363,15 @@ function drawPoseKid(c,x,neck,hw,kind,t){
     c.strokeStyle='#4FB3A9';c.lineWidth=hw*.28;c.stroke();sticker(c,ell(wx,wy,hw*.17,hw*.17),'#F6C9A0',3);}
   drawKid(c,99999,neck+hw*1.6,x,neck,hw,0,t);
 }
+/* 8 Dec (Edgar): the whole pose (raised hands too) must fit inside the circle — scale and centre it from its own outline */
+const POSE_FIT={};
+function poseFit(kind){if(POSE_FIT[kind])return POSE_FIT[kind];
+  const P=POSES[kind],D=Math.PI/180,pts=[[0,-1.12],[-.52,-.55],[.52,-.55],[-1.05,.35],[1.05,.35],[0,.9]];
+  for(const sd of [-1,1]){const sx=sd*.78,sy=.28,ua=sd>0?P.ua:180-P.ua,fa=sd>0?P.fa:180-P.fa;let ex=sx+Math.cos(ua*D),ey=sy-Math.sin(ua*D),wx=ex+Math.cos(fa*D)*.92,wy=ey-Math.sin(fa*D)*.92;
+    if(P.together){ex=sx+sd*.62;ey=sy-.95;wx=sd*.13;wy=-2.15;}pts.push([ex,ey],[wx+sd*.2,wy],[wx,wy-.2]);}
+  const ys=pts.map(p=>p[1]),cy=(Math.min(...ys)+Math.max(...ys))/2,need=Math.max(...pts.map(p=>Math.hypot(p[0],p[1]-cy)))+.12;
+  return POSE_FIT[kind]={cy,need};}
+function drawPoseFit(c,cx,cy,Rin,kind,t){const f=poseFit(kind),hw=Rin/f.need;drawPoseKid(c,cx,cy-f.cy*hw,hw,kind,t);}
 /* ping-pong style paddle racket */
 function drawRacket(c,x,y,r,ang,col,big=false,t=0){
   const lw=Math.max(3,r*.09);
@@ -498,7 +507,7 @@ function spawnDuoThorn(k){
   for(let i=0;i<8;i++)cand.push(x0+Math.random()*(x1-x0));
   const x=cand.find(ok);if(x===undefined)return false;
   const y=yTop+Math.random()*Math.max(0,yBot-yTop);
-  spiders.push({id:Math.random(),own:k,x,ty:Math.min(y,yBot),y:-40,s:ms,type:'m',hp:1,state:'down',t0:tNow,life:4.5,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1});FX.zip();return true;
+  spiders.push({id:Math.random(),own:k,x,ty:Math.min(y,yBot),y:-40,s:ms,type:'m',hp:1,state:'down',t0:tNow,life:1,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1});FX.zip();return true;
 }
 function spawn(force,own=0){
   const F=frame0(own),bx=sideBox(own),side=Math.random()<.5?-1:1,sh=side<0?F.shL:F.shR;
@@ -517,14 +526,15 @@ function spawn(force,own=0){
   for(const b of uiRects())if(hitsRect(x,y+s*.1,s*.75,s*.6,b,8))y=b.bottom<H*.5?b.bottom+8+s*.6:b.top-8-s*.7;   // 23 Nov: never behind the time/score boxes (or the ✕ button)
   if(cards.length&&!duo()&&story&&x+s*.75>W-storyCardW()-14)return false;
   if(spiders.some(o=>o.state!=='fly'&&Math.hypot(o.x-x,o.ty-y)<s*2.2))return false;   // don't stack spiders
-  if(force==='m'){spiders.push({id:Math.random(),own,x,ty:y,y:-40,s:Math.max(16,F.sw*.14),type:'m',hp:1,state:'down',t0:tNow,life:2,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1});FX.zip();return true;}
+  if(force==='m'){spiders.push({id:Math.random(),own,x,ty:y,y:-40,s:Math.max(16,F.sw*.14),type:'m',hp:1,state:'down',t0:tNow,life:1,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1});FX.zip();return true;}
   let type='n';const r=Math.random();
   const P=PROG();
   if(elapsed>=P.b){if(r<.2)type='b';else if(r<.36)type='h';else if(r<.58)type='r';}
   else if(elapsed>=P.h){if(r<.18)type='h';else if(r<.45)type='r';}
   else if(elapsed>=P.r){if(r<.4)type='r';}
   if(force)type=force;
-  const iced=duo()&&tNow<iceUntil[own];   // story: Ice freezes only the spiders already there; new hot ones need a new ice crown
+  if(type==='f'){const mx=(F.shL.x+F.shR.x)/2,top=Math.min(F.shL.y,F.shR.y);if(Math.abs(x-mx)<F.sw*1.05&&y<top+F.sw*.2)return false;}   // 8 Dec (Edgar): hot spiders never above the head — the ice crown pose goes there
+  const iced=(duo()||story)&&tNow<iceUntil[own];   // 8 Dec: story Ice = 3 s window — spiders already there AND new ones arriving get frozen
   spiders.push({id:Math.random(),own,x,ty:y,y:-40,s,type,hp:SPIDER[type].hp,state:'down',t0:tNow,life:3+(type==='h'?2:type==='f'?5:type==='r'||type==='b'?1:0)+(iced?2:0),hangT:0,dodgeReady:0,face:'happy',swing:0,sv:0,faceT:0,k:1,ice:iced});
   FX.zip();return true;
 }
@@ -617,7 +627,7 @@ function fireSuper(kind,k){
   if(kind==='zap'){FX.zap();const ev={k,hurt:0};   // 23 Nov (Edgar): every spider and thorn ball glows electric light blue and shakes, then pops
     for(const sp of spiders){if(sp.state==='fly'||sp.state==='gone'||sp.y<0||sp.zap)continue;
       sp.zap={t:tNow+.9,t0:tNow,ev};if(sp.type!=='m'){sp.face='oops';sp.faceT=tNow+1;}if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}sp.life+=1.5;}}
-  else if(kind==='ice'){FX.ice();iceUntil[o]=tNow+8;for(const sp of spiders)if(sp.own===o&&sp.type!=='m'&&sp.state!=='fly'&&sp.state!=='gone'){sp.ice=true;sp.life+=2;if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}}}
+  else if(kind==='ice'){FX.ice();iceUntil[o]=tNow+(story?3:8);for(const sp of spiders)if(sp.own===o&&sp.type!=='m'&&sp.state!=='fly'&&sp.state!=='gone'){sp.ice=true;sp.life+=2;if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}}}
   else {FX.power();powerUntil[k]=tNow+5;}   // 23 Nov: 5 s (was 6)
 }
 function zapFinish(sp){const {k,ev}=sp.zap;sp.zap=null;if(sp.state==='fly'||sp.state==='gone')return;
@@ -778,7 +788,7 @@ function frame(now){
         for(const rk of rks){
           if(rk.own!==(sp.own||0))continue;   // 2 players: you can only swat your own spiders
           const key=rk.id+sp.id,over=Math.hypot(rk.x-sp.x,rk.y-sp.y)<rk.r+sp.s*.55;
-          if(over&&!prevHit.get(key)&&sp.state!=='fly'){if(sp.type==='m'){if((story&&sp.state!=='hang')||sp.zap){}else if(tNow-strikeT[sp.own]>=1){popMace(sp);strike(sp.own,sp.x,sp.y);}}else hit(sp,rk);}
+          if(over&&!prevHit.get(key)&&sp.state!=='fly'){if(sp.type==='m'){if(sp.state!=='hang'||sp.zap){}else if(tNow-strikeT[sp.own]>=1){popMace(sp);strike(sp.own,sp.x,sp.y);}}else hit(sp,rk);}
           prevHit.set(key,over);
         }
       }
@@ -888,7 +898,7 @@ function drawSuperDisc(c,cx,cy,cw,ch,kind,tier,prog,both,resting,coolLeft,coolLe
   c.save();c.translate(cx,y);c.scale(pop*grow,pop*grow);
   if(charge>0&&!resting){const g=c.createRadialGradient(0,0,R*.8,0,0,R*1.45);g.addColorStop(0,'rgba(255,240,150,.75)');g.addColorStop(1,'rgba(255,240,150,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,R*1.45,0,Math.PI*2);c.fill();}
   sticker(c,ell(0,0,R,R),'#FFF8EC',3.5);
-  c.save();c.clip(ell(0,0,R-lw*.95,R-lw*.95));drawPoseKid(c,0,R*.42,R*.5,kind,tNow);c.restore();
+  c.save();c.clip(ell(0,0,R-lw*.95,R-lw*.95));drawPoseFit(c,0,0,R-lw*1.45,kind,tNow);c.restore();
   // ring track
   c.lineCap='butt';c.strokeStyle='#E9E1D2';c.lineWidth=lw;c.beginPath();c.arc(0,0,R-lw/2-1.5,0,Math.PI*2);c.stroke();
   if(resting){   // resting: a grey clock-wedge that shrinks as the card gets ready again
@@ -1046,7 +1056,7 @@ function spawnPair(type){
   const cx=Math.max(bx.x0+F.sw*.27+s*1.2,Math.min(bx.x1-F.sw*.27-s*1.2,cx0));
   const y0=Math.max(H*(H>W?.12:.2),(F.shL.y+F.shR.y)/2-F.sw*(reach==='far'?1.75:1.4));
   if(spiders.some(o=>o.state!=='fly'&&Math.abs(o.x-cx)<s*3&&Math.abs(o.ty-y0)<s*2.5))return false;
-  for(const d of [-1,1])spiders.push({id:Math.random(),own:0,x:cx+d*F.sw*.27,ty:y0+(d>0?s*.25:0),y:-40,s,type,hp:SPIDER[type].hp,state:'down',t0:tNow,life:4+(type==='r'?1:0),hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1,ice:false});
+  for(const d of [-1,1])spiders.push({id:Math.random(),own:0,x:cx+d*F.sw*.27,ty:y0+(d>0?s*.25:0),y:-40,s,type,hp:SPIDER[type].hp,state:'down',t0:tNow,life:4+(type==='r'?1:0),hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1,ice:tNow<iceUntil[0]});
   FX.zip();return true;
 }
 function storyTick(dt){
@@ -1061,18 +1071,18 @@ function storyTick(dt){
     if(tNow<c.cool){c.prog=[0,0];continue;}
     const ok=mode==='camera'&&poseOk(body,c.kind),p0=c.prog[0];c.prog[0]=Math.max(0,Math.min(1,p0+(ok?dt/2:-dt*.4)));
     if(ok&&Math.floor(p0*8)!==Math.floor(c.prog[0]*8))FX.charge();
-    if(c.prog[0]>=1){c.cool=tNow+(L.cool||COOL);c.prog=[0,0];fireSuper(c.kind,0);}
+    if(c.prog[0]>=1){c.cool=tNow+(c.kind==='ice'?5:(L.cool||COOL));c.prog=[0,0];fireSuper(c.kind,0);}   // ice: 3 s freezing + 2 s rest
   }
 }
 function spawnThorn(){
   const F=frame0(0),bx=sideBox(0),ts=Math.max(22,F.sw*.2),nb=spiders.filter(o=>o.state==='hang'&&o.type!=='m');
-  const nearOk=(x,y)=>x>bx.x0+ts&&x<bx.x1-ts&&y>H*.12&&y<H*.8&&!spiders.some(o=>o.state!=='fly'&&Math.hypot(o.x-x,o.ty-y)<(o.type==='m'?ts*2.2:o.s*.55+ts*1.1));
+  const shy=Math.min(F.shL.y,F.shR.y)-F.sw*.3,nearOk=(x,y)=>x>bx.x0+ts&&x<bx.x1-ts&&y>H*.12&&y<Math.min(H*.8,shy)&&!spiders.some(o=>o.state!=='fly'&&Math.hypot(o.x-x,o.ty-y)<(o.type==='m'?ts*2.2:o.s*.55+ts*1.1));
   let x=null,y=null;
   for(const sp of nb.sort(()=>Math.random()-.5)){   // beside or under a spider: centre the racket on the spider and you miss the thorns
     for(const a of [0,Math.PI,Math.PI/2,Math.PI*.25,Math.PI*.75].sort(()=>Math.random()-.5)){const D=sp.s*.8+F.sw*.42,px=sp.x+Math.cos(a)*D,py=sp.ty+Math.sin(a)*D;if(nearOk(px,py)){x=px;y=py;break;}}
     if(x!==null)break;}
   if(x===null)return false;
-  spiders.push({id:Math.random(),own:0,x,ty:y,y:-40,s:ts,type:'m',hp:1,state:'down',t0:tNow,life:3.5,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1});FX.zip();return true;
+  spiders.push({id:Math.random(),own:0,x,ty:y,y:-40,s:ts,type:'m',hp:1,state:'down',t0:tNow,life:1,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1});FX.zip();return true;
 }
 function storyStrike(x,y,txt){
   if(!story||!story.L.lives||state!=='play'||tNow-strikeT[0]<1)return;
@@ -1286,7 +1296,7 @@ function drawComic(){
       for(let z=0;z<3;z++){const ph=((t*.5+j*.3+z/3)%1);ctx.globalAlpha=Math.min(1,(1-ph)*2);const zx=x+k.s*(.5+ph*.6),zy=y-k.s*(.5+ph*1.4);ctx.strokeText('z',zx,zy);ctx.fillText('z',zx,zy);}ctx.restore();}});
   // levels 6–8: Mama shows the pose to copy on a little card
   if(cs.pose){const C=g.card,cw=C.cw,ch=cw*1.1,pop=Math.min(1,since*3+.3);ctx.save();ctx.translate(C.x,C.y);ctx.scale(pop,pop);ctx.rotate(Math.sin(t*1.2)*.04);ctx.translate(-C.x,-C.y);
-    const p=new Path2D();p.roundRect(C.x-cw/2,C.y-ch/2,cw,ch,18);sticker(ctx,p,'#FFF6D6',4);ctx.save();ctx.clip(p);drawPoseKid(ctx,C.x,C.y+ch*.2,cw*.24,cs.pose,t);ctx.restore();ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.stroke(p);
+    const p=new Path2D();p.roundRect(C.x-cw/2,C.y-ch/2,cw,ch,18);sticker(ctx,p,'#FFF6D6',4);ctx.save();ctx.clip(p);drawPoseFit(ctx,C.x,C.y,Math.min(cw,ch)*.46,cs.pose,t);ctx.restore();ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.stroke(p);
     ctx.font=`${Math.round(cw*.2)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(UI[lang].sup[cs.pose].split(' ')[0],C.x+cw*.33,C.y+ch*.36);ctx.restore();}
 }
 
@@ -1299,11 +1309,12 @@ function storyCardPos(){const B=cardBox(),cw=B.cw,ch=cw*1.1,n=cards.length,mid=(
 function drawStoryCards(){
   drawPartyBubble();
   for(const {c,x:cx,y:cy,cw,ch} of storyCardPos()){const resting=tNow<c.cool;
-    drawSuperDisc(ctx,cx,cy,cw,ch,c.kind,0,c.prog,false,resting,c.cool-tNow,(story.L.cool||COOL),c.t0);}
+    drawSuperDisc(ctx,cx,cy,cw,ch,c.kind,0,c.prog,false,resting,c.cool-tNow,c.kind==='ice'?5:(story.L.cool||COOL),c.t0);}
   if(story&&story.L&&story.L.lives){const n=story.L.lives,r=11,hb=$('hud').getBoundingClientRect(),y=(hb.bottom>0?hb.bottom:70)+20;   // hearts in a small row under the time
     if(tNow-flashT[0]<.5){ctx.fillStyle=`rgba(240,96,77,${.3*(1-(tNow-flashT[0])/.5)})`;ctx.fillRect(0,0,W,H);}
     for(let i=0;i<n;i++){const x=Math.max(12,hb.left)+r*1.4+i*r*2.4,lost=i>=n-strikes[0];ctx.save();ctx.translate(x,y);if(lost)ctx.globalAlpha=.35;sticker(ctx,heartPath(r),lost?'#E6E1D8':'#FF7A8A',2.5);ctx.restore();}}
   if(tNow<powerUntil[0])bubbleC('💪 '+Math.ceil(powerUntil[0]-tNow),W/2,H-34,20,'#FFF1B8');
+  else if(tNow<iceUntil[0])bubbleC('🧊 '+Math.ceil(iceUntil[0]-tNow),W/2,H-34,20,'#DDF3FF');
 }
 // no camera: tap a super card to use it
 cv.addEventListener('pointerdown',e=>{if(!story||state!=='play'||mode==='camera')return;
