@@ -587,10 +587,18 @@ export function drawKid(c, W, H, cx, neckY, hw, roll, t, yaw = 0, pitch = 0) {
      can take the lock again — a grown-up in the background can't. After 3 s the lock is free again.
    · The lock is cleared when the game hasn't asked for a picture for 1.5 s (menus, end card), so each round
      starts fresh. */
-const LOCK = { soft: 1500, lost: 3000, idle: 1500, step: .7, back: .8, size: [.7, 1.45], sizeBack: [.75, 1.35] };   // step/back in face (or shoulder) widths: a grown-up right next to the child is about 1 width away
+const LOCK = { soft: 1500, lost: 3000, idle: 1500, step: .7, back: .8, size: [.7, 1.45], sizeBack: [.75, 1.35],
+  young: 8000, youngLost: 1000, memFor: 2500, beat: 1.4, beatFor: 1000 };
+/* 8 Dec (Edgar: "the player stands in place but the camera doesn't find him; close everything and reopen and it does,
+   in almost every game"). Cause: the grown-up's face, big and close while placing the phone, got the lock. When he
+   stepped away, the size guard (mem) let only someone at least 70% as big take over — a child standing back never was,
+   and mem never expired. Now: a young lock (held < 8 s, e.g. the grown-up placing the phone) is dropped 1 s after it is
+   lost and leaves no size guard; a young lock also gives way to someone clearly better placed (bigger / more central)
+   for 1 s; and the size guard itself ends 2.5 s after a lost player is forgotten. Real players (lock older than 8 s)
+   keep the full protection from a grown-up behind them. */   // step/back in face (or shoulder) widths: a grown-up right next to the child is about 1 width away
 export function lockOn(tracker, o = {}) {
   const kind = o.kind || 'face', want = typeof o.players === 'function' ? o.players : () => (o.players || 1);
-  let locks = [], lastCall = -1e9, lastN = 0, mem = 0;   // mem: size of the last player who was lost this round
+  let locks = [], lastCall = -1e9, lastN = 0, mem = 0, memT = 0;   // mem: size of the last player who was lost this round
   const people = (res, asp) => {
     const L = (kind === 'face' ? res.faceLandmarks : res.landmarks) || [], out = [];
     L.forEach((lm, i) => {
@@ -610,6 +618,7 @@ export function lockOn(tracker, o = {}) {
   function choose(res, img, now) {
     const n = want(), vw = img.videoWidth || img.width || 640, vh = img.videoHeight || img.height || 480, asp = vw / vh;
     if (now - lastCall > LOCK.idle || n !== lastN) { locks = []; mem = 0; }
+    if (mem && now - memT > LOCK.memFor) mem = 0;
     lastCall = now; lastN = n;
     const C = people(res, asp), used = new Set(), pick = [];
     // 1) locked people: nearest candidate of a similar size, closest pairs first
@@ -620,11 +629,23 @@ export function lockOn(tracker, o = {}) {
     }
     pairs.sort((a, b) => a.d - b.d);
     const got = new Set();
-    for (const p of pairs) { if (got.has(p.l) || used.has(p.c.i)) continue; got.add(p.l); used.add(p.c.i); Object.assign(p.l, { x: p.c.x, y: p.c.y, s: p.c.s, seen: now }); p.l.idx = p.c.i; }
+    for (const p of pairs) { if (got.has(p.l) || used.has(p.c.i)) continue; got.add(p.l); used.add(p.c.i); Object.assign(p.l, { x: p.c.x, y: p.c.y, s: p.c.s, seen: now, sc: score(p.c, asp) }); p.l.idx = p.c.i; }
     for (const l of hard) if (!got.has(l)) l.idx = -1;
-    // forget a lock that has been lost for too long
-    for (const l of locks) if (now - l.seen >= LOCK.lost) mem = Math.max(mem, l.s);
-    locks = locks.filter(l => now - l.seen < LOCK.lost);
+    const young = l => l.seen - l.born < LOCK.young;
+    // a young lock gives way to someone clearly better placed for a moment (the player stepping in while a grown-up is still in view)
+    for (const l of hard) {
+      if (!got.has(l) || !young(l)) { l.chT = 0; continue; }
+      const off = c => Math.abs(c.x / asp - .5);   // distance from the middle of the picture (0–0.5)
+      const best = C.filter(c => !used.has(c.i)).sort((a, b) => score(b, asp) - score(a, asp))[0];
+      // better overall, or in the middle (where every setup screen puts the player) while the lock is off to the side
+      if (best && (score(best, asp) > l.sc * LOCK.beat || (off(best) < .15 && off(l) > .25 && best.s > l.s * .4))) {
+        l.chT = l.chT || now;
+        if (now - l.chT >= LOCK.beatFor) { used.delete(l.idx); used.add(best.i); Object.assign(l, { x: best.x, y: best.y, s: best.s, seen: now, born: now - LOCK.soft, sc: score(best, asp), idx: best.i, chT: 0 }); }
+      } else l.chT = 0;
+    }
+    // forget a lock that has been lost for too long (a young one quickly, and without the size guard)
+    for (const l of locks) if (!young(l) && now - l.seen >= LOCK.lost) { mem = Math.max(mem, l.s); memT = now; }
+    locks = locks.filter(l => now - l.seen < (young(l) ? LOCK.youngLost : LOCK.lost));
     // 2) soft (new) locks and free places: the best remaining candidates
     const keep = locks.filter(l => now - l.born >= LOCK.soft), soft = locks.filter(l => now - l.born < LOCK.soft);
     // after a player was lost mid-round, only someone about as big as them (as close to the phone) can take over
@@ -633,8 +654,8 @@ export function lockOn(tracker, o = {}) {
     for (let k = 0; k < slots && free.length; k++) {
       // a soft lock moves to the best candidate near it if there is one, else to the overall best
       const sl = soft[k], c = free.shift();
-      if (sl) Object.assign(sl, { x: c.x, y: c.y, s: c.s, seen: now, idx: c.i });
-      else locks.push({ x: c.x, y: c.y, s: c.s, seen: now, born: now, idx: c.i });
+      if (sl) Object.assign(sl, { x: c.x, y: c.y, s: c.s, seen: now, idx: c.i, sc: score(c, asp) });
+      else locks.push({ x: c.x, y: c.y, s: c.s, seen: now, born: now, idx: c.i, sc: score(c, asp) });
       used.add(c.i);
     }
     locks = locks.filter(l => now - l.born >= LOCK.soft || l.seen === now);
