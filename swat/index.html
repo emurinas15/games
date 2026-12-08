@@ -560,6 +560,8 @@ function showScore(){$('score').textContent=duo()?'🔵 '+scores[0]:score;$('sco
 function addPts(k,n,x,y){
   if(duo()){scores[k]=Math.max(0,scores[k]+n);score=scores[0];}else score=Math.max(0,score+n);showScore();
   if(story&&story.total&&ranked())$('best').textContent=rankOf(score,story.total)[0];   // live rank (secret level only)
+  else if(story&&story.target){$('best').textContent=score>=story.target?story.target+' ✓':story.target;
+    if(score>=story.target&&!story.goalHit){story.goalHit=true;SFX.star();showLevel(ST[lang].won(story.target),1600);}}
   floaters.push({x,y,txt:(n>0?'+':'')+n,col:n<0?'#F0604D':duo()?(k?'#FF9FC6':'#7FC8F8'):'#FFD84D',life:1});
 }
 function iceBurst(sp){FX.crack();for(let i=0;i<8;i++){const a=Math.random()*6.3;puffs.push({x:sp.x,y:sp.y,vx:Math.cos(a)*sp.s*4,vy:Math.sin(a)*sp.s*4,r:sp.s*.22,life:.5,ice:true});}}
@@ -661,7 +663,7 @@ async function play(){
   G=story?0:goal.get();gb=null;$('t-left').textContent=G?goalText().left:UI[lang].left;
   $('time').textContent=G||RL();loadBest();$('t-best').textContent=UI[lang].best;$('hud').classList.add('on');$('stopx').classList.add('on');
   $('hud').classList.toggle('duo',duo());$('score2').hidden=!duo();$('best-pill').hidden=duo()||!!G;showScore();
-  if(story){if(ranked()){$('best').textContent=rankOf(0,story.total)[0];$('t-best').textContent=ST[lang].rank;}else $('best-pill').hidden=true;}
+  if(story){if(ranked()){$('best').textContent=rankOf(0,story.total)[0];$('t-best').textContent=ST[lang].rank;}else{$('best').textContent=story.target;$('t-best').textContent='🎯 '+ST[lang].goal;}}
   if(!camTried){
     camTried=true;msg(UI[lang].ready);state='ready';
     try{tracker=await camLoad(()=>startPoseTracker(video,{numPoses:2,players:()=>duo()?2:1}));camOK=true;mode='camera';}
@@ -787,13 +789,17 @@ function frame(now){
         }
         for(const rk of rks){
           if(rk.own!==(sp.own||0))continue;   // 2 players: you can only swat your own spiders
-          const key=rk.id+sp.id,over=Math.hypot(rk.x-sp.x,rk.y-sp.y)<rk.r+sp.s*.55;
-          if(over&&!prevHit.get(key)&&sp.state!=='fly'){if(sp.type==='m'){if(sp.state!=='hang'||sp.zap){}else if(tNow-strikeT[sp.own]>=1){popMace(sp);strike(sp.own,sp.x,sp.y);}}else hit(sp,rk);}
+          /* 8 Dec (Edgar: "brushed over the thorns, nothing; only the second time it took a heart"): a thorn ball pricked only at the
+             moment the racket ENTERED it — entering while it was still dropping, or within 1 s of the last prick, used that moment up.
+             Now it pricks whenever the racket is on it while it hangs, and its hit area reaches the spike tips (drawn to 1.02 s; was 0.55 s). */
+          const key=rk.id+sp.id,d=Math.hypot(rk.x-sp.x,rk.y-sp.y),over=d<rk.r+sp.s*.55;
+          if(sp.type==='m'){if(d<rk.r+sp.s*.92&&sp.state==='hang'&&!sp.zap&&tNow-strikeT[sp.own]>=1){popMace(sp);strike(sp.own,sp.x,sp.y);}}
+          else if(over&&!prevHit.get(key)&&sp.state!=='fly')hit(sp,rk);
           prevHit.set(key,over);
         }
       }
       if(!duo()&&twoNow()&&elapsed>=hintNext){hintNext+=30;if(!bigUsed){hintT0=tNow;FX.boing();}}
-      if(story){if(elapsed>=RL())storyEnd(true);}
+      if(story){if(elapsed>=RL())storyEnd(ranked()||score>=story.target);}
       else if(G?((duo()?Math.max(...scores):score)>=G||(duo()&&out[0]&&out[1])):elapsed>=roundLen)endGame();
     }
   }
@@ -955,7 +961,9 @@ function drawTurnPhone(){
    Each level teaches one thing: 1 purple · 2 big two-hand racket (twins) · 3 red · 4 helmets · 5 blue ·
    6 🧊 Ice crown · 7 💪 Strong arms · 8 ⚡ Y arms · 9 everything. A one-page comic (2 bubbles, 2 taps) before each level.
    Progress (levels done) is kept on this device only: 'sw-story'. */
-const PASS=.7;   // (unused since 26 Nov — replaced by ranks)
+const PASS=.7;   /* 8 Dec (Edgar): back in use — a story level opens the next one only with at least 70% of the points on offer
+   (and hearts left). The level still runs the full minute; the 🎯 pill shows the goal and turns ✓ when it is reached.
+   The secret level keeps its ranks. */
 /* 26 Nov (Edgar): no pass mark any more. Every level runs the full minute (or until the 5 hearts are gone) and ends with a RANK:
    S ≥ 95% of the possible points · A ≥ 85% · B ≥ 70% · C ≥ 55% · D below. Finishing the minute with hearts left opens the next
    level, whatever the rank (Claude's call). Best rank per level is kept on the device ('sw-rank'). An S rank offers a printable trophy. */
@@ -1019,11 +1027,11 @@ const LEVELS=[
  {mix:{n:14,r:8},pairs:{r:2},intro:'r'},
  {mix:{n:12,r:4,h:5},intro:'h'},
  {mix:{n:10,b:9},intro:'b'},
- {mix:{n:12,r:5},thorns:22,lives:5,intro:'m'},
+ {mix:{n:12,r:5},thorns:34,lives:5,intro:'m'},   // 8 Dec: 22 -> 34 (thorns hang only 1 s now)
  {mix:{n:10,r:4,f:8},sup:[['ice',2]],cool:6,lives:5,intro:'f'},
  {mix:{n:12,r:6,h:3,b:4},sup:[['power',4]]},
  {mix:{n:12,r:6,h:3,b:4},pairs:{n:2},sup:[['zap',4]]},
- {mix:{n:10,r:6,h:3,b:4,f:5},pairs:{n:2},thorns:8,lives:5,cool:8,sup:[['ice',4],['power',14],['zap',24]]}
+ {mix:{n:10,r:6,h:3,b:4,f:5},pairs:{n:2},thorns:14,lives:5,cool:8,sup:[['ice',4],['power',14],['zap',24]]}
 ];
 const LAST=LEVELS.length-1,END=LEVELS.length;   // END = the ending comic page
 /* 26 Nov (Edgar): SECRET LEVEL "Spider Party" — opens after the story is finished. Every spider kind + thorn balls, mixed at random
@@ -1104,7 +1112,7 @@ function showStoryResult(){
   state='over';hideRun();
   const u=ST[lang],i=story.i,win=story.win;
   const R=story.rank,pc=Math.min(100,Math.round(score/Math.max(1,story.total)*100));
-  $('se-title').textContent=win?(R?u.rankT(R)+' '+u.cheer[R]:story.cheer||u.done[0]):u.noLives;
+  $('se-title').textContent=win?(R?u.rankT(R)+' '+u.cheer[R]:story.cheer||u.done[0]):story.noLives?u.noLives:u.need(story.target);
   $('se-score').textContent=R||score;$('se-score').style.color=R?RANKS.find(r=>r[0]===R)[2]:'';$('se-score').style.webkitTextStroke=R?'3px #3B2B2A':'';
   $('se-sub').textContent=R?'':u.got;
   $('se-line').textContent=u.pct(pc,story.total)+(win&&i<LAST?' · '+u.opened:'');
