@@ -228,12 +228,14 @@ function drawFish(c,x,y,s,col,dir=1,t=0,o={}){
    o.sleep 0..1, o.happy 0..1, o.pull 0..1 (rod pulled up), o.wave, o.t */
 function drawFisherman(c,x,y,s,d,o={}){
   const f=FM[d<0?0:1],lw=Math.max(2.2,s*.045),t=o.t||0,sl=o.sleep||0,bob=Math.sin(t*(sl>.5?1.2:2.2))*s*.02;
-  const sj=o.startle?-Math.sin(Math.min(1,o.startle*2.2)*Math.PI)*s*.32:0,shk=o.startle?Math.sin(o.startle*60)*(1-o.startle)*.12:0;   // startle: a jump + shiver
-  c.save();c.translate(x,y+bob);c.rotate((o.rot||0)+shk);c.translate(0,sj);c.scale(o.out?d:-d,1);   // o.out: back to back, facing out
+  // startle (9 Dec, Edgar): like someone dozing on a chair who hears a noise — a tiny hop, eyes a bit bigger,
+  // hands out to the sides and feet kicked forward for a split second, then back to fishing
+  const st=o.startle||0,se=st<=0?0:st<.12?st/.12:Math.max(0,1-(st-.25)/.45),sj=-se*s*.07;
+  c.save();c.translate(x,y+bob);c.rotate(o.rot||0);c.translate(0,sj);c.scale(o.out?d:-d,1);   // o.out: back to back, facing out
   // legs + boots dangling under the plank
-  for(const k of [-1,1]){const sw=Math.sin(t*2+k)*s*.05*(1-sl);
-    limb(c,k*s*.12,s*.36,k*s*.14+sw,s*.66,k*s*.16,s*.5,s*.12,lw,'#4A5A8A');
-    sticker(c,ell(k*s*.14+sw+s*.04,s*.7,s*.1,s*.065),f.boot,lw);}
+  for(const k of [-1,1]){const sw=Math.sin(t*2+k)*s*.05*(1-sl)+se*s*.26,up=se*s*.16;
+    limb(c,k*s*.12,s*.36,k*s*.14+sw,s*.66-up,k*s*.16+sw*.5,s*.5-up*.5,s*.12,lw,'#4A5A8A');
+    sticker(c,ell(k*s*.14+sw+s*.04,s*.7-up,s*.1,s*.065),f.boot,lw);}
   // swing plank (not when he sits on the head)
   if(!o.sit)sticker(c,new Path2D(`M${-s*.5} ${s*.34} h${s} v${s*.1} h${-s} Z`),WOOD,lw);
   // body (raincoat)
@@ -241,9 +243,12 @@ function drawFisherman(c,x,y,s,d,o={}){
   c.strokeStyle='rgba(43,33,24,.35)';c.lineWidth=lw*.8;c.beginPath();c.moveTo(0,-s*.12);c.lineTo(0,s*.36);c.stroke();
   // the arms hold the rod handle in front
   const pull=o.pull||0,hx=s*.3,hy=s*.05-pull*s*.12;
-  limb(c,-s*.2,-s*.02,hx,hy,-s*.05,s*.2,s*.11,lw,f.coat);
-  limb(c,s*.2,-s*.04,hx+s*.06,hy-s*.04,s*.3,s*.12,s*.11,lw,f.coat);
-  sticker(c,ell(hx+s*.04,hy-s*.02,s*.07,s*.065),SKIN,lw);
+  const mix=(a,b)=>a+(b-a)*se;
+  const h1={x:mix(hx,-s*.56),y:mix(hy,-s*.2)},h2={x:mix(hx+s*.06,s*.58),y:mix(hy-s*.04,-s*.24)};
+  limb(c,-s*.2,-s*.02,h1.x,h1.y,mix(-s*.05,-s*.4),mix(s*.2,s*.02),s*.11,lw,f.coat);
+  limb(c,s*.2,-s*.04,h2.x,h2.y,mix(s*.3,s*.42),mix(s*.12,-s*.02),s*.11,lw,f.coat);
+  if(se>.05)sticker(c,ell(h1.x,h1.y,s*.065,s*.06),SKIN,lw);
+  sticker(c,ell(h2.x+(se>.05?0:s*.04)-s*.06*(1-se)*0,h2.y-s*.02*(1-se),s*.07,s*.065),SKIN,lw);
   // head
   const hy0=-s*.36;
   c.save();c.translate(0,hy0);c.rotate(sl*.35*Math.sin(t*.9)*.3+sl*.18);
@@ -252,7 +257,7 @@ function drawFisherman(c,x,y,s,d,o={}){
   // eyes
   for(const k of [-1,1]){const ex=k*s*.09+s*.03,ey=-s*.02;
     if(sl>.5){c.strokeStyle=INK;c.lineWidth=lw*1.1;c.beginPath();c.arc(ex,ey,s*.04,.2*Math.PI,.8*Math.PI);c.stroke();}
-    else if(o.startle){c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=lw*.9;c.beginPath();c.arc(ex,ey,s*.065,0,7);c.fill();c.stroke();c.fillStyle=INK;c.fill(ell(ex,ey,s*.028,s*.028));}
+    else if(se>.05){const r=1+se*.45;c.fillStyle=INK;c.fill(ell(ex,ey,s*.04*r,s*.05*r));c.fillStyle='#fff';c.fill(ell(ex+s*.014*r,ey-s*.02*r,s*.016*r,s*.016*r));}
     else if(o.happy>.5){c.strokeStyle=INK;c.lineWidth=lw*1.1;c.beginPath();c.arc(ex,ey+s*.01,s*.045,Math.PI*1.1,Math.PI*1.9);c.stroke();}
     else{c.fillStyle=INK;c.fill(ell(ex,ey,s*.04,s*.05));c.fillStyle='#fff';c.fill(ell(ex+s*.014,ey-s*.02,s*.015,s*.015));}
     c.fillStyle='rgba(255,130,150,.5)';c.fill(ell(k*s*.16+s*.03,s*.07,s*.05,s*.032));}
@@ -265,8 +270,6 @@ function drawFisherman(c,x,y,s,d,o={}){
   else{const h=new Path2D();h.moveTo(-s*.27,-s*.1);h.quadraticCurveTo(-s*.26,-s*.42,0,-s*.42);h.quadraticCurveTo(s*.26,-s*.42,s*.27,-s*.1);h.closePath();sticker(c,h,'#E2574C',lw);
     sticker(c,new Path2D(`M${-s*.28} ${-s*.16} h${s*.56} v${s*.09} h${-s*.56} Z`),'#F6EEE0',lw*.8);sticker(c,ell(0,-s*.46,s*.07,s*.07),'#F6EEE0',lw*.8);}
   c.restore();
-  if(o.startle){c.save();c.font=`900 ${Math.round(s*.42)}px Grandstander,Fredoka,sans-serif`;c.textAlign='center';c.lineWidth=Math.max(3,s*.07);c.strokeStyle=INK;c.fillStyle='#FFD84D';
-    c.globalAlpha=Math.min(1,(1-o.startle)*3);c.strokeText('!',s*.05,-s*.95);c.fillText('!',s*.05,-s*.95);c.restore();}
   c.restore();
 }
 /* the bucket hangs on the outside of the swing; n = fish in it */
@@ -533,7 +536,7 @@ function drawPond(c,P,t,see){
   c.save();c.globalAlpha=.93;c.fillStyle=g;c.fill(p);c.restore();
   c.lineWidth=4;c.strokeStyle=INK;c.lineJoin='round';c.stroke(p);
   if(see)return;
-  // light on the surface, sand + pebbles at the bottom, rising bubbles, reeds at the sides
+  // light on the surface, sand + pebbles at the bottom, rising bubbles, corals on the floor (no reeds: they hid the fish)
   c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=3;c.beginPath();for(let x=10;x<w;x+=10)(x===10?c.moveTo(x,wave(x)+7):c.lineTo(x,wave(x)+7));c.stroke();
   const sy=h-38,sand=new Path2D();sand.moveTo(-5,h+5);sand.lineTo(-5,sy);for(let x=0;x<=w+10;x+=20)sand.lineTo(x,sy+Math.sin(x*.05)*5);sand.lineTo(w+5,h+5);sand.closePath();
   sticker(c,sand,'#F2D49B',3);
@@ -541,9 +544,42 @@ function drawPond(c,P,t,see){
   c.fillStyle='rgba(255,255,255,.75)';c.strokeStyle='rgba(43,33,24,.4)';c.lineWidth=1.2;
   for(let i=0;i<6;i++){const k=((t*.18+i/6)%1),x=(i+.5)/6*w+Math.sin(t+i*2)*8,y=h-40-(h-40-top)*k;c.globalAlpha=1-k;c.beginPath();c.arc(x,y,3+i%3,0,7);c.fill();c.stroke();}
   c.globalAlpha=1;
-  for(const k of [-1,1])for(let j=0;j<3;j++){const x0=k<0?8+j*9:w-8-j*9,hh=40+j*16,r=new Path2D();r.moveTo(x0,h);r.quadraticCurveTo(x0-k*4,top,x0-k*10,top-hh+Math.sin(t+j)*3);
-    c.lineCap='round';c.strokeStyle=INK;c.lineWidth=7;c.stroke(r);c.strokeStyle=GRASS_D;c.lineWidth=3.5;c.stroke(r);
-    if(j===1)sticker(c,ell(x0-k*10,top-hh+8,4,11),'#8A5A34',2);}
+  drawCorals(c,w,h,t);
+}
+const CORALS=[[.07,'branch','#FF8C7A'],[.24,'fan','#B48CF2'],[.41,'tube','#FFB347'],[.6,'branch','#FF8FB8'],[.77,'fan','#FF9A5C'],[.93,'tube','#7FD6C8']];
+function drawCorals(c,w,h,t){
+  const k=Math.min(1.3,Math.max(.7,w/420)),base=h-30;
+  for(const [fx,kind,col] of CORALS){const x=fx*w,sw=Math.sin(t*.8+fx*9)*2*k;
+    if(kind==='branch'){const br=(x0,y0,x1,y1,cx,cy,wd)=>limb(c,x0,y0,x1,y1,cx,cy,wd,2.2,col);
+      br(x,base,x+sw,base-36*k,x-3*k,base-18*k,6*k);br(x,base-14*k,x-13*k+sw,base-30*k,x-10*k,base-18*k,4.5*k);br(x,base-20*k,x+12*k+sw,base-40*k,x+10*k,base-26*k,4.5*k);
+      for(const [a,b] of [[sw,-36],[-13+sw,-30],[12+sw,-40]])sticker(c,ell(x+a*k,base+b*k,3.6*k,3.6*k),col,2);}
+    else if(kind==='fan'){const p=new Path2D();p.moveTo(x-3*k,base);p.quadraticCurveTo(x-24*k+sw,base-20*k,x-16*k+sw,base-38*k);p.quadraticCurveTo(x+sw,base-48*k,x+16*k+sw,base-38*k);p.quadraticCurveTo(x+24*k+sw,base-20*k,x+3*k,base);p.closePath();
+      sticker(c,p,col,2.5);c.strokeStyle='rgba(43,33,24,.35)';c.lineWidth=1.6;for(const a of [-.6,-.2,.2,.6]){c.beginPath();c.moveTo(x,base-2*k);c.quadraticCurveTo(x+a*14*k+sw*.5,base-22*k,x+a*22*k+sw,base-38*k);c.stroke();}}
+    else{for(const [dx,hh] of [[-8,22],[0,32],[9,18]]){const p=new Path2D(),xx=x+dx*k,tt=base-hh*k;p.moveTo(xx-4.5*k,base);p.lineTo(xx-4.5*k+sw*.3,tt);p.quadraticCurveTo(xx+sw*.3,tt-4*k,xx+4.5*k+sw*.3,tt);p.lineTo(xx+4.5*k,base);p.closePath();sticker(c,p,col,2.2);
+      c.fillStyle='rgba(43,33,24,.45)';c.fill(ell(xx+sw*.3,tt+1,2.6*k,1.6*k));}}
+  }
+}
+/* a crab or an octopus slowly crosses the sea floor now and then (one at a time, 6–8 s apart) */
+let critter=null,critterNext=4;
+function stepCritter(dt,t,w){
+  if(critter){critter.x+=critter.dir*critter.sp*dt;if(critter.x<-80||critter.x>w+80){critter=null;critterNext=t+6+Math.random()*2;}}
+  else if(t>critterNext){const dir=Math.random()<.5?1:-1;critter={kind:Math.random()<.55?'crab':'octo',dir,x:dir>0?-60:w+60,sp:w/(10+Math.random()*3),ph:Math.random()*9};}
+}
+function drawCritter(c,w,h,t){
+  if(!critter)return;const k=Math.min(1.3,Math.max(.7,w/420)),x=critter.x,y=h-30,ph=t*5+critter.ph;
+  c.save();c.translate(x,y);
+  if(critter.kind==='crab'){c.translate(0,-10*k-Math.abs(Math.sin(ph))*2*k);
+    for(const s of [-1,1])for(let i=0;i<3;i++){const a=Math.sin(ph+i*1.3+s)*3*k;limb(c,s*8*k,2*k,s*(16+i*3)*k,(8+a*.3)*k+a,s*(14+i*2)*k,0,2.4*k,1.6,'#E25A3C');}
+    for(const s of [-1,1]){limb(c,s*9*k,-3*k,s*17*k,-12*k,s*16*k,-4*k,3*k,1.8,'#E25A3C');const cl=Math.sin(ph*.7+s)*.3;sticker(c,ell(s*19*k,-15*k,5.5*k,4.5*k,cl),'#F26B4E',2);}
+    sticker(c,ell(0,0,13*k,8.5*k),'#F26B4E',2.2);
+    for(const s of [-1,1]){c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(s*4*k,-6*k);c.lineTo(s*5*k,-12*k);c.stroke();sticker(c,ell(s*5*k,-13*k,2.8*k,2.8*k),'#fff',1.6);c.fillStyle=INK;c.fill(ell(s*5.4*k,-13*k,1.4*k,1.4*k));}
+    c.fillStyle='rgba(255,130,150,.6)';c.fill(ell(-7*k,1*k,2.4*k,1.4*k));c.fill(ell(7*k,1*k,2.4*k,1.4*k));}
+  else{c.scale(critter.dir,1);c.translate(0,-6*k);
+    for(let i=0;i<5;i++){const bx=(-10+i*5)*k,wv=Math.sin(ph*.8+i)*4*k;limb(c,bx,-6*k,bx-6*k+wv,6*k,bx-2*k+wv*.5,2*k,4*k,1.8,'#B48CF2');}
+    const bob=Math.sin(ph*.4)*2*k;sticker(c,ell(0,-16*k+bob,12*k,13*k),'#B48CF2',2.2);
+    for(const s of [-1,1]){sticker(c,ell(s*4.5*k+2*k,-17*k+bob,3*k,3.4*k),'#fff',1.6);c.fillStyle=INK;c.fill(ell(s*4.5*k+3*k,-17*k+bob,1.6*k,2*k));}
+    c.fillStyle='rgba(255,130,150,.6)';c.fill(ell(-7*k,-11*k+bob,2.4*k,1.4*k));c.fill(ell(9*k,-11*k+bob,2.4*k,1.4*k));}
+  c.restore();
 }
 function drawHook(c,x,y,r){   // a thick, bright fish hook (dark outline + light steel), point up
   const p=new Path2D();p.moveTo(x,y-r*1.4);p.lineTo(x,y+r*.4);p.arc(x-r*.6,y+r*.4,r*.6,0,Math.PI,false);p.lineTo(x-r*1.2,y-r*.2);
@@ -554,6 +590,7 @@ function drawWorld(c,o){
   const {F,A,t,w,h}=o,top=o.top??HUDB,P=pondOf(A,w,h);
   const show=d=>o.sides==='both'||o.sides===(d<0?'L':'R');
   drawPond(c,P,t,o.see);
+  if(!o.see&&!o.noCritter)drawCritter(c,w,h,t);
   const fsz=fishSize(P,w)*(o.see?1.15:1);
   for(const f of o.fish){if(f===o.hooked&&o.phase==='reel')continue;
     const jump=f.enter?-Math.sin((1-f.enter)*Math.PI)*fsz*1.6:0;
@@ -585,7 +622,7 @@ function drawWorld(c,o){
     c.strokeStyle='#8A5A34';c.lineWidth=p.s*.08;c.stroke();
     const hap=t-(o.happyT?o.happyT[i]:-9)<1.6,pull=o.phase==='reel'&&d===o.active?Math.min(1,o.reelT/.3):0;
     if(o.see&&d===o.active&&o.phase!=='reel')SEE.halo(c,p.x,p.y,p.s*1.1);
-    const sk=(t-(o.startleT?o.startleT[i]:-9))/.9,st=sk>=0&&sk<1?sk:0;
+    const sk=(t-(o.startleT?o.startleT[i]:-9))/1.1,st=sk>=0&&sk<1?sk:0;
     drawFisherman(c,p.x,p.y,p.s,d,{t:t+i*2,sleep:1-o.wake[i],happy:hap?1:0,pull,rot:p.rot,out:true,sit:true,startle:st});
     drawBucket(c,p.bucket.x,p.bucket.y,p.s*.5,o.caught[i],t+i,Math.max(0,1-(t-(o.bucketT?o.bucketT[i]:-9))/.8));
     if(o.wake[i]<.5&&o.sides==='both')drawZ(c,p.x-d*p.s*.1,p.y-p.s*.7,p.s,t+i);
@@ -598,7 +635,7 @@ function render(dt){
   const cam=mode==='camera'&&camOK&&state!=='menu';
   if(cam&&state==='ready'){if(video.readyState>=2){drawMirroredVideo(ctx,video,W,H);ctx.fillStyle='rgba(30,90,120,.25)';ctx.fillRect(0,0,W,H);}else{ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);}
     guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return;}
-  const F=currentFace();HUDB=hudBottom();
+  const F=currentFace();HUDB=hudBottom();stepCritter(dt,tNow,W);
   if(cam&&SEE.on){SEE.bg(ctx,W,H,'#1D4E7A');SEE.ghost(ctx,video,W,H,.22);}
   else if(cam&&video.readyState>=2)drawMirroredVideo(ctx,video,W,H);
   else{ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);drawKid(ctx,W,H,W/2,F.neck,F.hw,F.rot,tNow,0,0);}
@@ -627,7 +664,7 @@ function render(dt){
     const hu=Math.max(-.95,Math.min(.95,(fishermanOf(F,side,w,4).tip.x-w/2)/(w*.46)));
     if(o.toHook){f[0].u+=(hu-f[0].u)*o.toHook;f[0].v+=(HV-f[0].v)*o.toHook;}
     drawWorld(c,{F,A,top:4,t,w,h,sides:'both',active:side,drop:o.drop||[0,0],hold:o.hold||0,phase:o.phase||'fish',reelT:o.reelT||0,hooked:o.hooked?f[0]:null,
-      fish:f,caught:o.caught||[0,0],wake:side===-1?[1,0]:[0,1],happyT:o.happyT||[-9,-9],bucketT:[-9,-9],see:false});
+      fish:f,caught:o.caught||[0,0],wake:side===-1?[1,0]:[0,1],happyT:o.happyT||[-9,-9],bucketT:[-9,-9],see:false,noCritter:true});
   }
   setupHowTo({lang:()=>lang,play:()=>play(),steps:[
     {dur:2.6,cap:{en:'Fish swim under you 🐟',he:'דגים שוחים מתחתיך 🐟'},draw(c,w,h,t,k){scene(c,w,h,t,0);}},
