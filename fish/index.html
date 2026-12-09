@@ -54,11 +54,11 @@ html,body{background:#3E9FC4}
       <div class="g-row" id="more-row"><span id="t-more">More on</span>
         <div class="seg" id="more-seg"><button data-v="L"></button><button data-v="R"></button></div></div>
       <div class="g-row"><span id="t-tilt">How far to tilt</span>
-        <div class="seg" id="tilt-seg"><button data-v="12"></button><button data-v="20"></button><button data-v="30"></button></div></div>
+        <div class="seg" id="tilt-seg"><button data-v="25"></button><button data-v="30"></button><button data-v="35"></button></div></div>
       <div class="g-row"><span id="t-hold">Hold</span>
         <div class="seg" id="hold-seg"><button data-v="2"></button><button data-v="3"></button><button data-v="5"></button></div></div>
       <div class="g-row"><span id="t-straight">Head straight</span>
-        <div class="seg" id="straight-seg"><button data-v="10"></button><button data-v="20"></button><button data-v="30"></button></div></div>
+        <div class="seg" id="straight-seg"><button data-v="10"></button><button data-v="15"></button><button data-v="20"></button></div></div>
       <div class="g-row"><span id="t-count">Fish to catch</span>
         <div class="seg" id="count-seg"><button data-v="6"></button><button data-v="10"></button><button data-v="16"></button></div></div>
       <div class="g-row"><span id="t-shownums">Show numbers</span>
@@ -109,10 +109,10 @@ const UI={
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
   g1:"A little pond with fish sits on top of the child's head, and two fishermen sit on swings above the ears. Ear down toward a fisherman (side bend of the neck) and his hook goes into the pond. Hold the tilt and the fish swim to the hook until one bites. Then the head comes back straight, and the fisherman pulls the fish up into his bucket. The splash scares the other fish to the other side of the pond, so the next fish is caught on the other side. The fisherman with no fish on his side is asleep. Score: the time it took to catch them all.",
   sides:"Sides",both:"Both",L:"Left ear",R:"Right ear",ratio:"Fish per side",r1:"Even",r2:"2 : 1",r3:"3 : 1",more:"More on",
-  tilt:"How far to tilt",t12:"A little",t20:"Medium",t30:"A lot",hold:"Hold",straight:"Head straight",s10:"Strict",s20:"Normal",s30:"Easy",
+  tilt:"How far to tilt",t25:"A little",t30:"Medium",t35:"A lot",hold:"Hold",straight:"Head straight",s10:"Strict",s15:"Medium",s20:"Easy",
   count:"Fish to catch",shownums:"Show numbers",music:"Music",amb:"Pond sounds",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
   g2:"★ Left and right are the child's own ears. The picture is a mirror, so the child's right ear is on the right of the screen. \"2 : 1\" with \"More on: Right ear\" = two fish with the right ear down, then one with the left, and so on. One side only: the other fisherman stays home, and every fish is caught with that ear down.",
-  g3:"★ How far to tilt is measured on the line between the eyes: A little 12°, Medium 20°, A lot 30°. Head straight = the head must come back near the middle before the fish can be pulled up: Strict ±5°, Normal ±9° (about 20% of a full side bend), Easy ±14° (never more than the tilt goal minus 6°).",
+  g3:"★ How far to tilt is measured on the line between the eyes: A little 25°, Medium 30°, A lot 35°. Head straight = the head must come back to within this many degrees of the middle before the fish can be pulled up: Strict ±10°, Medium ±15°, Easy ±20° (the default). It is always at least 5° less than the tilt, so the child really comes back toward the middle.",
   g4:"★ Stand the phone upright at eye level, about 40–60 cm away, so the face and some space above the head are in the picture. Watch for the shoulder lifting toward the ear instead of the head tilting.",
   g5:"★ Show numbers is for the therapist: head tilt in degrees and the side. These are game estimates, not measurements.",
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0 · Splash: Oculus Audio Pack 01, CC BY 4.0",
@@ -125,10 +125,10 @@ const UI={
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
   g1:"על הראש של הילד יש בריכה קטנה עם דגים, ומעל האוזניים יושבים שני דייגים על נדנדות. מטים את האוזן אל אחד הדייגים (כפיפה צידית של הצוואר) והחכה שלו יורדת לבריכה. מחזיקים את ההטיה, והדגים שוחים אל החכה עד שאחד נתפס. אז מחזירים את הראש לישר, והדייג מושך את הדג לדלי שלו. ההתזה מבהילה את שאר הדגים, והם שוחים לצד השני של הבריכה, כך שהדג הבא נתפס בצד השני. הדייג שאין דגים בצד שלו ישן. הניקוד: הזמן שלקח לתפוס את כולם.",
   sides:"צדדים",both:"שניהם",L:"אוזן שמאל",R:"אוזן ימין",ratio:"דגים לכל צד",r1:"שווה",r2:"2 : 1",r3:"3 : 1",more:"יותר ב־",
-  tilt:"כמה להטות",t12:"קצת",t20:"בינוני",t30:"הרבה",hold:"החזקה",straight:"ראש ישר",s10:"מדויק",s20:"רגיל",s30:"קל",
+  tilt:"כמה להטות",t25:"קצת",t30:"בינוני",t35:"הרבה",hold:"החזקה",straight:"ראש ישר",s10:"מדויק",s15:"בינוני",s20:"קל",
   count:"כמה דגים",shownums:"להציג מספרים",music:"מוזיקה",amb:"צלילי בריכה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
   g2:"★ ימין ושמאל הם האוזניים של הילד עצמו. התמונה היא מראה, ולכן האוזן הימנית של הילד נמצאת בצד ימין של המסך. ״2 : 1״ עם ״יותר ב־: אוזן ימין״ = שני דגים עם אוזן ימין למטה, אחר כך אחד עם שמאל, וחוזר חלילה. צד אחד בלבד: הדייג השני נשאר בבית, וכל הדגים נתפסים עם האוזן הזאת למטה.",
-  g3:"★ ההטיה נמדדת על הקו שבין העיניים: קצת 12°, בינוני 20°, הרבה 30°. ראש ישר = הראש צריך לחזור קרוב לאמצע לפני שאפשר למשוך את הדג: מדויק ±5°, רגיל ±9° (כ־20% מכפיפה צידית מלאה), קל ±14° (אף פעם לא יותר מזווית ההטיה פחות 6°).",
+  g3:"★ ההטיה נמדדת על הקו שבין העיניים: קצת 25°, בינוני 30°, הרבה 35°. ראש ישר = הראש צריך לחזור עד כמה מעלות מהאמצע לפני שאפשר למשוך את הדג: מדויק ±10°, בינוני ±15°, קל ±20° (ברירת המחדל). תמיד לפחות 5° פחות מההטיה, כדי שהילד באמת יחזור לכיוון האמצע.",
   g4:"★ העמידו את הטלפון ישר בגובה העיניים, במרחק של כ־40–60 ס״מ, כך שהפנים ומעט מקום מעל הראש נראים בתמונה. שימו לב שהכתף לא עולה אל האוזן במקום שהראש יטה.",
   g5:"★ להציג מספרים – למטפל: הטיית הראש במעלות והצד. אלה הערכות של המשחק, לא מדידות.",
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי כלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0 · התזה: Oculus Audio Pack 01, ‏CC BY 4.0",
@@ -140,18 +140,18 @@ const UI={
 };
 
 /* ================= SETTINGS ================= */
-const STRAIGHT={10:5,20:9,30:14};      // % of a full side bend (~45°) → degrees
+const STRAIGHT={10:10,15:15,20:20};   // degrees either side of straight (Edgar 9 Dec: 20° error margin)
 let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
 const pick=(k,def,ok)=>{const v=LS.get(k,def);return ok.includes(v)?v:def;};
 let sides=pick('fi-sides','both',['both','L','R']);
 let ratio=+pick('fi-ratio','1',['1','2','3']);
 let more=pick('fi-more','R',['L','R']);
-let tiltGoal=+pick('fi-tilt','20',['12','20','30']);
+let tiltGoal=+pick('fi-tilt2','25',['25','30','35']);
 let holdS=+pick('fi-hold','3',['2','3','5']);
-let straightPct=+pick('fi-straight','20',['10','20','30']);
+let straightPct=+pick('fi-straight2','20',['10','15','20']);
 let fishGoal=+pick('fi-count','10',['6','10','16']);
 let numsOn=LS.get('fi-nums','0')==='1';
-const straightDeg=()=>Math.max(3,Math.min(STRAIGHT[straightPct],tiltGoal-6));
+const straightDeg=()=>Math.max(3,Math.min(STRAIGHT[straightPct],tiltGoal-5));
 let best=0;
 const bestKey=()=>['fi-best',sides,sides==='both'?ratio+more:'',tiltGoal,holdS,straightPct,fishGoal].join('-');
 const loadBest=()=>{best=+LS.get(bestKey(),'0')||0;$('best').textContent=best?Math.round(best):'–';};
@@ -164,7 +164,7 @@ function segs(){
   const label=(id,f)=>document.querySelectorAll('#'+id+' button').forEach(b=>{const [a,sm]=f(b.dataset.v);b.innerHTML='';b.append(a);if(sm){const e=document.createElement('small');e.textContent=' '+sm;e.style.cssText='font-size:.72em;opacity:.7';b.append(e);}});
   label('sides-seg',v=>[u[v]]);label('ratio-seg',v=>[u['r'+v]]);label('more-seg',v=>[u[v]]);
   label('tilt-seg',v=>[u['t'+v],v+'°']);label('hold-seg',v=>[v+(lang==='he'?' שנ׳':' s')]);
-  label('straight-seg',v=>[u['s'+v],'±'+Math.max(3,Math.min(STRAIGHT[v],tiltGoal-6))+'°']);label('count-seg',v=>[v]);
+  label('straight-seg',v=>[u['s'+v],'±'+Math.max(3,Math.min(STRAIGHT[v],tiltGoal-5))+'°']);label('count-seg',v=>[v]);
   document.querySelectorAll('#nums-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
   mark('sides-seg',sides);mark('ratio-seg',ratio);mark('more-seg',more);mark('tilt-seg',tiltGoal);mark('hold-seg',holdS);mark('straight-seg',straightPct);mark('count-seg',fishGoal);mark('nums-seg',+numsOn);
   $('ratio-row').hidden=sides!=='both';$('more-row').hidden=sides!=='both'||ratio===1;
@@ -185,9 +185,9 @@ const bindSeg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.
 bindSeg('sides-seg',v=>{sides=v;LS.set('fi-sides',v);});
 bindSeg('ratio-seg',v=>{ratio=+v;LS.set('fi-ratio',v);});
 bindSeg('more-seg',v=>{more=v;LS.set('fi-more',v);});
-bindSeg('tilt-seg',v=>{tiltGoal=+v;LS.set('fi-tilt',v);});
+bindSeg('tilt-seg',v=>{tiltGoal=+v;LS.set('fi-tilt2',v);});
 bindSeg('hold-seg',v=>{holdS=+v;LS.set('fi-hold',v);});
-bindSeg('straight-seg',v=>{straightPct=+v;LS.set('fi-straight',v);});
+bindSeg('straight-seg',v=>{straightPct=+v;LS.set('fi-straight2',v);});
 bindSeg('count-seg',v=>{fishGoal=+v;LS.set('fi-count',v);});
 bindSeg('nums-seg',v=>{numsOn=v==='1';LS.set('fi-nums',v);});
 
