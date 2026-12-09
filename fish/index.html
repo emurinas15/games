@@ -262,7 +262,18 @@ function drawFisherman(c,x,y,s,d,o={}){
   const hy0=-s*.36;
   c.save();c.translate(0,hy0);c.rotate(sl*.35*Math.sin(t*.9)*.3+sl*.18);
   sticker(c,ell(0,0,s*.27,s*.25),SKIN,lw);
-  if(f.beard){const b=new Path2D();b.moveTo(-s*.22,s*.02);b.quadraticCurveTo(-s*.2,s*.3,0,s*.32);b.quadraticCurveTo(s*.2,s*.3,s*.22,s*.02);b.quadraticCurveTo(0,s*.14,-s*.22,s*.02);sticker(c,b,'#F2EEE6',lw);}
+  // beard (9 Dec, Edgar: the old white one looked pasted on): a full brown beard that grows from the sideburns under
+  // the beanie, wraps the jaw with a soft wavy edge, leaves the cheeks and mouth free, plus a moustache under the nose
+  const BEARD='#B07F55',BEARD_D='rgba(80,50,28,.35)';
+  if(f.beard){const b=new Path2D();
+    b.moveTo(-s*.262,-s*.1);b.quadraticCurveTo(-s*.285,s*.06,-s*.22,s*.17);
+    b.quadraticCurveTo(-s*.2,s*.27,-s*.11,s*.29);b.quadraticCurveTo(-s*.06,s*.36,s*.02,s*.33);b.quadraticCurveTo(s*.1,s*.37,s*.15,s*.28);
+    b.quadraticCurveTo(s*.25,s*.25,s*.25,s*.14);b.quadraticCurveTo(s*.3,s*.04,s*.262,-s*.1);
+    b.lineTo(s*.225,-s*.1);b.quadraticCurveTo(s*.235,s*.1,s*.15,s*.13);b.quadraticCurveTo(s*.05,s*.12,-s*.07,s*.13);
+    b.quadraticCurveTo(-s*.2,s*.12,-s*.225,-s*.1);b.closePath();
+    sticker(c,b,BEARD,lw);
+    c.strokeStyle=BEARD_D;c.lineWidth=lw*.7;c.lineCap='round';
+    for(const [x0,y0,x1,y1] of [[-.18,.15,-.15,.22],[.18,.15,.15,.22],[-.04,.25,-.03,.3],[.1,.25,.09,.3]]){c.beginPath();c.moveTo(x0*s,y0*s);c.quadraticCurveTo((x0+x1)/2*s+s*.02,(y0+y1)/2*s,x1*s,y1*s);c.stroke();}}
   // eyes
   for(const k of [-1,1]){const ex=k*s*.09+s*.03,ey=-s*.02;
     if(sl>.5){c.strokeStyle=INK;c.lineWidth=lw*1.1;c.beginPath();c.arc(ex,ey,s*.04,.2*Math.PI,.8*Math.PI);c.stroke();}
@@ -271,13 +282,21 @@ function drawFisherman(c,x,y,s,d,o={}){
     else{c.fillStyle=INK;c.fill(ell(ex,ey,s*.04,s*.05));c.fillStyle='#fff';c.fill(ell(ex+s*.014,ey-s*.02,s*.015,s*.015));}
     c.fillStyle='rgba(255,130,150,.5)';c.fill(ell(k*s*.16+s*.03,s*.07,s*.05,s*.032));}
   sticker(c,ell(s*.05,s*.05,s*.045,s*.035),'#F2A98A',lw*.7);   // nose
-  if(!f.beard||o.happy>.5){if(o.happy>.5){const m=new Path2D();m.moveTo(-s*.03,s*.11);m.quadraticCurveTo(s*.05,s*.22,s*.13,s*.11);m.closePath();sticker(c,m,'#C9465A',lw*.7);}
-    else if(sl<.5){c.strokeStyle=INK;c.lineWidth=lw*.8;c.beginPath();c.arc(s*.05,s*.1,s*.05,.2*Math.PI,.8*Math.PI);c.stroke();}
-    else{c.fillStyle=INK;c.fill(ell(s*.05,s*.13,s*.025,s*.02));}}
+  {const my=f.beard?s*.08:0;   // mouth (inside the beard for the bearded one)
+    if(o.happy>.5){const m=new Path2D();m.moveTo(-s*.03,s*.11+my);m.quadraticCurveTo(s*.05,s*.22+my,s*.13,s*.11+my);m.closePath();sticker(c,m,'#C9465A',lw*.7);}
+    else if(sl<.5){if(f.beard)sticker(c,ell(s*.05,s*.19,s*.035,s*.02),'#C9465A',lw*.6);else{c.strokeStyle=INK;c.lineWidth=lw*.8;c.beginPath();c.arc(s*.05,s*.1,s*.05,.2*Math.PI,.8*Math.PI);c.stroke();}}
+    else{c.fillStyle=INK;c.fill(ell(s*.05,s*.13+my,s*.025,s*.02));}}
+  if(f.beard){for(const k of [-1,1]){const m=new Path2D(),cx=s*.05+k*s*.055;   // moustache
+      m.moveTo(s*.05,s*.1);m.quadraticCurveTo(cx,s*.085,cx+k*s*.065,s*.135);m.quadraticCurveTo(cx,s*.155,s*.05,s*.13);m.closePath();sticker(c,m,BEARD,lw*.8);}}
   // hat
   if(f.hat==='sou'){sticker(c,ell(0,-s*.17,s*.36,s*.08),f.coat,lw);const h=new Path2D();h.moveTo(-s*.22,-s*.17);h.quadraticCurveTo(-s*.2,-s*.42,0,-s*.42);h.quadraticCurveTo(s*.2,-s*.42,s*.22,-s*.17);h.closePath();sticker(c,h,f.coat,lw);}
-  else{const h=new Path2D();h.moveTo(-s*.27,-s*.1);h.quadraticCurveTo(-s*.26,-s*.42,0,-s*.42);h.quadraticCurveTo(s*.26,-s*.42,s*.27,-s*.1);h.closePath();sticker(c,h,'#E2574C',lw);
-    sticker(c,new Path2D(`M${-s*.28} ${-s*.16} h${s*.56} v${s*.09} h${-s*.56} Z`),'#F6EEE0',lw*.8);sticker(c,ell(0,-s*.46,s*.07,s*.07),'#F6EEE0',lw*.8);}
+  else{   // knitted beanie (9 Dec, Edgar: not a Santa hat): one blue wool colour, ribbed folded cuff, small knit pompom
+    const KNIT='#4F75C2',KNIT_D='#3D5FA6';
+    sticker(c,ell(s*.02,-s*.43,s*.06,s*.05),KNIT,lw*.8);
+    const h=new Path2D();h.moveTo(-s*.275,-s*.12);h.quadraticCurveTo(-s*.27,-s*.43,0,-s*.42);h.quadraticCurveTo(s*.27,-s*.43,s*.275,-s*.12);h.closePath();sticker(c,h,KNIT,lw);
+    c.save();c.clip(h);c.strokeStyle='rgba(30,45,90,.3)';c.lineWidth=lw*.7;for(const x of [-.16,-.06,.04,.14]){c.beginPath();c.moveTo(x*s,-s*.12);c.quadraticCurveTo(x*s*.7,-s*.3,x*s*.25,-s*.42);c.stroke();}c.restore();
+    const cuff=new Path2D();cuff.moveTo(-s*.29,-s*.17);cuff.quadraticCurveTo(0,-s*.21,s*.29,-s*.17);cuff.lineTo(s*.29,-s*.07);cuff.quadraticCurveTo(0,-s*.11,-s*.29,-s*.07);cuff.closePath();sticker(c,cuff,KNIT_D,lw);
+    c.save();c.clip(cuff);c.strokeStyle='rgba(20,30,70,.35)';c.lineWidth=lw*.6;for(let x=-.25;x<=.26;x+=.05){c.beginPath();c.moveTo(x*s,-s*.22);c.lineTo(x*s,-s*.05);c.stroke();}c.restore();}
   c.restore();
   c.restore();
 }
@@ -481,7 +500,7 @@ function playStep(dt,now){
   for(const d of [-1,1])hookU[sideIdx(d)]=Math.max(-.95,Math.min(.95,(fishermanOf(F,d,W,HUDB,stand[sideIdx(d)]).tip.x-W/2)/(W*.46)));
   let key='';
   for(const d of [-1,1]){const i=sideIdx(d);
-    const awake=d===active?tNow>=startleT[i]:tNow-sitSince[i]<3;   // the sitting one dozes off after 3 s
+    const awake=d===active?tNow>=startleT[i]:tNow-sitSince[i]<7;   // the sitting one dozes off after 7 s (Edgar 9 Dec)
     wake[i]+=((awake?1:0)-wake[i])*Math.min(1,dt*(awake?10:2.5));
     const up=d===active&&tNow>=standAt[i];stand[i]+=((up?1:0)-stand[i])*Math.min(1,dt*6);}
   if(endT>=0){endT+=dt;stepFish(dt,false,0);drop[0]+=(0-drop[0])*Math.min(1,dt*4);drop[1]+=(0-drop[1])*Math.min(1,dt*4);if(endT>1.4)endGame();return;}
