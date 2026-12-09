@@ -16,12 +16,17 @@
 .snd.cast{font-size:19px}
 .pairs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 10px}
 .pair{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:0 3px 0 var(--ink);padding:2px 4px 3px;cursor:pointer;font:700 12px Fredoka,sans-serif;color:var(--ink)}
-.pair canvas{width:96px;height:48px;display:block}
+.pair canvas{width:84px;height:42px;display:block}
 .pair:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
-.levels.lvs{flex-wrap:wrap;max-width:560px;margin:4px auto 10px}
-.levels.lvs .lv{flex:0 0 calc(25% - 8px);max-width:none;padding:3px 2px 5px}
-.levels.lvs .lv canvas{width:72px;height:46px}
-.lv b{display:block;font:700 12.5px/1.15 Fredoka,sans-serif}
+
+.lvstep{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px auto 4px}
+.lvstep .arr{width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font:900 20px Fredoka,sans-serif;color:var(--ink);cursor:pointer;flex:none}
+.lvstep .arr:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.lvstep .arr:disabled{opacity:.3}
+.lvcur{display:flex;align-items:center;gap:10px;background:#FFF1B8;border:3px solid var(--ink);border-radius:18px;padding:4px 12px 4px 4px;box-shadow:0 3px 0 var(--ink);min-width:220px}
+.lvcur canvas{width:84px;height:54px;flex:none}
+.lvcur b{font:700 17px/1.15 Fredoka,sans-serif;text-align:start}
+.lvcur small{display:block;font:600 13px Fredoka,sans-serif;opacity:.65}
 .btn2{display:block;margin:10px auto 0;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 18px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
 .btn2:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
 .row2{display:flex;gap:10px;justify-content:center}
@@ -64,7 +69,7 @@ body.casting .toast{visibility:hidden}
   <p class="sub" id="t-sub"></p>
   <div class="pairs" id="pairs"></div>
   <button class="btn" id="play"><span id="t-play">Play</span></button>
-  <div class="levels lvs" id="levels"></div>
+  <div class="lvstep"><button class="arr" id="lv-prev">◀</button><div class="lvcur"><canvas id="lv-cv" width="168" height="108"></canvas><b id="lv-name"></b></div><button class="arr" id="lv-next">▶</button></div>
   <p class="note" id="t-privacy"></p>
   <details id="grown">
     <summary id="t-grown">For grown-ups</summary>
@@ -109,7 +114,7 @@ body.casting .toast{visibility:hidden}
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,camLoad,timeoutP,fmtTime,lockOn} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,ease} from '../shared/howto.js';
-import {ANIMALS,drawFace,drawFood,drawCrawlKid} from './art.js';
+import {ANIMALS,drawFace,drawFood,drawCrawlKid,kidGeo} from './art.js';
 
 const LEVELS=[
  {id:1,en:'Same side',he:'אותו צד'},
@@ -190,13 +195,16 @@ function lvIcon(c,id){
   else drawFace(c,'bear',tx,id===5?h*.3:ty,14,{});
   drawFood(c,id===4?'milk':'fish',hand.x,hand.y,22,0);
 }
-function buildLevels(){
-  const box=$('levels');box.innerHTML='';
-  for(const L of LEVELS){const b=document.createElement('button');b.className='lv';b.setAttribute('aria-pressed',L.id===level);
-    const cv=document.createElement('canvas');cv.width=144;cv.height=92;b.appendChild(cv);lvIcon(cv.getContext('2d'),L.id);
-    const t=document.createElement('b');t.textContent=L.id+' · '+L[lang];b.appendChild(t);
-    b.onclick=()=>{level=L.id;LS.set('fd-level',String(level));SFX.tink();buildLevels();};box.appendChild(b);}
+function buildLevels(){   // one level at a time: ◀ picture + name ▶ (Edgar 9 Dec: the 8 tiles made the home page a mess)
+  const L=LEVELS[level-1],rtl=lang==='he';
+  lvIcon($('lv-cv').getContext('2d'),level);
+  $('lv-name').innerHTML='';const sm=document.createElement('small');sm.textContent=UI[lang].level(level)+' / 8';
+  $('lv-name').append(sm,document.createTextNode(L[lang]));
+  $('lv-prev').textContent=rtl?'▶':'◀';$('lv-next').textContent=rtl?'◀':'▶';
+  $('lv-prev').disabled=level<=1;$('lv-next').disabled=level>=8;
 }
+const stepLv=d=>{const n=Math.min(8,Math.max(1,level+d));if(n===level)return;level=n;LS.set('fd-level',String(level));SFX.tink();buildLevels();};
+$('lv-prev').onclick=()=>stepLv(-1);$('lv-next').onclick=()=>stepLv(1);
 function paintSettings(){
   const u=UI[lang];
   $('t-hold').textContent=u.hold;$('hold').value=holdS;$('hold-v').textContent='⏱ '+u.sec(holdS);
@@ -258,7 +266,7 @@ async function startCam(){
   for(const [d,k] of [['GPU','full'],['GPU','lite'],['CPU','lite']])   // full first: an unusual pose (on all fours) needs the better model
   {try{tracker=await timeoutP(vision.PoseLandmarker.createFromOptions(files,opts(d,k)),d==='GPU'?30000:120000);break;}catch(e){err=e;}}
   if(!tracker)throw err||new Error('model');
-  tracker=lockOn(tracker,{kind:'pose',players:1});   // follow only the child, never a grown-up behind
+  tracker=lockOn(tracker,{kind:'pose',players:()=>1});   // follow only the child, never a grown-up behind
   camOK=true;
 }
 /* landmarks → the child: shoulders, nose, and each hand (L = the child's left, shown on the left of the mirrored screen) */
@@ -437,9 +445,13 @@ function setupStep(dt){
 
 let last=performance.now();
 function frame(now){
+  try{step(now);}catch(e){console.error(e);}
+  requestAnimationFrame(frame);
+}
+function step(now){
   const dt=Math.max(0,Math.min(.05,(now-last)/1000))*SPEEDUP;last=now;tNow+=dt;
   camFresh=camOK&&track(now);
-  if(portraitPlay()){render(dt);requestAnimationFrame(frame);return;}
+  if(portraitPlay()){render(dt);return;}
   if(state==='setup')setupStep(dt);
   else if(state==='count'){
     const n=3-Math.floor(tNow-countT);if(n!==lastCount){lastCount=n;if(n>0)SFX.tick();}
@@ -454,7 +466,6 @@ function frame(now){
     if(turn&&turn.st==='go')playStep(dt,lost);
   }
   render(dt);
-  requestAnimationFrame(frame);
 }
 function playStep(dt,lost){
   const fh=turn.hand,sh=fh==='L'?'R':'L',h=P.hands[fh],R=aR(),hr=handR();
@@ -518,7 +529,7 @@ function drawSetup(){
   if(setupHold>0)ring(W/2,gy-s*1.75,s*.85,Math.min(1,setupHold/1.5));
   if(person){ctx.save();ctx.fillStyle='rgba(255,216,77,.9)';for(const h of ['L','R']){const q=person.hands[h];if(q)ctx.fill(ell(q.x,q.y,10,10));}ctx.restore();}
   const fs=Math.max(16,Math.min(24,W*.026));
-  bubble(hint==='ok'?u.hold2:u[hint],W/2,yTop()-20,fs,hint==='ok'?'#DFF5D0':'#FFF3C4');
+  bubble(hint==='ok'?u.hold2:u[hint],W/2,Math.max(80,H*.16),fs,hint==='ok'?'#DFF5D0':'#FFF3C4');
 }
 function drawAnimal(t,dim){
   const R=aR(),wob=t.shake?Math.sin(t.shake*28)*t.shake*R*.25:0,chew=turn&&turn.st==='fed'&&tNow-turn.fedT<1.1&&t.ok?(.5+.5*Math.sin((tNow-turn.fedT)*22)):t.open*.9;
@@ -570,14 +581,14 @@ function drawHud(){
   ctx.restore();
   const L=LEVELS[level-1];bubble(UI[lang].level(level)+' · '+L[lang],W/2,H-26,Math.max(13,Math.min(18,W*.02)),'#fff');
 }
-/* menu: a child on all fours feeds the animals in turn */
+/* menu: the six animals sit on the grass at both sides of the card, bobbing and blinking (no demo — How to play has it) */
 function drawDemo(){
-  const s=Math.min(W*.075,H*.12),gy=H*.93,cx=W*.5,T=2.4,i=Math.floor(tNow/T),k=(tNow%T)/T,a=ANIMALS[i%ANIMALS.length],side=i%2?-1:1;
-  const tx=cx+side*s*3.4,ty=H*.6,restL={x:cx-s*.75,y:gy-s*.12},restR={x:cx+s*.75,y:gy-s*.12},r0=side>0?restR:restL;
-  const q=k<.45?ease(k/.45):k<.75?1:1-ease((k-.75)/.25),hand={x:r0.x+(tx-r0.x)*q,y:r0.y+(ty+s*.4-r0.y)*q};
-  drawFace(ctx,a.id,tx,ty,s*.55,{open:k>.35&&k<.75?.5+.5*Math.sin(tNow*20):0});
-  drawCrawlKid(ctx,cx,gy,s,'#BFE3FF',side<0?hand:restL,side>0?hand:restR);
-  if(k<.5)drawFood(ctx,a.food,hand.x,hand.y-s*.1,s*.5,0);
+  const card=$('start').hidden?$('end'):$('start'),r=card.getBoundingClientRect(),free=Math.min(r.left,W-r.right)-16;
+  if(free<70)return;
+  const R=Math.min(free*.3,H*.09,60),gy=H*.68;
+  const spots=[[r.left-free*.5,gy-R*.2],[r.left-free*.78,gy+R*1.9],[r.left-free*.25,gy+R*2.4],[r.right+free*.5,gy-R*.2],[r.right+free*.78,gy+R*1.9],[r.right+free*.25,gy+R*2.4]];
+  ANIMALS.forEach((a,i)=>{const [x,y]=spots[i];if(y+R>H-4)return;const b=Math.sin(tNow*2+i*1.7)*R*.06,bl=((tNow*.7+i*.37)%3.1)<.05;
+    drawFace(ctx,a.id,x,y+b,R,{blink:bl});});
 }
 function render(dt){
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -586,9 +597,6 @@ function render(dt){
   if(live){drawMirrored();ctx.fillStyle='rgba(255,248,236,.1)';ctx.fillRect(0,0,W,H);}else drawBackdrop();
   if(portraitPlay()){drawTurnPhone();return;}
   if(state==='setup'){drawSetup();drawPops(dt);return;}
-  if(!live&&ref){   // no camera: a cartoon child stands in for the picture
-    const s=ref.sw*.7,gy=H*.97,fh=turn?turn.hand:'R',hl=P.hands.L||rest.L,hr=P.hands.R||rest.R;
-    drawCrawlKid(ctx,ref.cx,gy,s,'#BFE3FF',hl,hr);}
   if(state==='play'||state==='over')drawPlay();
   drawHearts(dt);
   if(state==='count'){const n=3-Math.floor(tNow-countT),k=(tNow-countT)%1;if(n>0)bigText(String(n),W/2,H*.42,Math.min(150,H*.22),'#fff',1+.25*Math.max(0,1-k*4));}
@@ -602,31 +610,37 @@ function render(dt){
 
 /* ================= HOW TO PLAY ================= */
 {
-  const kidAt=(c,w,h,t,hand,side)=>{const s=Math.min(w*.1,h*.2),gy=h*.95,cx=w*.5,rl={x:cx-s*.75,y:gy-s*.12},rr={x:cx+s*.75,y:gy-s*.12};
-    drawCrawlKid(c,cx,gy,s,'#BFE3FF',side<0?hand:rl,side>0?hand:rr);return {s,gy,cx,rl,rr};};
-  const reach=(k,a,b)=>{const q=k<.5?ease(k/.5):1;return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q};};
+  // the kid in the middle; each animal sits just above where that hand can reach (an arm's length from the shoulder)
+  const geo=(w,h)=>{const s=Math.min(w*.12,h*.25),gy=h*.96,cx=w*.5;return {...kidGeo(cx,gy,s),cx,gy};};
+  const spot=(G,hand,where)=>{const sh=G.sh[hand],sg=hand==='L'?-1:1,s=G.s;
+    const d=where==='same'?{x:sg*.5,y:-.92}:where==='mid'?{x:(G.cx-sh.x)/s,y:-.85}:{x:-sg*.95,y:-.45};   // same side · middle · cross over
+    const l=Math.hypot(d.x,d.y),k=1.0/l;return {x:sh.x+d.x*s*k,y:sh.y+d.y*s*k};};
+  const mv=(k,a,b)=>{const q=ease(Math.min(1,k));return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q};};
+  const scene=(c,w,h,{hand,where,animal,k,reachK=.45,ring=0,food=true,greenOther=false})=>{
+    const G=geo(w,h),s=G.s,tip=spot(G,hand,where),an=A(animal),R=s*.42,ap={x:tip.x,y:tip.y-R*1.05};
+    const hp=mv(k/reachK,G.rest[hand],tip),hands={L:G.rest.L,R:G.rest.R};hands[hand]=hp;
+    drawFace(c,animal,ap.x,ap.y,R,{open:k>reachK*.7?.4+.4*Math.sin(k*40):0});
+    if(ring){c.save();c.lineCap='round';c.lineWidth=s*.1;c.strokeStyle='#7DCB6B';c.beginPath();c.arc(ap.x,ap.y,R*1.3,-Math.PI/2,-Math.PI/2+ring*Math.PI*2);c.stroke();c.restore();}
+    drawCrawlKid(c,G.cx,G.gy,s,'#BFE3FF',hands.L,hands.R);
+    if(food)drawFood(c,an.food,hp.x,hp.y-s*.05,s*.42,0);
+    if(greenOther){const o=G.rest[hand==='L'?'R':'L'];c.save();c.lineWidth=5;c.strokeStyle='#7DCB6B';c.beginPath();c.arc(o.x,o.y,s*.3,0,7);c.stroke();c.restore();}
+  };
   setupHowTo({lang:()=>lang,play:()=>play(),steps:[
     {dur:3.6,cap:{en:'Food on your hand 🐟 Bring it to the animal that eats it!',he:'אוכל על היד 🐟 הביאו אותו לחיה שאוכלת אותו!'},draw(c,w,h,t,k){
-      const s=Math.min(w*.1,h*.2),tg={x:w*.78,y:h*.25},st={x:w*.5+s*.75,y:h*.95-s*.12},hand=reach(k,st,{x:tg.x,y:tg.y+s*.3});
-      drawFace(c,'bear',tg.x,tg.y,s*.6,{open:k>.4?.6:0});kidAt(c,w,h,t,hand,1);if(k<.75)drawFood(c,'fish',hand.x,hand.y-s*.1,s*.5,0);}},
+      scene(c,w,h,{hand:'R',where:'same',animal:'bear',k,food:k<.8});}},
     {dur:3.4,cap:{en:'Hold it there until the ring fills 🟢',he:'מחזיקים שם עד שהטבעת מתמלאת 🟢'},draw(c,w,h,t,k){
-      const s=Math.min(w*.1,h*.2),tg={x:w*.22,y:h*.25},hand={x:tg.x,y:tg.y+s*.3};
-      drawFace(c,'cat',tg.x,tg.y,s*.6,{open:.6});kidAt(c,w,h,t,hand,-1);drawFood(c,'milk',hand.x,hand.y-s*.1,s*.5,0);
-      c.save();c.lineCap='round';c.lineWidth=s*.12;c.strokeStyle='#7DCB6B';c.beginPath();c.arc(tg.x,tg.y,s*.85,-Math.PI/2,-Math.PI/2+Math.min(1,k*1.2)*Math.PI*2);c.stroke();c.restore();}},
+      scene(c,w,h,{hand:'L',where:'same',animal:'cat',k:1,ring:Math.min(1,k*1.25)});}},
     {dur:3.4,cap:{en:'The other hand stays on the floor ✋',he:'היד השנייה נשארת על הרצפה ✋'},draw(c,w,h,t,k){
-      const s=Math.min(w*.1,h*.2),tg={x:w*.5,y:h*.22},st={x:w*.5+s*.75,y:h*.95-s*.12},hand=reach(Math.min(1,k*1.5),st,{x:tg.x+s*.2,y:tg.y+s*.3});
-      drawFace(c,'cow',tg.x,tg.y,s*.6,{open:.4});const K=kidAt(c,w,h,t,hand,1);drawFood(c,'hay',hand.x,hand.y-s*.1,s*.5,0);
-      c.save();c.lineWidth=5;c.strokeStyle='#7DCB6B';c.beginPath();c.arc(K.rl.x,K.rl.y,s*.3,0,7);c.stroke();c.restore();}},
+      scene(c,w,h,{hand:'L',where:'same',animal:'cow',k,greenOther:true});}},
     {dur:3.6,cap:{en:'Next turn: the other hand 🔁',he:'בתור הבא: היד השנייה 🔁'},draw(c,w,h,t,k){
-      const s=Math.min(w*.1,h*.2),side=k<.5?1:-1,kk=(k%.5)/.5,a=ANIMALS[k<.5?5:4],tg={x:w*.5+side*w*.28,y:h*.25},
-        st={x:w*.5+side*s*.75,y:h*.95-s*.12},hand=reach(kk,st,{x:tg.x,y:tg.y+s*.3});
-      drawFace(c,a.id,tg.x,tg.y,s*.6,{open:kk>.4?.6:0});kidAt(c,w,h,t,hand,side);if(kk<.8)drawFood(c,a.food,hand.x,hand.y-s*.1,s*.5,0);}}
+      const first=k<.5,kk=(k%.5)/.5;scene(c,w,h,{hand:first?'R':'L',where:'same',animal:first?'monkey':'rabbit',k:kk,food:kk<.85});}}
   ]});
 }
 
 window.__S=()=>({state,turn,ti,turns,ref,P});
 setLang(lang);
 document.fonts&&document.fonts.ready.then(()=>{buildPairs();buildLevels();});
+addEventListener('resize',()=>{});
 requestAnimationFrame(frame);
 </script>
 </body>

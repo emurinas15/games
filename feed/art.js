@@ -156,8 +156,13 @@ export function drawCrawlKid(c, x, gy, s, col, hl, hr) {
   // body (seen from the front, going away)
   const b = new Path2D(); b.moveTo(x - sh, sy); b.quadraticCurveTo(x, sy - s * .18, x + sh, sy); b.quadraticCurveTo(x + sh * .7, sy + s * .55, x, sy + s * .62); b.quadraticCurveTo(x - sh * .7, sy + s * .55, x - sh, sy); sticker(c, b, col, L);
   // arms
-  for (const [sx, h] of [[-1, hl], [1, hr]]) {
+  const out = {};
+  for (const [sx, h0, k] of [[-1, hl, 'L'], [1, hr, 'R']]) {
     const ax = x + sx * sh * .85, ay = sy + s * .05;
+    // a real arm can't stretch: keep the hand within arm's length of the shoulder
+    let h = h0; const d = Math.hypot(h0.x - ax, h0.y - ay), mx = s * 1.05;
+    if (d > mx) h = { x: ax + (h0.x - ax) * mx / d, y: ay + (h0.y - ay) * mx / d };
+    out[k] = h;
     c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = s * .26 + L * 2; c.beginPath(); c.moveTo(ax, ay); c.lineTo(h.x, h.y); c.stroke();
     c.strokeStyle = col; c.lineWidth = s * .26; c.beginPath(); c.moveTo(ax, ay); c.lineTo(h.x, h.y); c.stroke();
     sticker(c, ell(h.x, h.y, s * .16, s * .14), '#FFD9B8', L);
@@ -168,4 +173,11 @@ export function drawCrawlKid(c, x, gy, s, col, hl, hr) {
   hair.quadraticCurveTo(x + s * .3, hy - s * .3, x, hy - s * .28); hair.quadraticCurveTo(x - s * .3, hy - s * .3, x - s * .52, hy - s * .02); sticker(c, hair, '#7A4A2A', L);
   eyes(c, x, hy + s * .05, s, s * .18, false); cheeks(c, x, hy + s * .2, s, s * .3);
   c.strokeStyle = INK; c.lineWidth = L; c.lineCap = 'round'; c.beginPath(); c.arc(x, hy + s * .22, s * .1, .3, Math.PI - .3); c.stroke();
+  return out;
+}
+/* where the kid's shoulders and resting hands are (same numbers as drawCrawlKid) */
+export function kidGeo(x, gy, s) {
+  const sy = gy - s * 1.15, sh = s * .62;
+  return { s, sh: { L: { x: x - sh * .85, y: sy + s * .05 }, R: { x: x + sh * .85, y: sy + s * .05 } },
+    rest: { L: { x: x - s * .75, y: gy - s * .12 }, R: { x: x + s * .75, y: gy - s * .12 } }, head: { x, y: sy - s * .55 } };
 }
