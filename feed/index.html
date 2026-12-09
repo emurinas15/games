@@ -19,6 +19,13 @@
 .pair canvas{width:84px;height:42px;display:block}
 .pair:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
 
+.secretb{display:block;margin:8px auto 0;background:linear-gradient(#FFE68A,#FFC94D)}
+#lvwrap[hidden],#swrap[hidden]{display:none}
+.succ{margin:2px auto 10px;max-width:340px}
+.sbar{position:relative;height:22px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.sbar i{position:absolute;inset:0 auto 0 0;background:#7DCB6B;border-radius:999px}
+.sbar b{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink)}
+.succ span{display:block;text-align:center;font:600 14px Fredoka,sans-serif;margin-top:4px}
 .lvstep{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px auto 4px}
 .lvstep .arr{width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font:900 20px Fredoka,sans-serif;color:var(--ink);cursor:pointer;flex:none}
 .lvstep .arr:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
@@ -69,17 +76,22 @@ body.casting .toast{visibility:hidden}
   <p class="sub" id="t-sub"></p>
   <div class="pairs" id="pairs"></div>
   <button class="btn" id="play"><span id="t-play">Play</span></button>
-  <div class="lvstep"><button class="arr" id="lv-prev">◀</button><div class="lvcur"><canvas id="lv-cv" width="168" height="108"></canvas><b id="lv-name"></b></div><button class="arr" id="lv-next">▶</button></div>
+  <button class="btn2 secretb" id="secret" hidden>⭐ <span id="t-secret"></span></button>
   <p class="note" id="t-privacy"></p>
   <details id="grown">
     <summary id="t-grown">For grown-ups</summary>
     <div class="g-body">
+      <div class="g-row"><span id="t-mode">What to play</span>
+        <div class="seg" id="mode-seg"><button data-v="all"></button><button data-v="one"></button></div></div>
+      <div id="lvwrap"><div class="lvstep"><button class="arr" id="lv-prev">◀</button><div class="lvcur"><canvas id="lv-cv" width="168" height="108"></canvas><b id="lv-name"></b></div><button class="arr" id="lv-next">▶</button></div></div>
       <div class="sl-lab" id="t-hold"></div>
       <div class="sl"><input type="range" id="hold" min="1" max="5" step="0.5"><b id="hold-v"></b></div>
       <div class="sl-lab" id="t-per"></div>
-      <div class="sl"><input type="range" id="per" min="2" max="8" step="1"><b id="per-v"></b></div>
+      <div class="sl"><input type="range" id="per" min="2" max="16" step="2"><b id="per-v"></b></div>
       <div class="g-row"><span id="t-choice">Animals to choose from (level 4)</span>
         <div class="seg" id="choice-seg"><button data-v="2">2</button><button data-v="3">3</button></div></div>
+      <div id="swrap"><div class="sl-lab" id="t-stime"></div>
+      <div class="sl"><input type="range" id="stime" min="1" max="5" step="1"><b id="stime-v"></b></div></div>
       <div class="g-row"><span id="t-music">Music</span>
         <div class="seg" id="music-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-sfx">Sound effects</span>
@@ -96,6 +108,7 @@ body.casting .toast{visibility:hidden}
   <h1 id="t-over"></h1>
   <div class="big-score" dir="ltr"><span id="final">0</span></div>
   <div class="sub-end" id="endsub"></div>
+  <div class="succ" id="succ" hidden><div class="sbar"><i id="sfill"></i><b id="smark"></b></div><span id="stxt"></span></div>
   <button class="btn" id="next"><span id="t-next">Next level</span></button>
   <div class="row2"><button class="btn2" id="again"></button><button class="btn2" id="menu"></button></div>
   <p class="note" id="t-privacy2"></p>
@@ -129,9 +142,12 @@ const LEVELS=[
 const UI={
  en:{title:"Feed the Animals",sub:"Bring each food to the animal that eats it!",play:"Play",
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
-  hold:"Hold the food at the animal",sec:n=>n+(n==1?" second":" seconds"),per:"Feeds for each hand",feeds:n=>n+" each hand",choice:"Animals to choose from (level 4)",
+  hold:"Hold the food at the animal",sec:n=>n+(n==1?" second":" seconds"),per:"Feeds per level (hands take turns)",feeds:n=>n+" feeds",mode:"What to play",all:"All levels",one:"One level",
+  secret:"Hungry Animals",unlocked:"Secret level unlocked!",clean:(a,b,p)=>"Clean feeds: "+a+" of "+b+" ("+p+"%)",need:n=>n+"% clean feeds opens a secret level",
+  stime:"Hungry Animals — playing time",mins:n=>n+(n==1?" minute":" minutes"),score:"Score",best:n=>"Best: "+n,newBest:"New best!",oneDown:"Keep one hand on the floor!",
+  choice:"Animals to choose from (level 4)",
   music:"Music",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
-  g1:"The child is on hands and knees, facing the screen. Each turn a food appears on one hand — the hands take turns (right, left, right…), the same number of feeds for each hand. The child lifts that hand, brings the food to the animal that eats it and holds it there until the ring fills. The other hand must stay on the floor: if it lifts, the ring stops until it is back down. Levels: 1 the corner on the same side · 2 the top middle · 3 the other corner (crossing the midline) · 4 which animal? 2 or 3 animals in the corners, the child has to pick the right one · 5–8 the animal moves: up and down, side to side, in waves, anywhere in the top third.",
+  g1:"The child is on hands and knees, facing the screen. A food appears on one hand — the hands take turns (right, left, right…). The child lifts that hand, brings the food to the animal that eats it and holds it there until the ring fills. The other hand must stay on the floor: if it lifts, the ring stops until it is back down. Play goes through all 8 levels from easy to hard, 4 feeds each (change below): 1 the corner on the same side · 2 the top middle · 3 the other corner (crossing the midline) · 4 which animal? (2 or 3 animals) · 5–8 the animal moves: up and down, side to side, in waves, anywhere in the top third. A clean feed = the other hand stayed down and no wrong animal was touched. 85% clean feeds over all levels opens a secret level. For practice of one level, choose One level.",
   g2:"★ Setup: put the tablet (or phone, sideways) on the floor, leaning against the wall and tilted up, about 1 metre in front of the child. Before the game an outline shows where to be: face, shoulders and hands in the picture. Fit into it and hold still until it fills green.",
   g3:"★ The camera sees only the upper body — the knees and feet are hidden behind the body — so the game can't tell kneeling from bear stance (knees lifted). You choose the position; a longer hold makes it harder.",
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio",
@@ -141,9 +157,12 @@ const UI={
   level:n=>"Level "+n,fed:"All fed!",time:t=>"Time: "+t,next:"Next level",again:"Play again",menu:"Menu",allDone:"You did all the levels!"},
  he:{title:"מאכילים את החיות",sub:"הביאו כל אוכל לחיה שאוכלת אותו!",play:"שחקו",
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
-  hold:"להחזיק את האוכל ליד החיה",sec:n=>(n==1?"שנייה אחת":n+" שניות"),per:"האכלות לכל יד",feeds:n=>n+" לכל יד",choice:"מספר חיות לבחירה (שלב 4)",
+  hold:"להחזיק את האוכל ליד החיה",sec:n=>(n==1?"שנייה אחת":n+" שניות"),per:"האכלות בכל שלב (הידיים מתחלפות)",feeds:n=>n+" האכלות",mode:"מה משחקים",all:"כל השלבים",one:"שלב אחד",
+  secret:"חיות רעבות",unlocked:"נפתח שלב סודי!",clean:(a,b,p)=>"האכלות נקיות: "+a+" מתוך "+b+" ("+p+"%)",need:n=>n+"% האכלות נקיות פותחים שלב סודי",
+  stime:"חיות רעבות — זמן משחק",mins:n=>(n==1?"דקה אחת":n+" דקות"),score:"ניקוד",best:n=>"שיא: "+n,newBest:"שיא חדש!",oneDown:"יד אחת נשארת על הרצפה!",
+  choice:"מספר חיות לבחירה (שלב 4)",
   music:"מוזיקה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
-  g1:"הילד בעמידת שש (ידיים וברכיים), מול המסך. בכל תור מופיע אוכל על אחת הידיים — הידיים מתחלפות לסירוגין (ימין, שמאל, ימין…), אותו מספר האכלות לכל יד. הילד מרים את היד, מביא את האוכל לחיה שאוכלת אותו ומחזיק שם עד שהטבעת מתמלאת. היד השנייה חייבת להישאר על הרצפה: אם היא מתרוממת, הטבעת עוצרת עד שהיד חוזרת למטה. שלבים: 1 הפינה באותו צד · 2 למעלה באמצע · 3 הפינה בצד השני (חציית קו האמצע) · 4 איזו חיה? 2 או 3 חיות בפינות, צריך לבחור את הנכונה · 5–8 החיה זזה: למעלה ולמטה, מצד לצד, בגלים, לכל מקום בשליש העליון.",
+  g1:"הילד בעמידת שש (ידיים וברכיים), מול המסך. אוכל מופיע על אחת הידיים — הידיים מתחלפות לסירוגין (ימין, שמאל, ימין…). הילד מרים את היד, מביא את האוכל לחיה שאוכלת אותו ומחזיק שם עד שהטבעת מתמלאת. היד השנייה חייבת להישאר על הרצפה: אם היא מתרוממת, הטבעת עוצרת עד שהיד חוזרת למטה. המשחק עובר על כל 8 השלבים מקל לקשה, 4 האכלות בכל שלב (אפשר לשנות למטה): 1 הפינה באותו צד · 2 למעלה באמצע · 3 הפינה בצד השני (חציית קו האמצע) · 4 איזו חיה? (2 או 3 חיות) · 5–8 החיה זזה: למעלה ולמטה, מצד לצד, בגלים, לכל מקום בשליש העליון. האכלה נקייה = היד השנייה נשארה למטה ולא נגעו בחיה הלא נכונה. 85% האכלות נקיות בכל השלבים פותחים שלב סודי. לתרגול של שלב אחד, בחרו שלב אחד.",
   g2:"★ הכנה: מניחים את הטאבלט (או טלפון לרוחב) על הרצפה, נשען על הקיר ומוטה למעלה, כמטר לפני הילד. לפני המשחק צורה מראה איפה להיות: פנים, כתפיים וידיים בתמונה. נכנסים לצורה ומחזיקים בלי לזוז עד שהיא מתמלאת בירוק.",
   g3:"★ המצלמה רואה רק את פלג הגוף העליון — הברכיים וכפות הרגליים מוסתרות מאחורי הגוף — ולכן המשחק לא מבדיל בין עמידת שש לעמידת דוב (ברכיים באוויר). אתם בוחרים את התנוחה; החזקה ארוכה יותר מקשה.",
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio",
@@ -156,10 +175,15 @@ const UI={
 let lang=LS.get('bamboo-lang','en'); if(!UI[lang])lang='en';
 let level=+LS.get('fd-level','1')||1; if(level<1||level>8)level=1;
 let holdS=+LS.get('fd-hold','1')||1; holdS=Math.min(5,Math.max(1,holdS));
-let perHand=+LS.get('fd-per','4')||4; perHand=Math.min(8,Math.max(2,perHand));
+let perLv=+LS.get('fd-perlv','4')||4; perLv=Math.min(16,Math.max(2,Math.round(perLv/2)*2));
+let mode=LS.get('fd-mode','all')==='one'?'one':'all';   // all = levels 1→8, easy to hard (default) · one = a single level (therapists)
+let secretOpen=LS.get('fd-secret','0')==='1',sMin=Math.min(5,Math.max(1,+LS.get('fd-smin','2')||2));
+const PASS=.85;   // clean-feed share that opens the secret level (Edgar: 80–90%)
+let game='all';   // the run being played: 'all' | 'one' | 'secret' 
 let choiceN=LS.get('fd-choice','2')==='3'?3:2;
 const QS=new URLSearchParams(location.search),BOT=QS.has('bot'),FAKE=QS.has('fake')||BOT,SPEEDUP=+QS.get('speedup')||1;   // ?fake = finger is the hand; ?bot = plays by itself (testing)
-if(FAKE&&QS.get('level'))level=+QS.get('level');
+if(FAKE&&QS.get('level')){level=+QS.get('level');mode='one';}
+if(FAKE&&QS.has('secret'))secretOpen=true;
 S.track='folk';
 const syncSound=bindSound(()=>UI[lang]);
 let casting=false;
@@ -208,11 +232,17 @@ $('lv-prev').onclick=()=>stepLv(-1);$('lv-next').onclick=()=>stepLv(1);
 function paintSettings(){
   const u=UI[lang];
   $('t-hold').textContent=u.hold;$('hold').value=holdS;$('hold-v').textContent='⏱ '+u.sec(holdS);
-  $('t-per').textContent=u.per;$('per').value=perHand;$('per-v').textContent='✋ '+u.feeds(perHand);
+  $('t-per').textContent=u.per;$('per').value=perLv;$('per-v').textContent='✋ '+u.feeds(perLv);
+  $('t-mode').textContent=u.mode;const mb=document.querySelectorAll('#mode-seg button');mb[0].textContent=u.all;mb[1].textContent=u.one;
+  mb.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode));$('lvwrap').hidden=mode!=='one';
+  $('swrap').hidden=!secretOpen;$('t-stime').textContent=u.stime;$('stime').value=sMin;$('stime-v').textContent='⏱ '+u.mins(sMin);
+  $('secret').hidden=!secretOpen;$('t-secret').textContent=u.secret;
   document.querySelectorAll('#choice-seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(choiceN)));
 }
 $('hold').oninput=()=>{holdS=+$('hold').value;LS.set('fd-hold',String(holdS));paintSettings();};
-$('per').oninput=()=>{perHand=+$('per').value;LS.set('fd-per',String(perHand));paintSettings();};
+$('per').oninput=()=>{perLv=+$('per').value;LS.set('fd-perlv',String(perLv));paintSettings();};
+$('stime').oninput=()=>{sMin=+$('stime').value;LS.set('fd-smin',String(sMin));paintSettings();};
+document.querySelectorAll('#mode-seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.v;LS.set('fd-mode',mode);SFX.tink();paintSettings();});
 document.querySelectorAll('#choice-seg button').forEach(b=>b.onclick=()=>{choiceN=+b.dataset.v;LS.set('fd-choice',String(choiceN));SFX.tink();paintSettings();});
 let lastRes=null;
 function setLang(l){
@@ -289,7 +319,7 @@ function track(now){
 let state='menu',tNow=0,countT=0,lastCount=9,pops=[],hearts=[];
 let ref=null,rest={L:null,R:null},cal=[],setupHold=0,setupT=0,hint='find';
 const P={hands:{L:null,R:null},filt:{},seenT:-9,lastSeen:{L:null,R:null},liftT:{L:0,R:0},lifted:{L:false,R:false}};
-let turns=[],ti=0,turn=null,startT=0,elapsed=0,nextAt=0;
+let turns=[],ti=0,turn=null,startT=0,elapsed=0,nextAt=0,banner=null,HG=null;
 
 /* layout around the child (set at the start from where the child is) */
 const aR=()=>Math.max(30,Math.min(ref.sw*.42,H*.1,74));          // animal face radius
@@ -302,23 +332,24 @@ const corner=s=>clampX(ref.cx+s*reachX());
 const sideOf=h=>h==='L'?-1:1;   // mirrored picture: the child's left hand is on the left of the screen
 
 function pickFoods(n){const out=[];let last=null;for(let i=0;i<n;i++){let a;do a=ANIMALS[Math.floor(Math.random()*ANIMALS.length)];while(a.id===last&&ANIMALS.length>1);out.push(a.id);last=a.id;}return out;}
-function makeTurns(){
-  const n=perHand*2,ids=pickFoods(n);
-  return ids.map((id,i)=>({hand:i%2?'L':'R',animal:id}));   // right hand first, then take turns
+function makeTurns(){   // right hand first, then take turns; all levels = 1→8 with perLv feeds each
+  const lvs=game==='all'?[1,2,3,4,5,6,7,8]:[level],out=[];
+  for(const lv of lvs){const ids=pickFoods(perLv);ids.forEach((id,i)=>out.push({lv,hand:i%2?'L':'R',animal:id,first:i===0}));}
+  return out;
 }
 function buildTargets(tr){
   const s=sideOf(tr.hand),y=yTop();
   const T=[];
-  if(level===1)T.push({id:tr.animal,x:corner(s),y,ok:true});
-  else if(level===2)T.push({id:tr.animal,x:clampX(ref.cx),y,ok:true});
-  else if(level===3)T.push({id:tr.animal,x:corner(-s),y,ok:true});
-  else if(level===4){
+  if(tr.lv===1)T.push({id:tr.animal,x:corner(s),y,ok:true});
+  else if(tr.lv===2)T.push({id:tr.animal,x:clampX(ref.cx),y,ok:true});
+  else if(tr.lv===3)T.push({id:tr.animal,x:corner(-s),y,ok:true});
+  else if(tr.lv===4){
     const spots=choiceN===3?[corner(-1),clampX(ref.cx),corner(1)]:[corner(-1),corner(1)];
     const k=Math.floor(Math.random()*spots.length),others=ANIMALS.filter(a=>a.id!==tr.animal).sort(()=>Math.random()-.5);
     spots.forEach((x,i)=>T.push({id:i===k?tr.animal:others.pop().id,x,y,ok:i===k}));
   } else {
     const ph=[Math.random()*6.3,Math.random()*6.3,Math.random()*6.3,Math.random()*6.3];
-    T.push({id:tr.animal,x:corner(s),y,ok:true,move:level,ph,s,mt:0});
+    T.push({id:tr.animal,x:corner(s),y,ok:true,move:tr.lv,ph,s,mt:0});
   }
   T.forEach(t=>{t.bx=t.x;t.by=t.y;t.shake=0;t.open=0;t.wrongT=0;t.born=tNow;});
   return T;
@@ -333,21 +364,21 @@ function movePos(t){
     t.y=top+(low-top)*(.5+.3*Math.sin(.47*k+p[2])+.2*Math.sin(.81*k+p[3]));}
 }
 
-async function play(){
-  audio();SFX.go();
+async function play(g){
+  game=g||mode;audio();SFX.go();
   $('start').hidden=true;$('end').hidden=true;
   if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';
     try{await camLoad(startCam);$('toast').classList.remove('on');}
     catch(e){console.warn(e);toast(UI[lang].nocam,6000);}}
-  pops=[];hearts=[];lastRes=null;turns=makeTurns();ti=0;turn=null;elapsed=0;
+  pops=[];hearts=[];lastRes=null;turns=game==='secret'?[]:makeTurns();ti=0;turn=null;elapsed=0;banner=null;HG=null;
   $('stopx').classList.add('on');
   if(camOK){state='setup';cal=[];setupHold=0;setupT=0;hint='find';}
   else{ref={sw:Math.min(W*.2,H*.3),cx:W/2,ny:H*.55,sy:H*.68};rest={L:{x:W/2-ref.sw*.6,y:H*.9},R:{x:W/2+ref.sw*.6,y:H*.9}};startCount();}
 }
 function startCount(){state='count';countT=tNow;lastCount=9;$('skipb').classList.remove('on');musicSafe(true);}
 function musicSafe(on){on?musicStart():musicStop();}
-$('play').onclick=play;$('again').onclick=()=>play();
-$('next').onclick=()=>{if(level<8){level++;LS.set('fd-level',String(level));buildLevels();}play();};
+$('play').onclick=()=>play();$('again').onclick=()=>play(lastRes?lastRes.game:mode);$('secret').onclick=()=>play('secret');
+$('next').onclick=()=>{const R=lastRes;if(R&&R.game==='one'&&R.level<8){level++;LS.set('fd-level',String(level));buildLevels();play('one');}else play('secret');};
 $('menu').onclick=()=>{$('end').hidden=true;$('start').hidden=false;state='menu';buildLevels();};
 $('stopx').onclick=()=>endGame(true);
 $('skipb').onclick=()=>{if(state==='setup')finishSetup();};
@@ -376,15 +407,15 @@ function readHands(dt){
       const ad=al(1);f.dx+=((h.x-f.x)/te-f.dx)*ad;f.dy+=((h.y-f.y)/te-f.dy)*ad;
       const sp=Math.hypot(f.dx,f.dy),a=al(2.5+.006*sp);f.x+=(h.x-f.x)*a;f.y+=(h.y-f.y)*a;f.t=tNow;P.hands[id]={x:f.x,y:f.y};}
   } else {
-    P.seenT=tNow;const fh=turn?turn.hand:'R',sh=fh==='L'?'R':'L';
+    P.seenT=tNow;const fh=game==='secret'?'R':turn?turn.hand:'R',sh=fh==='L'?'R':'L';
     P.hands[sh]={...rest[sh]};
     if(BOT)botHand(fh,dt);else P.hands[fh]=pointer?{...pointer}:{...rest[fh]};
   }
 }
 /* ?bot: the feeding hand flies to the right animal and holds there (to check the flow) */
 function botHand(fh,dt){
-  if(!P.bh||P.bhFor!==turn)P.bh={...rest[fh]},P.bhFor=turn;
-  const tg=turn&&turn.st==='go'?turn.T.find(t=>t.ok):null,g=tg?{x:tg.x,y:tg.y}:rest[fh];
+  if(!P.bh||(game!=='secret'&&P.bhFor!==turn))P.bh={...rest[fh]},P.bhFor=turn;
+  const tg=game==='secret'?(HG&&HG.herd.find(a=>a.id===HG.food[fh])):turn&&turn.st==='go'?turn.T.find(t=>t.ok):null,g=tg?{x:tg.x,y:tg.y}:rest[fh];
   const k=Math.min(1,dt*3.2);P.bh.x+=(g.x-P.bh.x)*k;P.bh.y+=(g.y-P.bh.y)*k;P.hands[fh]={...P.bh};
 }
 /* is the support hand still on the floor? (unseen = most likely down on the floor, below the picture) */
@@ -397,12 +428,13 @@ function supportDown(h){
 
 function nextTurn(){
   if(ti>=turns.length){finish();return;}
-  const tr=turns[ti];turn={...tr,st:'go',hold:0,t0:tNow,T:null,fedT:0,pop:1};turn.T=buildTargets(turn);
+  const tr=turns[ti];
+  if(game==='all'&&tr.first&&ti>0&&!(banner&&banner.lv===tr.lv)){banner={lv:tr.lv,t:tNow};SFX.chime();nextAt=tNow+1.8;turn=null;return;}
+  turn={...tr,st:'go',hold:0,t0:tNow,T:null,fedT:0,pop:1,clean:true};turn.T=buildTargets(turn);
   FX.pop();
-  const ln=turn.T.find(t=>t.ok);
 }
 function feed(tg){
-  turn.st='fed';turn.fedT=tNow;turn.fedAt={x:tg.x,y:tg.y};turn.from={...(P.hands[turn.hand]||{x:tg.x,y:tg.y+aR()*2})};
+  turn.st='fed';turn.fedT=tNow;turns[ti].clean=turn.clean;turn.fedAt={x:tg.x,y:tg.y};turn.from={...(P.hands[turn.hand]||{x:tg.x,y:tg.y+aR()*2})};
   FX.nom();setTimeout(()=>animalSound(tg.id),380/SPEEDUP);
   for(let i=0;i<6;i++)hearts.push({x:tg.x+(Math.random()-.5)*aR(),y:tg.y-aR()*.6,vx:(Math.random()-.5)*60,vy:-60-Math.random()*60,t:tNow,life:1.2});
   for(let j=0;j<12;j++){const a=Math.random()*6.3,v=aR()*(2+Math.random()*3);pops.push({x:tg.x,y:tg.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-aR(),life:.8,c:j%2?'#FFD84D':'#fff',s:aR()*.18,tw:j%2});}
@@ -410,19 +442,33 @@ function feed(tg){
 }
 function finish(){
   state='over';$('stopx').classList.remove('on');FX.win();musicSafe(false);
-  const k='fd-best-'+level,b=+LS.get(k,'0')||0,nb=!b||elapsed<b;if(nb)LS.set(k,String(Math.round(elapsed)));
-  lastRes={secs:elapsed,best:nb?elapsed:b,isNew:nb&&b>0,n:turns.length,level};
+  const k='fd-best-'+(game==='all'?'all':level),b=+LS.get(k,'0')||0,nb=!b||elapsed<b;if(nb)LS.set(k,String(Math.round(elapsed)));
+  const cl=turns.filter(t=>t.clean).length,pct=turns.length?cl/turns.length:0;
+  let unlocked=false;if(game==='all'&&pct>=PASS&&!secretOpen){secretOpen=true;LS.set('fd-secret','1');unlocked=true;paintSettings();}
+  lastRes={game,secs:elapsed,best:nb?elapsed:b,isNew:nb&&b>0,n:turns.length,level,clean:cl,pct,unlocked};
   for(let i=0;i<40;i++)pops.push({x:W*(.2+Math.random()*.6),y:H*.35,vx:(Math.random()-.5)*W*.9,vy:-H*(.4+Math.random()*.7),life:1.6+Math.random()*.6,c:['#FFD84D','#FF9FC6','#7DCB6B','#5FC8E8'][i%4],s:12});
   setTimeout(()=>{if(state==='over'){fillEnd();$('end').hidden=false;}},1200);
 }
 function fillEnd(){
   const u=UI[lang],R=lastRes;
-  $('t-over').textContent=R.level>=8?u.allDone:u.fed;$('final').textContent='❤️ '+R.n;
-  $('endsub').textContent=u.level(R.level)+' · '+u.time(fmtTime(R.secs))+(R.isNew?' · ⭐':'');
-  $('t-next').textContent=u.next;$('next').hidden=R.level>=8;$('again').textContent=u.again;$('menu').textContent=u.menu;$('t-privacy2').textContent=u.privacy;
+  $('again').textContent=u.again;$('menu').textContent=u.menu;$('t-privacy2').textContent=u.privacy;
+  if(R.game==='secret'){
+    $('t-over').textContent=u.secret;$('final').textContent='⭐ '+R.score;
+    $('endsub').textContent=R.isNew?u.newBest+' 🎉':u.best(R.best);$('succ').hidden=true;
+    $('next').hidden=true;return;
+  }
+  $('t-over').textContent=R.unlocked?u.unlocked:(R.game==='all'?u.allDone:u.fed);$('final').textContent='❤️ '+R.n;
+  $('endsub').textContent=(R.game==='all'?'':u.level(R.level)+' · ')+u.time(fmtTime(R.secs))+(R.isNew?' · ⭐':'');
+  $('succ').hidden=false;const p=Math.round(R.pct*100);
+  $('sfill').style.width=p+'%';$('sfill').style.background=R.pct>=PASS?'#7DCB6B':'#FFC94D';
+  $('smark').style.insetInlineStart='calc('+PASS*100+'% - 1px)';
+  $('stxt').textContent=u.clean(R.clean,R.n,p)+(R.game==='all'&&!secretOpen?' · '+u.need(PASS*100):'');
+  if(R.game==='one'&&R.level<8){$('next').hidden=false;$('t-next').textContent=u.next;}
+  else if(secretOpen&&R.game==='all'){$('next').hidden=false;$('t-next').textContent='⭐ '+u.secret;}
+  else $('next').hidden=true;
 }
 function endGame(){
-  state='menu';$('stopx').classList.remove('on');$('skipb').classList.remove('on');musicSafe(false);
+  state='menu';$('stopx').classList.remove('on');$('skipb').classList.remove('on');musicSafe(false);paintSettings();
   $('start').hidden=false;$('end').hidden=true;buildLevels();
 }
 
@@ -456,14 +502,17 @@ function step(now){
   else if(state==='count'){
     const n=3-Math.floor(tNow-countT);if(n!==lastCount){lastCount=n;if(n>0)SFX.tick();}
     readHands(dt);
-    if(tNow-countT>=3){state='play';startT=tNow;elapsed=0;nextAt=tNow+.3;}
+    if(tNow-countT>=3){state='play';startT=tNow;elapsed=0;nextAt=tNow+.3;if(game==='secret')secretStart();}
   }
   else if(state==='play'){
     readHands(dt);
     const lost=camOK&&tNow-P.seenT>1;
     if(!lost)elapsed+=dt;
-    if(!turn||turn.st==='fed'){if(tNow>=nextAt)nextTurn();}
-    if(turn&&turn.st==='go')playStep(dt,lost);
+    if(game==='secret')secretStep(dt,lost);
+    else{
+      if(!turn||turn.st==='fed'){if(tNow>=nextAt)nextTurn();}
+      if(turn&&turn.st==='go')playStep(dt,lost);
+    }
   }
   render(dt);
 }
@@ -471,7 +520,7 @@ function playStep(dt,lost){
   const fh=turn.hand,sh=fh==='L'?'R':'L',h=P.hands[fh],R=aR(),hr=handR();
   // support hand: lifted for 0.2 s = "up"; back down at once
   const down=supportDown(sh);
-  if(!down){P.liftT[sh]+=dt;if(P.liftT[sh]>.2)P.lifted[sh]=true;}else{P.liftT[sh]=0;P.lifted[sh]=false;}
+  if(!down){P.liftT[sh]+=dt;if(P.liftT[sh]>.2){P.lifted[sh]=true;turn.clean=false;}}else{P.liftT[sh]=0;P.lifted[sh]=false;}
   let inside=null;
   for(const t of turn.T){
     if(t.move){t.mt+=dt*(turn.hold>0?.35:1);movePos(t);}
@@ -480,7 +529,7 @@ function playStep(dt,lost){
     if(d<R*1.1+hr*.9)inside=t;
     t.shake=Math.max(0,t.shake-dt*2.5);
   }
-  if(inside&&!inside.ok){inside.wrongT+=dt;if(inside.wrongT>.25&&!inside.said){inside.said=true;inside.shake=1;FX.no();}}
+  if(inside&&!inside.ok){inside.wrongT+=dt;if(inside.wrongT>.25&&!inside.said){inside.said=true;inside.shake=1;FX.no();turn.clean=false;}}
   for(const t of turn.T)if(t!==inside){t.wrongT=0;t.said=false;}
   const good=inside&&inside.ok;
   if(good&&!P.lifted[sh]&&!lost){const before=turn.hold;turn.hold+=dt;
@@ -532,7 +581,7 @@ function drawSetup(){
   bubble(hint==='ok'?u.hold2:u[hint],W/2,Math.max(80,H*.16),fs,hint==='ok'?'#DFF5D0':'#FFF3C4');
 }
 function drawAnimal(t,dim){
-  const R=aR(),wob=t.shake?Math.sin(t.shake*28)*t.shake*R*.25:0,chew=turn&&turn.st==='fed'&&tNow-turn.fedT<1.1&&t.ok?(.5+.5*Math.sin((tNow-turn.fedT)*22)):t.open*.9;
+  const R=aR(),wob=t.shake?Math.sin(t.shake*28)*t.shake*R*.25:0,chew=t.chewT!=null&&tNow-t.chewT<1.1?(.5+.5*Math.sin((tNow-t.chewT)*22)):turn&&turn.st==='fed'&&tNow-turn.fedT<1.1&&t.ok?(.5+.5*Math.sin((tNow-turn.fedT)*22)):t.open*.9;
   const bob=Math.sin(tNow*2.2+t.x*.01)*R*.05,blink=((tNow+t.x*.003)%3.4)<.12;
   ctx.save();if(dim)ctx.globalAlpha=.35;
   // a soft round "window" behind the face so it reads on top of the camera picture
@@ -565,21 +614,105 @@ function drawPlay(){
 }
 function drawHearts(dt){
   hearts=hearts.filter(q=>tNow-q.t<q.life);
-  for(const q of hearts){const k=(tNow-q.t)/q.life;q.x+=q.vx*dt;q.y+=q.vy*dt;ctx.save();ctx.globalAlpha=1-k;ctx.translate(q.x,q.y);const s=10+k*6;
+  for(const q of hearts){const k=(tNow-q.t)/q.life;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.txt){ctx.save();ctx.globalAlpha=1-k*k;bigText(q.txt,q.x,q.y,Math.max(26,aR()*.6),'#FFD84D');ctx.restore();continue;}ctx.save();ctx.globalAlpha=1-k;ctx.translate(q.x,q.y);const s=10+k*6;
     const hp=new Path2D();hp.moveTo(0,s*.35);hp.bezierCurveTo(-s*1.1,-s*.4,-s*.5,-s*1.1,0,-s*.45);hp.bezierCurveTo(s*.5,-s*1.1,s*1.1,-s*.4,0,s*.35);sticker(ctx,hp,'#FF6B8A',2.5);ctx.restore();}
 }
 function drawPops(dt){
   pops=pops.filter(p=>(p.life-=dt)>0);
   for(const p of pops){p.vy+=H*(p.tw?.25:1.2)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.save();ctx.globalAlpha=Math.min(1,p.life*2);ctx.translate(p.x,p.y);ctx.rotate(p.life*5);sticker(ctx,starPath(p.s||12),p.c||'#FFD84D',2.5);ctx.restore();}
 }
-/* bottom right: one dot per feed, coloured by hand (yellow = right, blue = left) */
+/* bottom right: one dot per feed of this level, coloured by hand (yellow = right, blue = left) */
 function drawHud(){
-  const n=turns.length,r=Math.max(7,Math.min(11,W*.011)),gap=r*2.6,w=n*gap+r*1.6,x0=W-12-w,y=H-r*2.4;
+  const cur=turns[Math.min(ti,turns.length-1)],lv=banner&&tNow-banner.t<1.8?banner.lv:cur?cur.lv:level;
+  const idx=turns.map((t,i)=>i).filter(i=>turns[i].lv===lv),n=idx.length;
+  const r=Math.max(8,Math.min(12,W*.012)),gap=r*2.7,w=n*gap+r*1.6,x0=W-12-w,y=H-r*2.4;
   ctx.save();const bg=new Path2D();bg.roundRect(x0,y-r*1.6,w,r*3.2,r*1.6);sticker(ctx,bg,'#FFF3C4',3);
-  turns.forEach((tr,i)=>{const x=x0+r*.8+gap*(i+.5),done=i<ti;ctx.fillStyle=done?(tr.hand==='R'?'#FFD84D':'#5FB7F0'):'#fff';ctx.strokeStyle=INK;ctx.lineWidth=2.5;
+  idx.forEach((i,j)=>{const tr=turns[i],x=x0+r*.8+gap*(j+.5),done=i<ti;ctx.fillStyle=done?(tr.hand==='R'?'#FFD84D':'#5FB7F0'):'#fff';ctx.strokeStyle=INK;ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(x,y,i===ti&&state==='play'?r*1.15:r*.85,0,7);ctx.fill();ctx.stroke();});
   ctx.restore();
-  const L=LEVELS[level-1];bubble(UI[lang].level(level)+' · '+L[lang],W/2,H-26,Math.max(13,Math.min(18,W*.02)),'#fff');
+  const L=LEVELS[lv-1];bubble(UI[lang].level(lv)+(game==='all'?' / 8':'')+' · '+L[lang],W/2,H-26,Math.max(13,Math.min(18,W*.02)),'#fff');
+}
+
+/* ================= SECRET LEVEL: HUNGRY ANIMALS =================
+   Opens after 85% clean feeds over all levels. Four animals roam the top of the screen on paths you can learn:
+   one bounces diagonally, one goes up and down, one side to side, one in a circle. Each hand holds a different food.
+   Lift ONE hand (the other stays down), reach the right animal and hold. A wrong animal that bumps the food stops the hold.
+   Timed (1–5 min, default 2). 10 points a feed, +5 after 3 clean feeds in a row; the animals slowly get faster. */
+function hZone(){const m=aR()*1.35,top=yTop(),bot=Math.max(top+aR()*3.5,Math.min(H*.62,ref.ny-ref.sw*.1));return {x0:m,x1:W-m,y0:top,y1:bot};}
+function secretStart(){
+  const ids=ANIMALS.map(a=>a.id).sort(()=>Math.random()-.5).slice(0,4),kinds=['diag','ud','lr','circ'],Z=hZone();
+  const herd=ids.map((id,i)=>({id,kind:kinds[i],x:W/2,y:Z.y0,shake:0,open:0,chewT:null,ph:Math.random()*6.3,
+    vx:(Math.random()<.5?-1:1),vy:(Math.random()<.5?-1:1),lane:i===1?(Math.random()<.5?.22:.78):.5,px:0,py:0}));
+  const d=herd.find(a=>a.kind==='diag');d.x=W*.3;d.y=(Z.y0+Z.y1)/2;
+  HG={herd,food:{L:null,R:null},hold:{L:0,R:0},score:0,streak:0,secs:sMin*60,t:0,sp:1,feeds:0,oneDown:0,flyers:[]};
+  HG.food.R=newFood(null);HG.food.L=newFood(HG.food.R);FX.pop();
+}
+function newFood(avoid,was){const ok=HG.herd.map(a=>a.id).filter(id=>id!==avoid&&id!==was);return ok[Math.floor(Math.random()*ok.length)];}
+function moveHerd(dt){
+  const Z=hZone(),w=Z.x1-Z.x0,h=Z.y1-Z.y0,cx=(Z.x0+Z.x1)/2,cy=(Z.y0+Z.y1)/2,sp=HG.sp;
+  for(const a of HG.herd){
+    const slow=(HG.hold.L>0&&HG.food.L===a.id)||(HG.hold.R>0&&HG.food.R===a.id)?.4:1;a.ph+=dt*sp*slow;
+    if(a.kind==='diag'){const v=Math.min(W,H)*.16*sp*slow;a.x+=a.vx*v*dt;a.y+=a.vy*v*dt*.8;
+      if(a.x<Z.x0){a.x=Z.x0;a.vx=1;}if(a.x>Z.x1){a.x=Z.x1;a.vx=-1;}if(a.y<Z.y0){a.y=Z.y0;a.vy=1;}if(a.y>Z.y1){a.y=Z.y1;a.vy=-1;}}
+    else if(a.kind==='ud'){a.x=Z.x0+w*a.lane;a.y=cy+h*.5*Math.sin(a.ph*.9);}
+    else if(a.kind==='lr'){a.x=cx+w*.5*Math.sin(a.ph*.55);a.y=Z.y0;}
+    else if(a.kind==='circ'){const r=Math.min(h*.5,w*.22);a.x=cx+r*1.4*Math.cos(a.ph*.7);a.y=cy+r*Math.sin(a.ph*.7);}
+    a.shake=Math.max(0,a.shake-dt*2.5);
+  }
+}
+function secretStep(dt,lost){
+  if(!HG)secretStart();
+  HG.t+=lost?0:dt;
+  if(HG.t>=HG.secs){finishSecret();return;}
+  moveHerd(dt);
+  const R=aR(),hr=handR(),up={};
+  for(const h of ['L','R'])up[h]=!supportDown(h);
+  const both=up.L&&up.R;HG.oneDown=both?HG.oneDown+dt:0;
+  for(const h of ['L','R']){
+    const p=P.hands[h],want=HG.food[h];
+    let inside=null;if(p&&up[h])for(const a of HG.herd){if(Math.hypot(p.x-a.x,p.y-a.y)<R*1.05+hr*.9){inside=a;if(a.id===want)break;}}
+    for(const a of HG.herd){const d=p?Math.hypot(p.x-a.x,p.y-a.y):1e9;if(a.id===want)a.open+=((d<R*3?1:0)-a.open)*Math.min(1,dt*6);}
+    if(inside&&inside.id!==want){   // a wrong animal is in the way
+      if(!inside.shake){inside.shake=1;FX.no();HG.streak=0;}HG.hold[h]=0;continue;}
+    if(inside&&!both&&!lost){const b=HG.hold[h];HG.hold[h]+=dt;
+      if(Math.floor(b*4)!==Math.floor(HG.hold[h]*4))FX.hold(Math.min(1,HG.hold[h]/holdS));
+      if(HG.hold[h]>=holdS)secretFeed(h,inside);}
+    else HG.hold[h]=Math.max(0,HG.hold[h]-dt*1.5);
+  }
+  HG.flyers=HG.flyers.filter(f=>tNow-f.t<.4);
+}
+function secretFeed(h,a){
+  HG.hold[h]=0;HG.streak++;HG.feeds++;const pts=10+(HG.streak>=3?5:0);HG.score+=pts;HG.sp=Math.min(1.8,1+HG.feeds*.03);
+  a.chewT=tNow;FX.nom();setTimeout(()=>animalSound(a.id),380/SPEEDUP);
+  HG.flyers.push({food:A(HG.food[h]).food,from:{...P.hands[h]},a,t:tNow});
+  hearts.push({x:a.x,y:a.y-aR()*.6,vx:0,vy:-70,t:tNow,life:1,txt:'+'+pts});
+  for(let i=0;i<4;i++)hearts.push({x:a.x+(Math.random()-.5)*aR(),y:a.y-aR()*.6,vx:(Math.random()-.5)*60,vy:-60-Math.random()*60,t:tNow,life:1.1});
+  const o=h==='L'?'R':'L';HG.food[h]=newFood(HG.food[o],a.id);
+}
+function finishSecret(){
+  state='over';$('stopx').classList.remove('on');FX.win();musicSafe(false);
+  const b=+LS.get('fd-sbest','0')||0,nb=HG.score>b;if(nb)LS.set('fd-sbest',String(HG.score));
+  lastRes={game:'secret',score:HG.score,best:Math.max(b,HG.score),isNew:nb&&HG.score>0};
+  for(let i=0;i<40;i++)pops.push({x:W*(.2+Math.random()*.6),y:H*.35,vx:(Math.random()-.5)*W*.9,vy:-H*(.4+Math.random()*.7),life:1.6+Math.random()*.6,c:['#FFD84D','#FF9FC6','#7DCB6B','#5FC8E8'][i%4],s:12});
+  setTimeout(()=>{if(state==='over'){fillEnd();$('end').hidden=false;}},1200);
+}
+function drawSecret(){
+  if(!HG)return;const u=UI[lang],R=aR(),hr=handR();
+  for(const a of HG.herd){drawAnimal(a,false);for(const h of ['L','R'])if(HG.food[h]===a.id&&HG.hold[h]>0)ring(a.x,a.y,R*1.35,Math.min(1,HG.hold[h]/holdS));}
+  for(const h of ['L','R']){
+    const p=P.hands[h]||(!camOK?rest[h]:null),sz=hr*2.3,food=A(HG.food[h]).food;
+    if(p){ctx.save();ctx.fillStyle=h==='R'?'rgba(255,216,77,.38)':'rgba(95,183,240,.38)';ctx.fill(ell(p.x,p.y,sz*.72,sz*.72));ctx.restore();
+      drawFood(ctx,food,p.x,p.y-sz*.15+Math.sin(tNow*5+(h==='L'?2:0))*2,sz,Math.sin(tNow*3)*.12);}
+    else{const lp=rest[h]||{x:W/2+sideOf(h)*ref.sw*.7,y:H-50};drawFood(ctx,food,Math.max(40,Math.min(W-40,lp.x)),Math.min(H-40,lp.y)-Math.abs(Math.sin(tNow*4+(h==='L'?1:0)))*12,sz,0);}
+  }
+  for(const f of HG.flyers){const k=Math.min(1,(tNow-f.t)/.35);drawFood(ctx,f.food,f.from.x+(f.a.x-f.from.x)*ease(k),f.from.y+(f.a.y+R*.3-f.from.y)*ease(k),hr*2.3*(1-k*.7),k*3);}
+  if(HG.oneDown>.3)bubble(u.oneDown,W/2,H*.6,Math.max(16,Math.min(24,W*.026)),'#FFD6D6');
+}
+function drawSecretHud(){
+  if(!HG)return;const u=UI[lang],left=Math.max(0,HG.secs-HG.t),fs=Math.max(15,Math.min(22,W*.022));
+  bubble('⭐ '+HG.score+(HG.streak>=3?'  🔥'+HG.streak:''),W-90,H-30,fs,'#FFF3C4');
+  bubble('⏱ '+fmtTime(left),150,H-30,fs,left<10?'#FFD6D6':'#fff');
+  bubble(u.secret,W/2,H-30,fs*.85,'#fff');
 }
 /* menu: the six animals sit on the grass at both sides of the card, bobbing and blinking (no demo — How to play has it) */
 function drawDemo(){
@@ -597,14 +730,16 @@ function render(dt){
   if(live){drawMirrored();ctx.fillStyle='rgba(255,248,236,.1)';ctx.fillRect(0,0,W,H);}else drawBackdrop();
   if(portraitPlay()){drawTurnPhone();return;}
   if(state==='setup'){drawSetup();drawPops(dt);return;}
-  if(state==='play'||state==='over')drawPlay();
+  if(state==='play'||state==='over'){if(game==='secret')drawSecret();else drawPlay();}
   drawHearts(dt);
   if(state==='count'){const n=3-Math.floor(tNow-countT),k=(tNow-countT)%1;if(n>0)bigText(String(n),W/2,H*.42,Math.min(150,H*.22),'#fff',1+.25*Math.max(0,1-k*4));}
   else if(state==='play'){
     const pe=tNow-startT;if(pe<.9)bigText(UI[lang].go,W/2,H*.4,Math.min(110,H*.17),'#FFD84D',1+.3*Math.max(0,1-pe*4));
     if(camOK&&tNow-P.seenT>1){const fs=Math.max(15,Math.min(22,W*.026));bubble(UI[lang].find,W/2,H*.5,fs,'#FFF3C4');bubble(UI[lang].wait,W/2,H*.5+fs*2.6,fs*.8,'#fff');}
   }
-  if(state==='play'||state==='count')drawHud();
+  if(state==='play'&&banner&&tNow-banner.t<1.8){const k=tNow-banner.t,L=LEVELS[banner.lv-1];
+    bigText(UI[lang].level(banner.lv),W/2,H*.36,Math.min(96,H*.15),'#FFD84D',1+.3*Math.max(0,1-k*4));bubble(L[lang],W/2,H*.36+Math.min(96,H*.15)*.95,Math.max(18,Math.min(28,W*.03)),'#fff');}
+  if(state==='play'||state==='count'){if(game==='secret')drawSecretHud();else drawHud();}
   drawPops(dt);
 }
 
@@ -637,7 +772,7 @@ function render(dt){
   ]});
 }
 
-window.__S=()=>({state,turn,ti,turns,ref,P});
+window.__S=()=>({state,turn,ti,turns,ref,P,HG,game,lastRes,secretOpen});
 setLang(lang);
 document.fonts&&document.fonts.ready.then(()=>{buildPairs();buildLevels();});
 addEventListener('resize',()=>{});
