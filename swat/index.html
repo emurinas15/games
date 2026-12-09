@@ -1056,7 +1056,7 @@ function buildQueue(L){
   const N=items.length,t0=1.2,t1=53,gap=(t1-t0)/(N-1);   // spread over the minute, the last ones still with time to swat
   items.forEach((q,i)=>q.t=t0+i*gap+(i?(Math.random()-.5)*gap*.5:0));
   const thorns=[];for(let i=0;i<(L.thorns||0);i++)thorns.push({t:3+i*(49/Math.max(1,(L.thorns||1)-1))+(Math.random()-.5)*1.2,intro:!i&&L.intro==='m'});
-  return {queue:items,thorns,total:items.reduce((a,q)=>a+(q.type==='f'?3:PTS[q.type])*(q.pair?2:1),0)};   // 9 Dec: hot spiders give 8 but count 3 toward the 70% goal, so the goal stays as before and the extra 5 is a bonus
+  return {queue:items,thorns,total:items.reduce((a,q)=>a+PTS[q.type]*(q.pair?2:1),0)};   // 9 Dec (Edgar): hot spiders count their full 8 toward the 70% goal — the ice level is there to make the child do the Ice pose
 }
 // two spiders side by side above the head: one big-racket swat gets both. They don't dodge.
 function spawnPair(type){
