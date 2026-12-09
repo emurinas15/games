@@ -54,7 +54,7 @@ html,body{background:#3E9FC4}
       <div class="g-row" id="more-row"><span id="t-more">More on</span>
         <div class="seg" id="more-seg"><button data-v="L"></button><button data-v="R"></button></div></div>
       <div class="g-row"><span id="t-tilt">How far to tilt</span>
-        <div class="seg" id="tilt-seg"><button data-v="25"></button><button data-v="30"></button><button data-v="35"></button></div></div>
+        <div class="seg" id="tilt-seg"><button data-v="20"></button><button data-v="25"></button><button data-v="30"></button></div></div>
       <div class="g-row"><span id="t-hold">Hold</span>
         <div class="seg" id="hold-seg"><button data-v="2"></button><button data-v="3"></button><button data-v="5"></button></div></div>
       <div class="g-row"><span id="t-straight">Head straight</span>
@@ -109,10 +109,10 @@ const UI={
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
   g1:"A little pond with fish sits on top of the child's head, and two fishermen sit on swings above the ears. Ear down toward a fisherman (side bend of the neck) and his hook goes into the pond. Hold the tilt and the fish swim to the hook until one bites. Then the head comes back straight, and the fisherman pulls the fish up into his bucket. The splash scares the other fish to the other side of the pond, so the next fish is caught on the other side. The fisherman with no fish on his side is asleep. Score: the time it took to catch them all.",
   sides:"Sides",both:"Both",L:"Left ear",R:"Right ear",ratio:"Fish per side",r1:"Even",r2:"2 : 1",r3:"3 : 1",more:"More on",
-  tilt:"How far to tilt",t25:"A little",t30:"Medium",t35:"A lot",hold:"Hold",straight:"Head straight",s10:"Strict",s15:"Medium",s20:"Easy",
+  tilt:"How far to tilt",t20:"A little",t25:"Medium",t30:"A lot",hold:"Hold",straight:"Head straight",s10:"Strict",s15:"Medium",s20:"Easy",
   count:"Fish to catch",shownums:"Show numbers",music:"Music",amb:"Pond sounds",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
   g2:"★ Left and right are the child's own ears. The picture is a mirror, so the child's right ear is on the right of the screen. \"2 : 1\" with \"More on: Right ear\" = two fish with the right ear down, then one with the left, and so on. One side only: the other fisherman stays home, and every fish is caught with that ear down.",
-  g3:"★ How far to tilt is measured on the line between the eyes: A little 25°, Medium 30°, A lot 35°. Head straight = the head must come back to within this many degrees of the middle before the fish can be pulled up: Strict ±10°, Medium ±15°, Easy ±20° (the default). It is always at least 5° less than the tilt, so the child really comes back toward the middle.",
+  g3:"★ How far to tilt is measured on the line between the eyes: A little 20° (default), Medium 25°, A lot 30°. Head straight = the head must come back to within this many degrees of the middle before the fish can be pulled up: Strict ±10°, Medium ±15°, Easy ±20° (default). It is always at least 5° less than the tilt (so with a 20° tilt it is at most ±15°), so the child really comes back toward the middle.",
   g4:"★ Stand the phone upright at eye level, about 40–60 cm away, so the face and some space above the head are in the picture. Watch for the shoulder lifting toward the ear instead of the head tilting.",
   g5:"★ Show numbers is for the therapist: head tilt in degrees and the side. These are game estimates, not measurements.",
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0 · Splash: Oculus Audio Pack 01, CC BY 4.0",
@@ -125,10 +125,10 @@ const UI={
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
   g1:"על הראש של הילד יש בריכה קטנה עם דגים, ומעל האוזניים יושבים שני דייגים על נדנדות. מטים את האוזן אל אחד הדייגים (כפיפה צידית של הצוואר) והחכה שלו יורדת לבריכה. מחזיקים את ההטיה, והדגים שוחים אל החכה עד שאחד נתפס. אז מחזירים את הראש לישר, והדייג מושך את הדג לדלי שלו. ההתזה מבהילה את שאר הדגים, והם שוחים לצד השני של הבריכה, כך שהדג הבא נתפס בצד השני. הדייג שאין דגים בצד שלו ישן. הניקוד: הזמן שלקח לתפוס את כולם.",
   sides:"צדדים",both:"שניהם",L:"אוזן שמאל",R:"אוזן ימין",ratio:"דגים לכל צד",r1:"שווה",r2:"2 : 1",r3:"3 : 1",more:"יותר ב־",
-  tilt:"כמה להטות",t25:"קצת",t30:"בינוני",t35:"הרבה",hold:"החזקה",straight:"ראש ישר",s10:"מדויק",s15:"בינוני",s20:"קל",
+  tilt:"כמה להטות",t20:"קצת",t25:"בינוני",t30:"הרבה",hold:"החזקה",straight:"ראש ישר",s10:"מדויק",s15:"בינוני",s20:"קל",
   count:"כמה דגים",shownums:"להציג מספרים",music:"מוזיקה",amb:"צלילי בריכה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
   g2:"★ ימין ושמאל הם האוזניים של הילד עצמו. התמונה היא מראה, ולכן האוזן הימנית של הילד נמצאת בצד ימין של המסך. ״2 : 1״ עם ״יותר ב־: אוזן ימין״ = שני דגים עם אוזן ימין למטה, אחר כך אחד עם שמאל, וחוזר חלילה. צד אחד בלבד: הדייג השני נשאר בבית, וכל הדגים נתפסים עם האוזן הזאת למטה.",
-  g3:"★ ההטיה נמדדת על הקו שבין העיניים: קצת 25°, בינוני 30°, הרבה 35°. ראש ישר = הראש צריך לחזור עד כמה מעלות מהאמצע לפני שאפשר למשוך את הדג: מדויק ±10°, בינוני ±15°, קל ±20° (ברירת המחדל). תמיד לפחות 5° פחות מההטיה, כדי שהילד באמת יחזור לכיוון האמצע.",
+  g3:"★ ההטיה נמדדת על הקו שבין העיניים: קצת 20° (ברירת מחדל), בינוני 25°, הרבה 30°. ראש ישר = הראש צריך לחזור עד כמה מעלות מהאמצע לפני שאפשר למשוך את הדג: מדויק ±10°, בינוני ±15°, קל ±20° (ברירת המחדל). תמיד לפחות 5° פחות מההטיה (כך שבהטיה של 20° הוא לכל היותר ±15°), כדי שהילד באמת יחזור לכיוון האמצע.",
   g4:"★ העמידו את הטלפון ישר בגובה העיניים, במרחק של כ־40–60 ס״מ, כך שהפנים ומעט מקום מעל הראש נראים בתמונה. שימו לב שהכתף לא עולה אל האוזן במקום שהראש יטה.",
   g5:"★ להציג מספרים – למטפל: הטיית הראש במעלות והצד. אלה הערכות של המשחק, לא מדידות.",
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי כלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0 · התזה: Oculus Audio Pack 01, ‏CC BY 4.0",
@@ -146,7 +146,7 @@ const pick=(k,def,ok)=>{const v=LS.get(k,def);return ok.includes(v)?v:def;};
 let sides=pick('fi-sides','both',['both','L','R']);
 let ratio=+pick('fi-ratio','1',['1','2','3']);
 let more=pick('fi-more','R',['L','R']);
-let tiltGoal=+pick('fi-tilt2','25',['25','30','35']);
+let tiltGoal=+pick('fi-tilt3','20',['20','25','30']);
 let holdS=+pick('fi-hold','3',['2','3','5']);
 let straightPct=+pick('fi-straight2','20',['10','15','20']);
 let fishGoal=+pick('fi-count','10',['6','10','16']);
@@ -185,7 +185,7 @@ const bindSeg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.
 bindSeg('sides-seg',v=>{sides=v;LS.set('fi-sides',v);});
 bindSeg('ratio-seg',v=>{ratio=+v;LS.set('fi-ratio',v);});
 bindSeg('more-seg',v=>{more=v;LS.set('fi-more',v);});
-bindSeg('tilt-seg',v=>{tiltGoal=+v;LS.set('fi-tilt2',v);});
+bindSeg('tilt-seg',v=>{tiltGoal=+v;LS.set('fi-tilt3',v);});
 bindSeg('hold-seg',v=>{holdS=+v;LS.set('fi-hold',v);});
 bindSeg('straight-seg',v=>{straightPct=+v;LS.set('fi-straight2',v);});
 bindSeg('count-seg',v=>{fishGoal=+v;LS.set('fi-count',v);});
@@ -228,7 +228,8 @@ function drawFish(c,x,y,s,col,dir=1,t=0,o={}){
    o.sleep 0..1, o.happy 0..1, o.pull 0..1 (rod pulled up), o.wave, o.t */
 function drawFisherman(c,x,y,s,d,o={}){
   const f=FM[d<0?0:1],lw=Math.max(2.2,s*.045),t=o.t||0,sl=o.sleep||0,bob=Math.sin(t*(sl>.5?1.2:2.2))*s*.02;
-  c.save();c.translate(x,y+bob);c.rotate(o.rot||0);c.scale(o.out?d:-d,1);   // o.out: back to back, facing out
+  const sj=o.startle?-Math.sin(Math.min(1,o.startle*2.2)*Math.PI)*s*.32:0,shk=o.startle?Math.sin(o.startle*60)*(1-o.startle)*.12:0;   // startle: a jump + shiver
+  c.save();c.translate(x,y+bob);c.rotate((o.rot||0)+shk);c.translate(0,sj);c.scale(o.out?d:-d,1);   // o.out: back to back, facing out
   // legs + boots dangling under the plank
   for(const k of [-1,1]){const sw=Math.sin(t*2+k)*s*.05*(1-sl);
     limb(c,k*s*.12,s*.36,k*s*.14+sw,s*.66,k*s*.16,s*.5,s*.12,lw,'#4A5A8A');
@@ -251,6 +252,7 @@ function drawFisherman(c,x,y,s,d,o={}){
   // eyes
   for(const k of [-1,1]){const ex=k*s*.09+s*.03,ey=-s*.02;
     if(sl>.5){c.strokeStyle=INK;c.lineWidth=lw*1.1;c.beginPath();c.arc(ex,ey,s*.04,.2*Math.PI,.8*Math.PI);c.stroke();}
+    else if(o.startle){c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=lw*.9;c.beginPath();c.arc(ex,ey,s*.065,0,7);c.fill();c.stroke();c.fillStyle=INK;c.fill(ell(ex,ey,s*.028,s*.028));}
     else if(o.happy>.5){c.strokeStyle=INK;c.lineWidth=lw*1.1;c.beginPath();c.arc(ex,ey+s*.01,s*.045,Math.PI*1.1,Math.PI*1.9);c.stroke();}
     else{c.fillStyle=INK;c.fill(ell(ex,ey,s*.04,s*.05));c.fillStyle='#fff';c.fill(ell(ex+s*.014,ey-s*.02,s*.015,s*.015));}
     c.fillStyle='rgba(255,130,150,.5)';c.fill(ell(k*s*.16+s*.03,s*.07,s*.05,s*.032));}
@@ -263,6 +265,8 @@ function drawFisherman(c,x,y,s,d,o={}){
   else{const h=new Path2D();h.moveTo(-s*.27,-s*.1);h.quadraticCurveTo(-s*.26,-s*.42,0,-s*.42);h.quadraticCurveTo(s*.26,-s*.42,s*.27,-s*.1);h.closePath();sticker(c,h,'#E2574C',lw);
     sticker(c,new Path2D(`M${-s*.28} ${-s*.16} h${s*.56} v${s*.09} h${-s*.56} Z`),'#F6EEE0',lw*.8);sticker(c,ell(0,-s*.46,s*.07,s*.07),'#F6EEE0',lw*.8);}
   c.restore();
+  if(o.startle){c.save();c.font=`900 ${Math.round(s*.42)}px Grandstander,Fredoka,sans-serif`;c.textAlign='center';c.lineWidth=Math.max(3,s*.07);c.strokeStyle=INK;c.fillStyle='#FFD84D';
+    c.globalAlpha=Math.min(1,(1-o.startle)*3);c.strokeText('!',s*.05,-s*.95);c.fillText('!',s*.05,-s*.95);c.restore();}
   c.restore();
 }
 /* the bucket hangs on the outside of the swing; n = fish in it */
@@ -324,16 +328,17 @@ function pondOf(A,w,h){
   const b0=top+Math.max(16,ph*.16),b1=Math.max(b0+40,Math.min(top+ph*.78,h-100));
   return {top,b0,b1,w,h};
 }
+const fishSize=(P,w)=>Math.min(w*.15,(P.b1-P.b0)*.55,110);
 const fishX=(P,u)=>P.w/2+u*P.w*.46, fishY=(P,v)=>P.b0+v*(P.b1-P.b0);
 function fishermanOf(F,d,w,top){
-  const s0=F.rx*1.0*(SEE.on?1.1:1);let s=s0,dy=0;
-  const seat=faceTo(F,d*F.rx*.5,-F.ry*1.14);
-  s=Math.min(s,(d>0?w-8-seat.x:seat.x-8)/1.25);   // the rod tip stays on the screen
+  const s0=F.rx*.86*(SEE.on?1.1:1);let s=s0,dy=0;
+  const seat=faceTo(F,d*s0*.3,-F.ry*1.14);   // back to back in the middle of the head (9 Dec, Edgar)
+  s=Math.min(s,(d>0?w-8-seat.x:seat.x-8)/1.05);   // the rod tip stays on the screen
   s=Math.min(s,(seat.y-top)/1.4);                   // the hat stays under the score
   if(s<s0*.55){s=s0*.55;dy=Math.max(0,top-(seat.y-1.4*s));}
   s=Math.max(s,14);
   const st={x:seat.x,y:seat.y+dy},ctr=rotPt(st,F.rot,0,-s*.42);
-  return {x:ctr.x,y:ctr.y,s,rot:F.rot,tip:rotPt(ctr,F.rot,d*s*1.2,-s*.5),butt:rotPt(ctr,F.rot,d*s*.12,s*.16),bucket:rotPt(st,F.rot,d*s*.66,s*.05)};
+  return {x:ctr.x,y:ctr.y,s,rot:F.rot,tip:rotPt(ctr,F.rot,d*s*1.0,-s*.5),butt:rotPt(ctr,F.rot,d*s*.12,s*.16),bucket:rotPt(st,F.rot,d*s*.62,s*.12)};
 }
 let hookU=[-.6,.6];
 const HV=.38;   // depth of the hook in the pond (0 = just under the surface, 1 = bottom of the fish zone)
@@ -341,7 +346,7 @@ const HV=.38;   // depth of the hook in the pond (0 = just under the surface, 1 
 
 /* ================= GAME ================= */
 let state='menu',tNow=0,score=0,countT=0,lastNew=false;
-let anchor=null,phase='fish',active=1,pi=0,pattern=[1],hold=0,straightT=0,reelT=0,hooked=null,idleT=0,caught=[0,0],
+let startleT=[-9,-9],circR={u:.15,v:.4},anchor=null,phase='fish',active=1,pi=0,pattern=[1],hold=0,straightT=0,reelT=0,hooked=null,idleT=0,caught=[0,0],
     drop=[0,0],wake=[0,0],happyT=[-9,-9],bucketT=[-9,-9],grumpT=[-9,-9],fish=[],splashes=[],stars=[],fleeT=-9,lastHoldTick=0,endT=-1;
 const sideIdx=d=>d<0?0:1;
 function buildPattern(){
@@ -357,7 +362,7 @@ async function play(){
   audio();loadSamples(S.AC,{kalimba:NOTES});loadSplash();SFX.go();musicStart();
   $('start').hidden=true;$('end').hidden=true;
   score=0;caught=[0,0];pi=0;buildPattern();active=pattern[0];phase='fish';hold=0;straightT=0;hooked=null;idleT=0;endT=-1;
-  drop=[0,0];wake=[active<0?1:0,active>0?1:0];happyT=[-9,-9];bucketT=[-9,-9];splashes=[];stars=[];fakeRoll=0;anchor=null;resetFish();
+  drop=[0,0];wake=[active<0?1:0,active>0?1:0];startleT=[-9,-9];happyT=[-9,-9];bucketT=[-9,-9];splashes=[];stars=[];fakeRoll=0;anchor=null;resetFish();
   $('score').textContent='0';$('caught').textContent='0/'+fishGoal;loadBest();$('hud').classList.add('on');
   if(!camTried&&!BOT){
     camTried=true;msg('ready');state='ready';
@@ -381,6 +386,7 @@ function splashSnd(v=.5,rate=1){const a=S.AC;if(!a||!S.sfxOn||!S.soundOn)return;
 function plop(){tone({f0:900,f1:260,dur:.12,type:'sine',vol:.18});noise({dur:.06,vol:.12,freq:2500,type:'highpass'});}
 function reelSnd(){for(let i=0;i<10;i++)noise({dur:.025,vol:.22,freq:3200,type:'highpass',at:i*.06});tone({f0:300,f1:900,dur:.6,type:'triangle',vol:.06});}
 function hooray(pan=0){[0,.12,.24].forEach((d,i)=>tone({f0:520+i*130,f1:700+i*160,dur:.16,type:'triangle',vol:.13,at:d}));}
+function startleSnd(){tone({f0:300,f1:900,dur:.18,type:'triangle',vol:.14});for(let i=0;i<6;i++)noise({dur:.03,vol:.18,freq:4200,type:'highpass',at:.05+i*.05});}
 function snore(){tone({f0:120,f1:90,dur:.6,type:'sawtooth',vol:.05,filter:500});noise({dur:.5,vol:.08,freq:600,at:.65});}
 
 function endGame(){
@@ -415,6 +421,9 @@ function stepFish(dt,hookOn,holdK){
     const lo=sides==='both'?.12:-.2;
     if(f.re<=0||Math.hypot(f.tu-f.u,f.tv-f.v)<.06){f.tu=active*(lo+Math.random()*(.92-lo));f.tv=.05+Math.random()*.9;f.re=1.8+Math.random()*2.5;}
     let tu=f.tu,tv=f.tv,sp=fleeing?1.4:.32;
+    if(hooked&&(phase==='hooked'||phase==='reel')){   // a fish bit: the others swim round it in a little circle
+      const others=fish.filter(x=>x!==hooked),j=others.indexOf(f),a=j/others.length*Math.PI*2+tNow*1.1;
+      tu=hu+Math.cos(a)*circR.u;tv=hv+Math.sin(a)*circR.v;sp=1.1;}
     if(hookOn&&holdK>0){const k=Math.min(1,.25+holdK);tu=tu+(hu-tu)*k;tv=tv+(hv-tv)*k;sp=.32+holdK*.5;}
     const du=tu-f.u,dv=tv-f.v,dd=Math.hypot(du,dv)||1;
     f.vu+=((du/dd)*sp*Math.min(1,dd*3)-f.vu)*Math.min(1,dt*3);f.vv+=((dv/dd)*sp*Math.min(1,dd*3)-f.vv)*Math.min(1,dt*3);
@@ -457,7 +466,7 @@ function playStep(dt,now){
   if(!anchor)anchor={cx:F.cx,cy:F.cy,rx:F.rx,ry:F.ry};
   else if(!lost&&Math.abs(roll)<straightDeg()+2){const k=Math.min(1,dt*1.2);for(const key of ['cx','cy','rx','ry'])anchor[key]+=(F[key]-anchor[key])*k;}
   const toward=d=>roll*d, zone=straightDeg(), ai=sideIdx(active);
-  HUDB=hudBottom();const P=pondOf(anchor,W,H);
+  HUDB=hudBottom();const P=pondOf(anchor,W,H);{const R=fishSize(P,W)*1.35;circR={u:R/(W*.46),v:R/Math.max(40,P.b1-P.b0)};}
   for(const d of [-1,1])hookU[sideIdx(d)]=Math.max(-.95,Math.min(.95,(fishermanOf(F,d,W,HUDB).tip.x-W/2)/(W*.46)));
   let key='';
   for(const d of [-1,1]){const i=sideIdx(d);const awake=(sides==='both'||sides===(d<0?'L':'R'))&&(d===active);wake[i]+=((awake?1:0)-wake[i])*Math.min(1,dt*3);}
@@ -502,6 +511,7 @@ function playStep(dt,now){
       else{
         pi++;const next=pattern[pi%pattern.length];
         splashAt({x:fishX(P,hookU[ai]),y:P.top},12,W*.06);splashSnd(.3,1.1);
+        if(next!==active){const ni=sideIdx(next);setTimeout(()=>{if(state!=='play')return;startleT[ni]=tNow;bucketT[ni]=tNow;startleSnd();},450);}
         active=next;fleeT=tNow;for(const f of fish)f.re=0;
         setTimeout(()=>{if(state==='play'&&fish.length<5){fish.push(newFish(active*.9,.15,true));plop();}},1300);
         phase='fish';idleT=0;
@@ -544,7 +554,7 @@ function drawWorld(c,o){
   const {F,A,t,w,h}=o,top=o.top??HUDB,P=pondOf(A,w,h);
   const show=d=>o.sides==='both'||o.sides===(d<0?'L':'R');
   drawPond(c,P,t,o.see);
-  const fsz=Math.min(w*.15,(P.b1-P.b0)*.55,110)*(o.see?1.15:1);
+  const fsz=fishSize(P,w)*(o.see?1.15:1);
   for(const f of o.fish){if(f===o.hooked&&o.phase==='reel')continue;
     const jump=f.enter?-Math.sin((1-f.enter)*Math.PI)*fsz*1.6:0;
     drawFish(c,fishX(P,f.u),fishY(P,f.v)+jump,fsz*f.size,f.col,f.dir,f.ph,{fast:f===o.hooked,rot:f===o.hooked?Math.sin(t*14)*.3:0});}
@@ -575,8 +585,9 @@ function drawWorld(c,o){
     c.strokeStyle='#8A5A34';c.lineWidth=p.s*.08;c.stroke();
     const hap=t-(o.happyT?o.happyT[i]:-9)<1.6,pull=o.phase==='reel'&&d===o.active?Math.min(1,o.reelT/.3):0;
     if(o.see&&d===o.active&&o.phase!=='reel')SEE.halo(c,p.x,p.y,p.s*1.1);
-    drawFisherman(c,p.x,p.y,p.s,d,{t:t+i*2,sleep:1-o.wake[i],happy:hap?1:0,pull,rot:p.rot,out:true,sit:true});
-    drawBucket(c,p.bucket.x,p.bucket.y,p.s*.5,o.caught[i],t+i,Math.max(0,1-(t-(o.bucketT?o.bucketT[i]:-9))/.5));
+    const sk=(t-(o.startleT?o.startleT[i]:-9))/.9,st=sk>=0&&sk<1?sk:0;
+    drawFisherman(c,p.x,p.y,p.s,d,{t:t+i*2,sleep:1-o.wake[i],happy:hap?1:0,pull,rot:p.rot,out:true,sit:true,startle:st});
+    drawBucket(c,p.bucket.x,p.bucket.y,p.s*.5,o.caught[i],t+i,Math.max(0,1-(t-(o.bucketT?o.bucketT[i]:-9))/.8));
     if(o.wake[i]<.5&&o.sides==='both')drawZ(c,p.x-d*p.s*.1,p.y-p.s*.7,p.s,t+i);
   }
 }
@@ -596,7 +607,7 @@ function render(dt){
     const menu=state==='menu';
     if(menu||state==='count')for(const d of [-1,1])hookU[sideIdx(d)]=Math.max(-.95,Math.min(.95,(fishermanOf(F,d,W,HUDB).tip.x-W/2)/(W*.46)));
     drawWorld(ctx,{F,A,top:HUDB,t:tNow,w:W,h:H,sides,active,drop:menu?[Math.sin(demoT*.7)<-.75?1:0,Math.sin(demoT*.7)>.75?1:0]:drop,
-      hold:hold/holdS,phase,reelT,hooked,fish,caught,wake:menu?[1,1]:wake,happyT,bucketT,see:SEE.on});
+      hold:hold/holdS,phase,reelT,hooked,fish,caught,wake:menu?[1,1]:wake,happyT,bucketT,startleT,see:SEE.on});
   }
   splashes=splashes.filter(o=>(o.life-=dt)>0);
   for(const o of splashes){o.vy+=o.r*60*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;ctx.fillStyle='rgba(220,245,255,.95)';ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.fill();ctx.stroke();}
