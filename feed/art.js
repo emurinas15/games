@@ -96,15 +96,28 @@ export function drawFace(c, id, x, y, r, o = {}) {
 export function drawFood(c, id, x, y, s, rot = 0) {
   const L = Math.max(2, s * .08);
   c.save(); c.translate(x, y); c.rotate(rot);
-  if (id === 'hay') {   // a hay bale with straws poking out and two red strings
-    c.strokeStyle = INK; c.lineWidth = L * .7; c.lineCap = 'round';
-    for (const [x0, y0, x1, y1] of [[-.5, -.2, -.66, -.34], [-.48, .1, -.66, .14], [.5, -.12, .68, -.26], [.48, .16, .66, .24], [-.1, -.36, -.16, -.55], [.2, -.36, .3, -.52]]) {
-      c.strokeStyle = INK; c.lineWidth = L * 1.6; c.beginPath(); c.moveTo(s * x0, s * y0); c.lineTo(s * x1, s * y1); c.stroke();
-      c.strokeStyle = '#F2C94C'; c.lineWidth = L * .7; c.beginPath(); c.moveTo(s * x0, s * y0); c.lineTo(s * x1, s * y1); c.stroke(); }
-    const b = new Path2D(); b.roundRect(-s * .55, -s * .38, s * 1.1, s * .76, s * .16); sticker(c, b, '#F2C94C', L);
-    c.strokeStyle = '#C99A2E'; c.lineWidth = L * .55;
-    for (const k of [-.24, -.08, .08, .24]) { c.beginPath(); c.moveTo(-s * .45, s * k); c.lineTo(s * .45, s * k + s * .02); c.stroke(); }
-    for (const k of [-.25, .25]) { const r = new Path2D(); r.roundRect(s * k - s * .05, -s * .38, s * .1, s * .76, s * .03); sticker(c, r, '#E85D5D', L * .7); }
+  if (id === 'hay') {   // a soft pile of hay with loose straws (Edgar 9 Dec: a pile, not a bale)
+    const straw = (x0, y0, x1, y1, col = '#F2C94C') => { c.lineCap = 'round';
+      c.strokeStyle = INK; c.lineWidth = L * 1.7; c.beginPath(); c.moveTo(s * x0, s * y0); c.lineTo(s * x1, s * y1); c.stroke();
+      c.strokeStyle = col; c.lineWidth = L * .75; c.beginPath(); c.moveTo(s * x0, s * y0); c.lineTo(s * x1, s * y1); c.stroke(); };
+    // straws poking out behind the pile
+    straw(-.3, -.2, -.5, -.55); straw(.05, -.3, .02, -.68); straw(.25, -.25, .48, -.58, '#E8B84A'); straw(-.05, -.3, -.22, -.62, '#E8B84A'); straw(.4, -.05, .66, -.22);
+    // the mound: a wide dome with a tufty top edge
+    const m = new Path2D(); m.moveTo(-s * .66, s * .38);
+    const tufts = [[-.62, .05], [-.48, -.2], [-.3, -.33], [-.1, -.4], [.12, -.38], [.32, -.3], [.5, -.15], [.64, .08]];
+    let px = -.66, py = .38;
+    for (const [tx, ty] of tufts) { m.quadraticCurveTo(s * ((px + tx) / 2 - .02), s * ((py + ty) / 2 - .12), s * tx, s * ty); px = tx; py = ty; }
+    m.quadraticCurveTo(s * .72, s * .25, s * .66, s * .38); m.quadraticCurveTo(0, s * .48, -s * .66, s * .38); m.closePath();
+    sticker(c, m, '#F2C94C', L);
+    c.save(); c.clip(m);
+    c.fillStyle = '#E0AE3A'; c.fill(ell(0, s * .42, s * .7, s * .16));   // shade at the bottom
+    c.strokeStyle = '#C99A2E'; c.lineWidth = L * .55; c.lineCap = 'round';
+    for (const [x0, y0, x1, y1] of [[-.45, .0, -.25, -.18], [-.2, .05, .02, -.22], [.08, .1, .3, -.12], [.32, .12, .5, -.05], [-.5, .25, -.3, .08], [-.12, .28, .1, .1], [.2, .3, .42, .15], [-.32, -.15, -.12, -.3], [.1, -.2, .26, -.3]]) {
+      c.beginPath(); c.moveTo(s * x0, s * y0); c.quadraticCurveTo(s * ((x0 + x1) / 2), s * ((y0 + y1) / 2 - .05), s * x1, s * y1); c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.4)'; c.fill(ell(-s * .22, -s * .18, s * .14, s * .06, -.4));
+    c.restore();
+    // a few loose straws in front
+    straw(-.55, .4, -.3, .32, '#E8B84A'); straw(.3, .42, .56, .36);
   } else if (id === 'meat') {
     const bone = new Path2D(); bone.moveTo(s * .05, s * .05); bone.lineTo(s * .38, s * .38);
     c.lineCap = 'round'; c.lineWidth = s * .2 + L * 2; c.strokeStyle = INK; c.stroke(bone); c.lineWidth = s * .2; c.strokeStyle = '#FFF8EC'; c.stroke(bone);
