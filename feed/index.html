@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Feed the Animals · Bamboo Physio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;900&family=Fredoka:wght@500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+.stopx{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:7;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--ink);font:900 20px Fredoka,sans-serif;box-shadow:0 3px 0 var(--ink);display:none;cursor:pointer}
+.stopx.on{display:block}
+.skipb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:7;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 18px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);display:none;cursor:pointer}
+.skipb.on{display:block}
+.snd.cast{font-size:19px}
+.pairs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 10px}
+.pair{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:0 3px 0 var(--ink);padding:2px 4px 3px;cursor:pointer;font:700 12px Fredoka,sans-serif;color:var(--ink)}
+.pair canvas{width:96px;height:48px;display:block}
+.pair:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.levels.lvs{flex-wrap:wrap;max-width:560px;margin:4px auto 10px}
+.levels.lvs .lv{flex:0 0 calc(25% - 8px);max-width:none;padding:3px 2px 5px}
+.levels.lvs .lv canvas{width:72px;height:46px}
+.lv b{display:block;font:700 12.5px/1.15 Fredoka,sans-serif}
+.btn2{display:block;margin:10px auto 0;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 18px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.btn2:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.row2{display:flex;gap:10px;justify-content:center}
+.row2 .btn2{margin:10px 0 0}
+.sub-end{font:700 17px Fredoka,sans-serif;margin:0 0 10px;text-align:center}
+.sl{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 8px}
+.sl input{flex:1;-webkit-appearance:none;appearance:none;height:16px;border:3px solid var(--ink);border-radius:999px;background:#fff;margin:0;touch-action:pan-x}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;background:var(--sun);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.sl input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--sun);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.sl b{min-width:92px;text-align:center;background:#FFF1B8;border:3px solid var(--ink);border-radius:16px;padding:2px 8px;font:700 16px Fredoka,sans-serif;white-space:nowrap}
+.sl-lab{font:700 15px Fredoka,sans-serif;margin-top:6px}
+body.casting .toast{visibility:hidden}
+@media (max-height:520px){
+  .card{padding:10px 14px 8px}
+  h1{font-size:26px}
+  .sub{display:none}
+  .btn{font-size:24px;padding:6px 0 5px}
+  .note{margin:6px 4px 2px}
+  #end .note{display:none}
+  .big-score{font-size:46px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted></video>
+
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 33 C 10 20, 20 9, 34 6 C 33 20, 24 31, 8 33 Z" fill="#7DCB6B" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 30 C 17 23, 23 16, 29 11" fill="none" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/></svg><span>Bamboo Physio</span></div>
+  <div class="tr"><button class="snd cast" id="cast">📺</button><button class="snd" id="snd" aria-pressed="false">🔊</button>
+  <div class="lang"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-he" aria-pressed="false">עב</button></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<button class="stopx" id="stopx" aria-label="Stop">✕</button>
+<button class="skipb" id="skipb"></button>
+
+<div class="card home" id="start">
+  <h1 id="t-title">Feed the Animals</h1>
+  <p class="sub" id="t-sub"></p>
+  <div class="pairs" id="pairs"></div>
+  <button class="btn" id="play"><span id="t-play">Play</span></button>
+  <div class="levels lvs" id="levels"></div>
+  <p class="note" id="t-privacy"></p>
+  <details id="grown">
+    <summary id="t-grown">For grown-ups</summary>
+    <div class="g-body">
+      <div class="sl-lab" id="t-hold"></div>
+      <div class="sl"><input type="range" id="hold" min="1" max="5" step="0.5"><b id="hold-v"></b></div>
+      <div class="sl-lab" id="t-per"></div>
+      <div class="sl"><input type="range" id="per" min="2" max="8" step="1"><b id="per-v"></b></div>
+      <div class="g-row"><span id="t-choice">Animals to choose from (level 4)</span>
+        <div class="seg" id="choice-seg"><button data-v="2">2</button><button data-v="3">3</button></div></div>
+      <div class="g-row"><span id="t-music">Music</span>
+        <div class="seg" id="music-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-sfx">Sound effects</span>
+        <div class="seg" id="sfx-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <p id="t-g1"></p>
+      <p id="t-g2"></p>
+      <p id="t-g3"></p>
+      <p class="mini" id="t-legal"></p>
+    </div>
+  </details>
+</div>
+
+<div class="card" id="end" hidden>
+  <h1 id="t-over"></h1>
+  <div class="big-score" dir="ltr"><span id="final">0</span></div>
+  <div class="sub-end" id="endsub"></div>
+  <button class="btn" id="next"><span id="t-next">Next level</span></button>
+  <div class="row2"><button class="btn2" id="again"></button><button class="btn2" id="menu"></button></div>
+  <p class="note" id="t-privacy2"></p>
+</div>
+
+<script type="module">
+/* Feed the Animals — Edgar 8–9 Dec 2026.
+   Played on hands and knees (6-point kneel), facing a tablet or phone that leans against the wall on the floor.
+   Each turn a food appears on one hand (hands take turns: right, left, right…). The child lifts that hand and brings
+   the food to the right animal at the top of the screen, and holds it there (1 s by default; grown-ups 1–5 s).
+   The other hand has to stay on the floor — if it lifts, the hold stops until it is back down.
+   Levels: 1 same-side corner · 2 top middle · 3 the other corner (crossing the midline) · 4 which animal? (2 or 3
+   animals in the corners) · 5–8 moving animals: up and down, side to side, wavy, anywhere in the top third.
+   Pose tracking sees only the upper body (from the front the knees and feet are hidden), so the game doesn't check
+   kneeling vs. bear stance — the grown-up decides. Nothing is recorded or sent. */
+import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,camLoad,timeoutP,fmtTime,lockOn} from '../shared/kit.js';
+import {setupCast} from '../shared/cast.js';
+import {setupHowTo,ease} from '../shared/howto.js';
+import {ANIMALS,drawFace,drawFood,drawCrawlKid} from './art.js';
+
+const LEVELS=[
+ {id:1,en:'Same side',he:'אותו צד'},
+ {id:2,en:'Top middle',he:'למעלה באמצע'},
+ {id:3,en:'Cross over',he:'לצד השני'},
+ {id:4,en:'Which animal?',he:'איזו חיה?'},
+ {id:5,en:'Up & down',he:'למעלה ולמטה'},
+ {id:6,en:'Side to side',he:'מצד לצד'},
+ {id:7,en:'Wavy',he:'בגלים'},
+ {id:8,en:'Anywhere',he:'לכל מקום'}
+];
+const UI={
+ en:{title:"Feed the Animals",sub:"Bring each food to the animal that eats it!",play:"Play",
+  privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
+  hold:"Hold the food at the animal",sec:n=>n+(n==1?" second":" seconds"),per:"Feeds for each hand",feeds:n=>n+" each hand",choice:"Animals to choose from (level 4)",
+  music:"Music",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
+  g1:"The child is on hands and knees, facing the screen. Each turn a food appears on one hand — the hands take turns (right, left, right…), the same number of feeds for each hand. The child lifts that hand, brings the food to the animal that eats it and holds it there until the ring fills. The other hand must stay on the floor: if it lifts, the ring stops until it is back down. Levels: 1 the corner on the same side · 2 the top middle · 3 the other corner (crossing the midline) · 4 which animal? 2 or 3 animals in the corners, the child has to pick the right one · 5–8 the animal moves: up and down, side to side, in waves, anywhere in the top third.",
+  g2:"★ Setup: put the tablet (or phone, sideways) on the floor, leaning against the wall and tilted up, about 1 metre in front of the child. Before the game an outline shows where to be: face, shoulders and hands in the picture. Fit into it and hold still until it fills green.",
+  g3:"★ The camera sees only the upper body — the knees and feet are hidden behind the body — so the game can't tell kneeling from bear stance (knees lifted). You choose the position; a longer hold makes it harder.",
+  legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio",
+  ready:"Getting ready…",go:"Go!",turn:"Turn the screen sideways to play",nocam:"No camera here. Drag your finger to move the hand.",aria:"Game area",
+  find:"Get on hands and knees in front of the screen",closer:"Come a little closer",back:"Move back a little",middle:"Move to the middle",tiltUp:"Tilt the screen up a little",tiltDown:"Tilt the screen down a little",hold2:"Hold still…",great:"Great!",skip:"Start anyway",
+  lift:n=>"Feed the "+n+"!",down:"Other hand on the floor!",notMe:"Not my food!",wait:"The animals are waiting…",showHand:"Lift the hand with the food",
+  level:n=>"Level "+n,fed:"All fed!",time:t=>"Time: "+t,next:"Next level",again:"Play again",menu:"Menu",allDone:"You did all the levels!"},
+ he:{title:"מאכילים את החיות",sub:"הביאו כל אוכל לחיה שאוכלת אותו!",play:"שחקו",
+  privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
+  hold:"להחזיק את האוכל ליד החיה",sec:n=>(n==1?"שנייה אחת":n+" שניות"),per:"האכלות לכל יד",feeds:n=>n+" לכל יד",choice:"מספר חיות לבחירה (שלב 4)",
+  music:"מוזיקה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
+  g1:"הילד בעמידת שש (ידיים וברכיים), מול המסך. בכל תור מופיע אוכל על אחת הידיים — הידיים מתחלפות לסירוגין (ימין, שמאל, ימין…), אותו מספר האכלות לכל יד. הילד מרים את היד, מביא את האוכל לחיה שאוכלת אותו ומחזיק שם עד שהטבעת מתמלאת. היד השנייה חייבת להישאר על הרצפה: אם היא מתרוממת, הטבעת עוצרת עד שהיד חוזרת למטה. שלבים: 1 הפינה באותו צד · 2 למעלה באמצע · 3 הפינה בצד השני (חציית קו האמצע) · 4 איזו חיה? 2 או 3 חיות בפינות, צריך לבחור את הנכונה · 5–8 החיה זזה: למעלה ולמטה, מצד לצד, בגלים, לכל מקום בשליש העליון.",
+  g2:"★ הכנה: מניחים את הטאבלט (או טלפון לרוחב) על הרצפה, נשען על הקיר ומוטה למעלה, כמטר לפני הילד. לפני המשחק צורה מראה איפה להיות: פנים, כתפיים וידיים בתמונה. נכנסים לצורה ומחזיקים בלי לזוז עד שהיא מתמלאת בירוק.",
+  g3:"★ המצלמה רואה רק את פלג הגוף העליון — הברכיים וכפות הרגליים מוסתרות מאחורי הגוף — ולכן המשחק לא מבדיל בין עמידת שש לעמידת דוב (ברכיים באוויר). אתם בוחרים את התנוחה; החזקה ארוכה יותר מקשה.",
+  legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio",
+  ready:"מתכוננים…",go:"יוצאים!",turn:"סובבו את המסך לרוחב כדי לשחק",nocam:"אין כאן מצלמה. גררו את האצבע כדי להזיז את היד.",aria:"אזור המשחק",
+  find:"עמדו על ידיים וברכיים מול המסך",closer:"התקרבו קצת",back:"התרחקו קצת",middle:"זוזו לאמצע",tiltUp:"הטו קצת את המסך למעלה",tiltDown:"הטו קצת את המסך למטה",hold2:"להחזיק ככה…",great:"מעולה!",skip:"להתחיל בכל זאת",
+  lift:n=>"האכילו את ה"+n+"!",down:"היד השנייה על הרצפה!",notMe:"זה לא האוכל שלי!",wait:"החיות מחכות…",showHand:"הרימו את היד עם האוכל",
+  level:n=>"שלב "+n,fed:"כולם שבעים!",time:t=>"זמן: "+t,next:"לשלב הבא",again:"עוד פעם",menu:"תפריט",allDone:"עברתם את כל השלבים!"}
+};
+
+let lang=LS.get('bamboo-lang','en'); if(!UI[lang])lang='en';
+let level=+LS.get('fd-level','1')||1; if(level<1||level>8)level=1;
+let holdS=+LS.get('fd-hold','1')||1; holdS=Math.min(5,Math.max(1,holdS));
+let perHand=+LS.get('fd-per','4')||4; perHand=Math.min(8,Math.max(2,perHand));
+let choiceN=LS.get('fd-choice','2')==='3'?3:2;
+const QS=new URLSearchParams(location.search),BOT=QS.has('bot'),FAKE=QS.has('fake')||BOT,SPEEDUP=+QS.get('speedup')||1;   // ?fake = finger is the hand; ?bot = plays by itself (testing)
+if(FAKE&&QS.get('level'))level=+QS.get('level');
+S.track='folk';
+const syncSound=bindSound(()=>UI[lang]);
+let casting=false;
+const cast=setupCast({canvas:$('c'),button:$('cast'),lang:()=>lang,sound:()=>(audio(),S),onChange:v=>{casting=v;document.body.classList.toggle('casting',v);}});
+const A=id=>ANIMALS.find(a=>a.id===id);
+
+/* ================= START CARD ================= */
+function buildPairs(){
+  const box=$('pairs');box.innerHTML='';
+  for(const a of ANIMALS){const b=document.createElement('button');b.className='pair';b.title=a[lang]+' · '+a['f'+lang];
+    const cv=document.createElement('canvas');cv.width=192;cv.height=96;b.appendChild(cv);
+    const c=cv.getContext('2d');drawFace(c,a.id,48,52,a.id==='rabbit'?26:30,{});
+        drawFood(c,a.food,146,50,48,0);
+    b.onclick=()=>{audio();animalSound(a.id);};box.appendChild(b);}
+}
+function lvIcon(c,id){
+  const w=144,h=92;c.clearRect(0,0,w,h);
+  const fr=new Path2D();fr.roundRect(4,4,w-8,h-8,12);sticker(c,fr,'#DDF3FF',3);
+  const hx=id===2?w*.5:w*.68,hy=h*.82,hand={x:w*.7,y:h*.8};
+  let tx=w*.78,ty=h*.27;
+  if(id===2)tx=w*.5;if(id===3)tx=w*.22;
+  c.save();c.setLineDash([2,6]);c.lineCap='round';c.strokeStyle='rgba(43,33,24,.55)';c.lineWidth=3;
+  if(id===5){c.beginPath();c.moveTo(tx,h*.2);c.lineTo(tx,h*.55);c.stroke();}
+  if(id===6){c.beginPath();c.moveTo(w*.18,ty);c.lineTo(w*.82,ty);c.stroke();}
+  if(id===7){c.beginPath();for(let i=0;i<=20;i++){const x=w*.15+w*.7*i/20,y=h*.34+Math.sin(i/20*Math.PI*3)*h*.12;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+  if(id===8){c.beginPath();c.moveTo(w*.2,h*.3);c.bezierCurveTo(w*.4,h*.05,w*.5,h*.6,w*.7,h*.2);c.bezierCurveTo(w*.8,h*.05,w*.85,h*.45,w*.6,h*.42);c.stroke();}
+  if(id<=4){c.beginPath();c.moveTo(hand.x,hand.y-8);c.lineTo(tx,ty+14);c.stroke();}
+  c.restore();
+  if(id===4){drawFace(c,'cow',w*.22,ty,13,{});drawFace(c,'cat',w*.78,ty,13,{});}
+  else if(id===6)drawFace(c,'bear',w*.5,ty,14,{});
+  else if(id===7)drawFace(c,'bear',w*.32,h*.25,14,{});
+  else if(id===8)drawFace(c,'bear',w*.42,h*.28,14,{});
+  else drawFace(c,'bear',tx,id===5?h*.3:ty,14,{});
+  drawFood(c,id===4?'milk':'fish',hand.x,hand.y,22,0);
+}
+function buildLevels(){
+  const box=$('levels');box.innerHTML='';
+  for(const L of LEVELS){const b=document.createElement('button');b.className='lv';b.setAttribute('aria-pressed',L.id===level);
+    const cv=document.createElement('canvas');cv.width=144;cv.height=92;b.appendChild(cv);lvIcon(cv.getContext('2d'),L.id);
+    const t=document.createElement('b');t.textContent=L.id+' · '+L[lang];b.appendChild(t);
+    b.onclick=()=>{level=L.id;LS.set('fd-level',String(level));SFX.tink();buildLevels();};box.appendChild(b);}
+}
+function paintSettings(){
+  const u=UI[lang];
+  $('t-hold').textContent=u.hold;$('hold').value=holdS;$('hold-v').textContent='⏱ '+u.sec(holdS);
+  $('t-per').textContent=u.per;$('per').value=perHand;$('per-v').textContent='✋ '+u.feeds(perHand);
+  document.querySelectorAll('#choice-seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(choiceN)));
+}
+$('hold').oninput=()=>{holdS=+$('hold').value;LS.set('fd-hold',String(holdS));paintSettings();};
+$('per').oninput=()=>{perHand=+$('per').value;LS.set('fd-per',String(perHand));paintSettings();};
+document.querySelectorAll('#choice-seg button').forEach(b=>b.onclick=()=>{choiceN=+b.dataset.v;LS.set('fd-choice',String(choiceN));SFX.tink();paintSettings();});
+let lastRes=null;
+function setLang(l){
+  lang=l;LS.set('bamboo-lang',l);const u=UI[l];
+  document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
+  for(const k of ['title','sub','play','privacy','grown','choice','music','sfx','g1','g2','g3','legal']){const e=$('t-'+k);if(e)e.textContent=u[k];}
+  $('t-privacy2').textContent=u.privacy;$('skipb').textContent=u.skip;document.title=u.title+' · Bamboo Physio';
+  $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');
+  $('c').setAttribute('aria-label',u.aria);
+  buildPairs();buildLevels();paintSettings();syncSound();cast.paint&&cast.paint();if(lastRes&&!$('end').hidden)fillEnd();
+}
+$('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
+
+/* ================= CANVAS ================= */
+const cv=$('c'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener('resize',resize);resize();
+function toast(t,ms=4000){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.tm);if(ms)toast.tm=setTimeout(()=>e.classList.remove('on'),ms);}
+
+/* ================= SOUND ================= */
+function animalSound(id){
+  if(id==='cow'){tone({f0:150,f1:120,dur:.7,type:'sawtooth',vol:.12,filter:420,q:3});tone({f0:300,f1:240,dur:.7,type:'sine',vol:.05});}
+  else if(id==='lion'){noise({dur:.6,freq:380,vol:.35});tone({f0:110,f1:80,dur:.6,type:'sawtooth',vol:.1,filter:300,q:2});}
+  else if(id==='bear'){tone({f0:95,f1:75,dur:.55,type:'sawtooth',vol:.12,filter:260,q:3});noise({dur:.5,freq:250,vol:.2});}
+  else if(id==='cat'){tone({f0:700,f1:1000,dur:.18,type:'triangle',vol:.14});tone({f0:1000,f1:620,dur:.35,type:'triangle',vol:.14,at:.16});}
+  else if(id==='rabbit'){[0,.1,.2].forEach(a=>tone({f0:1500,f1:1900,dur:.07,type:'sine',vol:.1,at:a}));}
+  else if(id==='monkey'){[0,.22].forEach(a=>{tone({f0:500,f1:900,dur:.16,type:'triangle',vol:.14,at:a});tone({f0:900,f1:600,dur:.1,type:'triangle',vol:.1,at:a+.14});});}
+}
+const FX={
+  pop(){tone({f0:420,f1:900,dur:.12,type:'sine',vol:.18});SFX.tink(1.2);},
+  nom(){[0,.18,.36].forEach(a=>{noise({dur:.08,freq:1400,vol:.18,at:a});tone({f0:240,f1:170,dur:.09,type:'sine',vol:.14,at:a});});},
+  no(){tone({f0:420,f1:300,dur:.14,type:'triangle',vol:.14});tone({f0:420,f1:300,dur:.14,type:'triangle',vol:.14,at:.18});},
+  hold(p){tone({f0:500+p*600,dur:.06,type:'sine',vol:.06});},
+  win(){[784,988,1175,1568].forEach((f,i)=>tone({f0:f,dur:.28,type:'triangle',vol:.24,at:i*.08}));}
+};
+
+/* ================= CAMERA + POSE TRACKING (on device) ================= */
+const video=$('v');
+let tracker=null,camOK=false,lastVT=-1,person=null,camFresh=false;
+const vmap=()=>{const vw=video.videoWidth||640,vh=video.videoHeight||480,s=Math.max(W/vw,H/vh);return {vw,vh,s,ox:(W-vw*s)/2,oy:(H-vh*s)/2};};
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+  video.srcObject=stream;await video.play();
+  const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opts=(d,k)=>({baseOptions:{modelAssetPath:`https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${k}/float16/1/pose_landmarker_${k}.task`,delegate:d},
+    runningMode:'VIDEO',numPoses:3,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});
+  let err=null;
+  for(const [d,k] of [['GPU','full'],['GPU','lite'],['CPU','lite']])   // full first: an unusual pose (on all fours) needs the better model
+  {try{tracker=await timeoutP(vision.PoseLandmarker.createFromOptions(files,opts(d,k)),d==='GPU'?30000:120000);break;}catch(e){err=e;}}
+  if(!tracker)throw err||new Error('model');
+  tracker=lockOn(tracker,{kind:'pose',players:1});   // follow only the child, never a grown-up behind
+  camOK=true;
+}
+/* landmarks → the child: shoulders, nose, and each hand (L = the child's left, shown on the left of the mirrored screen) */
+function track(now){
+  if(!tracker||video.readyState<2||video.currentTime===lastVT)return false;lastVT=video.currentTime;
+  let res;try{res=tracker.detectForVideo(video,now);}catch(e){return false;}
+  const lm=res.landmarks&&res.landmarks[0];if(!lm){person=null;return true;}
+  const m=vmap(),p=lm.map(q=>({x:m.ox+(1-q.x)*m.vw*m.s,y:m.oy+q.y*m.vh*m.s,v:q.visibility??1}));
+  if(p[11].v<.4||p[12].v<.4){person=null;return true;}
+  const sw=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),cx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2;
+  const nose=p[0].v>.4?p[0]:{x:cx,y:sy-sw*.6};
+  const hand=(wi,pi,ii)=>{const w=p[wi];if(w.v<.25)return null;const pk=p[pi],ix=p[ii];
+    // inside the picture? a wrist "seen" right at the bottom edge is usually a guess
+    const x=w.x*.3+pk.x*.35+ix.x*.35,y=w.y*.3+pk.y*.35+ix.y*.35;return {x,y};};
+  person={sw,cx,sy,nose,hands:{L:hand(15,17,19),R:hand(16,18,20)}};
+  return true;
+}
+
+/* ================= GAME STATE ================= */
+let state='menu',tNow=0,countT=0,lastCount=9,pops=[],hearts=[];
+let ref=null,rest={L:null,R:null},cal=[],setupHold=0,setupT=0,hint='find';
+const P={hands:{L:null,R:null},filt:{},seenT:-9,lastSeen:{L:null,R:null},liftT:{L:0,R:0},lifted:{L:false,R:false}};
+let turns=[],ti=0,turn=null,startT=0,elapsed=0,nextAt=0;
+
+/* layout around the child (set at the start from where the child is) */
+const aR=()=>Math.max(30,Math.min(ref.sw*.42,H*.1,74));          // animal face radius
+const handR=()=>Math.max(14,ref.sw*.18);
+const yTop=()=>Math.max(62+aR()*1.35,H*.2);   // below the top bar buttons
+const yLow=()=>Math.max(yTop()+aR()*2.2,Math.min(ref.ny-ref.sw*.25,H*.46));   // bottom of the "top third" band
+const reachX=()=>Math.max(ref.sw*1.6,W*.3);
+const clampX=x=>Math.max(aR()*1.4+6,Math.min(W-aR()*1.4-6,x));
+const corner=s=>clampX(ref.cx+s*reachX());
+const sideOf=h=>h==='L'?-1:1;   // mirrored picture: the child's left hand is on the left of the screen
+
+function pickFoods(n){const out=[];let last=null;for(let i=0;i<n;i++){let a;do a=ANIMALS[Math.floor(Math.random()*ANIMALS.length)];while(a.id===last&&ANIMALS.length>1);out.push(a.id);last=a.id;}return out;}
+function makeTurns(){
+  const n=perHand*2,ids=pickFoods(n);
+  return ids.map((id,i)=>({hand:i%2?'L':'R',animal:id}));   // right hand first, then take turns
+}
+function buildTargets(tr){
+  const s=sideOf(tr.hand),y=yTop();
+  const T=[];
+  if(level===1)T.push({id:tr.animal,x:corner(s),y,ok:true});
+  else if(level===2)T.push({id:tr.animal,x:clampX(ref.cx),y,ok:true});
+  else if(level===3)T.push({id:tr.animal,x:corner(-s),y,ok:true});
+  else if(level===4){
+    const spots=choiceN===3?[corner(-1),clampX(ref.cx),corner(1)]:[corner(-1),corner(1)];
+    const k=Math.floor(Math.random()*spots.length),others=ANIMALS.filter(a=>a.id!==tr.animal).sort(()=>Math.random()-.5);
+    spots.forEach((x,i)=>T.push({id:i===k?tr.animal:others.pop().id,x,y,ok:i===k}));
+  } else {
+    const ph=[Math.random()*6.3,Math.random()*6.3,Math.random()*6.3,Math.random()*6.3];
+    T.push({id:tr.animal,x:corner(s),y,ok:true,move:level,ph,s,mt:0});
+  }
+  T.forEach(t=>{t.bx=t.x;t.by=t.y;t.shake=0;t.open=0;t.wrongT=0;t.born=tNow;});
+  return T;
+}
+/* moving animals (levels 5–8): slow, smooth paths inside the top third. mt = the animal's own clock (slows while eating) */
+function movePos(t){
+  const top=yTop(),low=yLow(),R=reachX(),k=t.mt,cx=ref.cx;
+  if(t.move===5){t.x=corner(t.s)*1;t.x=clampX(ref.cx+t.s*R*.85);t.y=top+(low-top)*(.5-.5*Math.cos(2*Math.PI*k/4.5));}
+  else if(t.move===6){t.x=clampX(cx+R*Math.sin(2*Math.PI*k/6+(t.s>0?0:Math.PI)));t.y=top;}
+  else if(t.move===7){const a=2*Math.PI*k/8+(t.s>0?0:Math.PI);t.x=clampX(cx+R*Math.sin(a));t.y=top+(low-top)*(.5-.5*Math.cos(a*3));}
+  else if(t.move===8){const p=t.ph;t.x=clampX(cx+R*(.62*Math.sin(.55*k+p[0])+.38*Math.sin(.93*k+p[1])));
+    t.y=top+(low-top)*(.5+.3*Math.sin(.47*k+p[2])+.2*Math.sin(.81*k+p[3]));}
+}
+
+async function play(){
+  audio();SFX.go();
+  $('start').hidden=true;$('end').hidden=true;
+  if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';
+    try{await camLoad(startCam);$('toast').classList.remove('on');}
+    catch(e){console.warn(e);toast(UI[lang].nocam,6000);}}
+  pops=[];hearts=[];lastRes=null;turns=makeTurns();ti=0;turn=null;elapsed=0;
+  $('stopx').classList.add('on');
+  if(camOK){state='setup';cal=[];setupHold=0;setupT=0;hint='find';}
+  else{ref={sw:Math.min(W*.2,H*.3),cx:W/2,ny:H*.55,sy:H*.68};rest={L:{x:W/2-ref.sw*.6,y:H*.9},R:{x:W/2+ref.sw*.6,y:H*.9}};startCount();}
+}
+function startCount(){state='count';countT=tNow;lastCount=9;$('skipb').classList.remove('on');musicSafe(true);}
+function musicSafe(on){on?musicStart():musicStop();}
+$('play').onclick=play;$('again').onclick=()=>play();
+$('next').onclick=()=>{if(level<8){level++;LS.set('fd-level',String(level));buildLevels();}play();};
+$('menu').onclick=()=>{$('end').hidden=true;$('start').hidden=false;state='menu';buildLevels();};
+$('stopx').onclick=()=>endGame(true);
+$('skipb').onclick=()=>{if(state==='setup')finishSetup();};
+
+function finishSetup(){
+  const c=cal.length?cal:null,av=f=>c.reduce((a,q)=>a+f(q),0)/c.length;
+  ref=c?{sw:av(q=>q.sw),cx:av(q=>q.cx),ny:av(q=>q.nose.y),sy:av(q=>q.sy)}:{sw:Math.min(W,H)*.22,cx:W/2,ny:H*.5,sy:H*.62};
+  for(const h of ['L','R']){const hs=cal.map(q=>q.hands[h]).filter(Boolean);rest[h]=hs.length>4?{x:hs.reduce((a,q)=>a+q.x,0)/hs.length,y:hs.reduce((a,q)=>a+q.y,0)/hs.length}:null;}
+  SFX.chime();startCount();
+}
+
+/* no camera: a finger / the mouse is the feeding hand */
+let pointer=null;
+cv.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointermove',e=>{if(pointer||e.pointerType==='mouse')pointer={x:e.clientX,y:e.clientY};});
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')pointer=null;});
+
+function readHands(dt){
+  if(camOK){
+    if(!person){return;}
+    P.seenT=tNow;if(!camFresh)return;
+    for(const id of ['L','R']){const h=person.hands[id],f=P.filt[id];
+      if(!h){if(f&&tNow-f.t>.25)P.hands[id]=null;continue;}
+      if(!f||tNow-f.t>.3){P.filt[id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};P.hands[id]={x:h.x,y:h.y};continue;}
+      const te=Math.max(1/120,tNow-f.t),al=fc=>{const r=2*Math.PI*fc*te;return r/(r+1);};
+      const ad=al(1);f.dx+=((h.x-f.x)/te-f.dx)*ad;f.dy+=((h.y-f.y)/te-f.dy)*ad;
+      const sp=Math.hypot(f.dx,f.dy),a=al(2.5+.006*sp);f.x+=(h.x-f.x)*a;f.y+=(h.y-f.y)*a;f.t=tNow;P.hands[id]={x:f.x,y:f.y};}
+  } else {
+    P.seenT=tNow;const fh=turn?turn.hand:'R',sh=fh==='L'?'R':'L';
+    P.hands[sh]={...rest[sh]};
+    if(BOT)botHand(fh,dt);else P.hands[fh]=pointer?{...pointer}:{...rest[fh]};
+  }
+}
+/* ?bot: the feeding hand flies to the right animal and holds there (to check the flow) */
+function botHand(fh,dt){
+  if(!P.bh||P.bhFor!==turn)P.bh={...rest[fh]},P.bhFor=turn;
+  const tg=turn&&turn.st==='go'?turn.T.find(t=>t.ok):null,g=tg?{x:tg.x,y:tg.y}:rest[fh];
+  const k=Math.min(1,dt*3.2);P.bh.x+=(g.x-P.bh.x)*k;P.bh.y+=(g.y-P.bh.y)*k;P.hands[fh]={...P.bh};
+}
+/* is the support hand still on the floor? (unseen = most likely down on the floor, below the picture) */
+function supportDown(h){
+  const p=P.hands[h];if(!p)return true;
+  const r=rest[h],sw=ref.sw;
+  const up=r?(r.y-p.y>sw*.6||Math.hypot(r.x-p.x,r.y-p.y)>sw*1.15):(p.y<ref.sy+sw*.25);
+  return !up;
+}
+
+function nextTurn(){
+  if(ti>=turns.length){finish();return;}
+  const tr=turns[ti];turn={...tr,st:'go',hold:0,t0:tNow,T:null,fedT:0,pop:1};turn.T=buildTargets(turn);
+  FX.pop();
+  const ln=turn.T.find(t=>t.ok);
+}
+function feed(tg){
+  turn.st='fed';turn.fedT=tNow;turn.fedAt={x:tg.x,y:tg.y};turn.from={...(P.hands[turn.hand]||{x:tg.x,y:tg.y+aR()*2})};
+  FX.nom();setTimeout(()=>animalSound(tg.id),380/SPEEDUP);
+  for(let i=0;i<6;i++)hearts.push({x:tg.x+(Math.random()-.5)*aR(),y:tg.y-aR()*.6,vx:(Math.random()-.5)*60,vy:-60-Math.random()*60,t:tNow,life:1.2});
+  for(let j=0;j<12;j++){const a=Math.random()*6.3,v=aR()*(2+Math.random()*3);pops.push({x:tg.x,y:tg.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-aR(),life:.8,c:j%2?'#FFD84D':'#fff',s:aR()*.18,tw:j%2});}
+  ti++;nextAt=tNow+1.25;
+}
+function finish(){
+  state='over';$('stopx').classList.remove('on');FX.win();musicSafe(false);
+  const k='fd-best-'+level,b=+LS.get(k,'0')||0,nb=!b||elapsed<b;if(nb)LS.set(k,String(Math.round(elapsed)));
+  lastRes={secs:elapsed,best:nb?elapsed:b,isNew:nb&&b>0,n:turns.length,level};
+  for(let i=0;i<40;i++)pops.push({x:W*(.2+Math.random()*.6),y:H*.35,vx:(Math.random()-.5)*W*.9,vy:-H*(.4+Math.random()*.7),life:1.6+Math.random()*.6,c:['#FFD84D','#FF9FC6','#7DCB6B','#5FC8E8'][i%4],s:12});
+  setTimeout(()=>{if(state==='over'){fillEnd();$('end').hidden=false;}},1200);
+}
+function fillEnd(){
+  const u=UI[lang],R=lastRes;
+  $('t-over').textContent=R.level>=8?u.allDone:u.fed;$('final').textContent='❤️ '+R.n;
+  $('endsub').textContent=u.level(R.level)+' · '+u.time(fmtTime(R.secs))+(R.isNew?' · ⭐':'');
+  $('t-next').textContent=u.next;$('next').hidden=R.level>=8;$('again').textContent=u.again;$('menu').textContent=u.menu;$('t-privacy2').textContent=u.privacy;
+}
+function endGame(){
+  state='menu';$('stopx').classList.remove('on');$('skipb').classList.remove('on');musicSafe(false);
+  $('start').hidden=false;$('end').hidden=true;buildLevels();
+}
+
+const portraitPlay=()=>H>W*1.05&&['setup','count','play'].includes(state);
+
+/* ================= SETUP: find the child on all fours ================= */
+function setupStep(dt){
+  setupT+=dt;if(setupT>8)$('skipb').classList.add('on');
+  const p=person,mn=Math.min(W,H);
+  if(!p){hint='find';setupHold=Math.max(0,setupHold-dt*2);return;}
+  if(p.sw<mn*.13)hint='closer';else if(p.sw>mn*.62)hint='back';
+  else if(Math.abs(p.cx-W/2)>W*.18)hint='middle';
+  else if(p.nose.y<H*.22)hint='tiltDown';else if(p.nose.y>H*.75)hint='tiltUp';
+  else hint='ok';
+  if(hint==='ok'){setupHold+=dt;cal.push(p);if(cal.length>40)cal.shift();
+    const k=Math.floor(setupHold*4);if(k!==setupStep.k){setupStep.k=k;FX.hold(Math.min(1,setupHold/1.5));}
+    if(setupHold>=1.5)finishSetup();}
+  else setupHold=Math.max(0,setupHold-dt*2);
+}
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000))*SPEEDUP;last=now;tNow+=dt;
+  camFresh=camOK&&track(now);
+  if(portraitPlay()){render(dt);requestAnimationFrame(frame);return;}
+  if(state==='setup')setupStep(dt);
+  else if(state==='count'){
+    const n=3-Math.floor(tNow-countT);if(n!==lastCount){lastCount=n;if(n>0)SFX.tick();}
+    readHands(dt);
+    if(tNow-countT>=3){state='play';startT=tNow;elapsed=0;nextAt=tNow+.3;}
+  }
+  else if(state==='play'){
+    readHands(dt);
+    const lost=camOK&&tNow-P.seenT>1;
+    if(!lost)elapsed+=dt;
+    if(!turn||turn.st==='fed'){if(tNow>=nextAt)nextTurn();}
+    if(turn&&turn.st==='go')playStep(dt,lost);
+  }
+  render(dt);
+  requestAnimationFrame(frame);
+}
+function playStep(dt,lost){
+  const fh=turn.hand,sh=fh==='L'?'R':'L',h=P.hands[fh],R=aR(),hr=handR();
+  // support hand: lifted for 0.2 s = "up"; back down at once
+  const down=supportDown(sh);
+  if(!down){P.liftT[sh]+=dt;if(P.liftT[sh]>.2)P.lifted[sh]=true;}else{P.liftT[sh]=0;P.lifted[sh]=false;}
+  let inside=null;
+  for(const t of turn.T){
+    if(t.move){t.mt+=dt*(turn.hold>0?.35:1);movePos(t);}
+    const d=h?Math.hypot(h.x-t.x,h.y-t.y):1e9;
+    t.open+=((d<R*3?1:0)-t.open)*Math.min(1,dt*6);
+    if(d<R*1.1+hr*.9)inside=t;
+    t.shake=Math.max(0,t.shake-dt*2.5);
+  }
+  if(inside&&!inside.ok){inside.wrongT+=dt;if(inside.wrongT>.25&&!inside.said){inside.said=true;inside.shake=1;FX.no();}}
+  for(const t of turn.T)if(t!==inside){t.wrongT=0;t.said=false;}
+  const good=inside&&inside.ok;
+  if(good&&!P.lifted[sh]&&!lost){const before=turn.hold;turn.hold+=dt;
+    if(Math.floor(before*4)!==Math.floor(turn.hold*4))FX.hold(Math.min(1,turn.hold/holdS));
+    if(turn.hold>=holdS)feed(inside);}
+  else if(!good)turn.hold=Math.max(0,turn.hold-dt*1.5);
+  turn.good=good;
+}
+
+/* ================= DRAWING ================= */
+function drawMirrored(){const m=vmap();ctx.save();ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(video,W-m.ox-m.vw*m.s,m.oy,m.vw*m.s,m.vh*m.s);ctx.restore();}
+function bubble(txt,x,y,fs,fill='#fff'){
+  ctx.save();ctx.font=`700 ${fs}px Fredoka,sans-serif`;ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';
+  const w=ctx.measureText(txt).width+fs*1.4,h=fs*1.9;x=Math.max(w/2+6,Math.min(W-w/2-6,x));y=Math.max(h/2+4,Math.min(H-h/2-6,y));
+  ctx.fillStyle=INK;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2+4,w,h,h/2);ctx.fill();
+  ctx.fillStyle=fill;ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fill();ctx.stroke();
+  ctx.fillStyle=INK;ctx.fillText(txt,x,y+1);ctx.restore();
+}
+function bigText(txt,x,y,fs,col='#FFD84D',sc=1){
+  ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.font=`900 ${fs}px Grandstander,Fredoka,sans-serif`;ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineJoin='round';ctx.lineWidth=fs*.14;ctx.strokeStyle=INK;ctx.fillStyle=INK;ctx.fillText(txt,0,fs*.08);ctx.strokeText(txt,0,0);ctx.fillStyle=col;ctx.fillText(txt,0,0);ctx.restore();
+}
+function drawBackdrop(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#CFEFFF');g.addColorStop(.68,'#E9F8FF');g.addColorStop(.68,'#BDE59A');g.addColorStop(1,'#9BD47A');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.8)';for(const [x,y,s] of [[.15,.14,1],[.72,.1,1.3],[.45,.22,.8]]){const X=W*x+Math.sin(tNow*.1+x*9)*20,Y=H*y,r=Math.min(W,H)*.05*s;ctx.fill(ell(X,Y,r*1.6,r*.8));ctx.fill(ell(X+r,Y-r*.4,r,r*.8));ctx.fill(ell(X-r*.9,Y-r*.2,r*.8,r*.6));}
+}
+function drawTurnPhone(){
+  ctx.fillStyle='rgba(255,248,236,.92)';ctx.fillRect(0,0,W,H);
+  const cx=W/2,cy=H*.42,s=Math.min(W,H)*.22,k=(tNow%2.4)/2.4,rot=-Math.PI/2*Math.min(1,Math.max(0,(k-.3)*3));
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);const p=new Path2D();p.roundRect(-s*.32,-s*.58,s*.64,s*1.16,s*.12);sticker(ctx,p,'#fff',5);
+  ctx.fillStyle='#DDF3FF';ctx.fillRect(-s*.24,-s*.46,s*.48,s*.92);ctx.restore();
+  bubble(UI[lang].turn,W/2,H*.72,Math.max(18,Math.min(26,W*.05)));
+}
+function ring(x,y,r,k,col='#7DCB6B'){
+  ctx.save();ctx.lineCap='round';ctx.lineWidth=Math.max(6,r*.16);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+  if(k>0){ctx.strokeStyle=INK;ctx.lineWidth=Math.max(9,r*.22);ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=col;ctx.lineWidth=Math.max(6,r*.14);ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();}
+  ctx.restore();
+}
+function drawSetup(){
+  const u=UI[lang],s=Math.min(W*.11,H*.2),gy=H*.94;
+  // a see-through child on all fours shows where to be
+  ctx.save();ctx.globalAlpha=.42+.4*Math.min(1,setupHold/1.5);
+  drawCrawlKid(ctx,W/2,gy,s,setupHold>0?'#8BD16B':'#BFE3FF',{x:W/2-s*.75,y:gy-s*.12},{x:W/2+s*.75,y:gy-s*.12});ctx.restore();
+  if(setupHold>0)ring(W/2,gy-s*1.75,s*.85,Math.min(1,setupHold/1.5));
+  if(person){ctx.save();ctx.fillStyle='rgba(255,216,77,.9)';for(const h of ['L','R']){const q=person.hands[h];if(q)ctx.fill(ell(q.x,q.y,10,10));}ctx.restore();}
+  const fs=Math.max(16,Math.min(24,W*.026));
+  bubble(hint==='ok'?u.hold2:u[hint],W/2,yTop()-20,fs,hint==='ok'?'#DFF5D0':'#FFF3C4');
+}
+function drawAnimal(t,dim){
+  const R=aR(),wob=t.shake?Math.sin(t.shake*28)*t.shake*R*.25:0,chew=turn&&turn.st==='fed'&&tNow-turn.fedT<1.1&&t.ok?(.5+.5*Math.sin((tNow-turn.fedT)*22)):t.open*.9;
+  const bob=Math.sin(tNow*2.2+t.x*.01)*R*.05,blink=((tNow+t.x*.003)%3.4)<.12;
+  ctx.save();if(dim)ctx.globalAlpha=.35;
+  // a soft round "window" behind the face so it reads on top of the camera picture
+  ctx.fillStyle='rgba(255,248,236,.75)';ctx.fill(ell(t.x+wob,t.y+bob,R*1.25,R*1.25));
+  drawFace(ctx,t.id,t.x+wob,t.y+bob,R,{open:chew,blink});
+  ctx.restore();
+}
+function drawPlay(){
+  const u=UI[lang],R=aR(),hr=handR();
+  if(!turn)return;
+  const fh=turn.hand,sh=fh==='L'?'R':'L',h=P.hands[fh],food=A(turn.animal).food;
+  for(const t of turn.T){drawAnimal(t,false);if(turn.st==='go'&&t.ok&&turn.hold>0)ring(t.x,t.y,R*1.35,Math.min(1,turn.hold/holdS));}
+  // the support hand: a green "stay" glow on the floor, or a red wobble when it lifts
+  const sp=P.hands[sh]||(rest[sh]&&!camOK?rest[sh]:null);
+  if(sp&&turn.st==='go'){ctx.save();const up=P.lifted[sh];ctx.globalAlpha=.75;ctx.lineWidth=5;ctx.strokeStyle=up?'#FF6B6B':'#7DCB6B';
+    ctx.beginPath();ctx.arc(sp.x,sp.y,hr*(1.2+(up?.15*Math.sin(tNow*14):0)),0,7);ctx.stroke();ctx.restore();}
+  if(turn.st==='go'&&P.lifted[sh])bubble(u.down,W/2,H*.55,Math.max(16,Math.min(24,W*.026)),'#FFD6D6');
+  // the food on the feeding hand
+  if(turn.st==='go'){
+    const pk=Math.max(0,1-(tNow-turn.t0)*3),sz=hr*2.6*(1+pk*.5);
+    if(h){ctx.save();ctx.fillStyle='rgba(255,216,77,.35)';ctx.fill(ell(h.x,h.y,sz*.7,sz*.7));ctx.restore();drawFood(ctx,food,h.x,h.y-sz*.15+Math.sin(tNow*5)*2,sz,Math.sin(tNow*3)*.12);}
+    else{const lp=rest[fh]||{x:W/2+sideOf(fh)*ref.sw*.7,y:H-50};drawFood(ctx,food,Math.max(40,Math.min(W-40,lp.x)),Math.min(H-40,lp.y)-Math.abs(Math.sin(tNow*4))*14,sz,0);}
+    const wait=tNow-turn.t0;
+    if(wait<1.4&&ti<2)bubble(u.lift(A(turn.animal)[lang]),W/2,H*.55,Math.max(16,Math.min(24,W*.026)),'#FFF3C4');
+    else if(!h&&camOK&&wait>3)bubble(u.showHand,W/2,H*.55,Math.max(15,Math.min(22,W*.024)),'#FFF3C4');
+    const wrong=turn.T.find(t=>t.said&&t.shake>0);if(wrong)bubble(u.notMe,wrong.x,wrong.y+R*1.9,Math.max(14,Math.min(20,W*.022)),'#fff');
+  } else if(turn.st==='fed'){
+    const k=Math.min(1,(tNow-turn.fedT)/.35);if(k<1){const f=turn.from,to=turn.fedAt;drawFood(ctx,food,f.x+(to.x-f.x)*ease(k),f.y+(to.y+R*.3-f.y)*ease(k),hr*2.6*(1-k*.7),k*3);}
+  }
+}
+function drawHearts(dt){
+  hearts=hearts.filter(q=>tNow-q.t<q.life);
+  for(const q of hearts){const k=(tNow-q.t)/q.life;q.x+=q.vx*dt;q.y+=q.vy*dt;ctx.save();ctx.globalAlpha=1-k;ctx.translate(q.x,q.y);const s=10+k*6;
+    const hp=new Path2D();hp.moveTo(0,s*.35);hp.bezierCurveTo(-s*1.1,-s*.4,-s*.5,-s*1.1,0,-s*.45);hp.bezierCurveTo(s*.5,-s*1.1,s*1.1,-s*.4,0,s*.35);sticker(ctx,hp,'#FF6B8A',2.5);ctx.restore();}
+}
+function drawPops(dt){
+  pops=pops.filter(p=>(p.life-=dt)>0);
+  for(const p of pops){p.vy+=H*(p.tw?.25:1.2)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.save();ctx.globalAlpha=Math.min(1,p.life*2);ctx.translate(p.x,p.y);ctx.rotate(p.life*5);sticker(ctx,starPath(p.s||12),p.c||'#FFD84D',2.5);ctx.restore();}
+}
+/* bottom right: one dot per feed, coloured by hand (yellow = right, blue = left) */
+function drawHud(){
+  const n=turns.length,r=Math.max(7,Math.min(11,W*.011)),gap=r*2.6,w=n*gap+r*1.6,x0=W-12-w,y=H-r*2.4;
+  ctx.save();const bg=new Path2D();bg.roundRect(x0,y-r*1.6,w,r*3.2,r*1.6);sticker(ctx,bg,'#FFF3C4',3);
+  turns.forEach((tr,i)=>{const x=x0+r*.8+gap*(i+.5),done=i<ti;ctx.fillStyle=done?(tr.hand==='R'?'#FFD84D':'#5FB7F0'):'#fff';ctx.strokeStyle=INK;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(x,y,i===ti&&state==='play'?r*1.15:r*.85,0,7);ctx.fill();ctx.stroke();});
+  ctx.restore();
+  const L=LEVELS[level-1];bubble(UI[lang].level(level)+' · '+L[lang],W/2,H-26,Math.max(13,Math.min(18,W*.02)),'#fff');
+}
+/* menu: a child on all fours feeds the animals in turn */
+function drawDemo(){
+  const s=Math.min(W*.075,H*.12),gy=H*.93,cx=W*.5,T=2.4,i=Math.floor(tNow/T),k=(tNow%T)/T,a=ANIMALS[i%ANIMALS.length],side=i%2?-1:1;
+  const tx=cx+side*s*3.4,ty=H*.6,restL={x:cx-s*.75,y:gy-s*.12},restR={x:cx+s*.75,y:gy-s*.12},r0=side>0?restR:restL;
+  const q=k<.45?ease(k/.45):k<.75?1:1-ease((k-.75)/.25),hand={x:r0.x+(tx-r0.x)*q,y:r0.y+(ty+s*.4-r0.y)*q};
+  drawFace(ctx,a.id,tx,ty,s*.55,{open:k>.35&&k<.75?.5+.5*Math.sin(tNow*20):0});
+  drawCrawlKid(ctx,cx,gy,s,'#BFE3FF',side<0?hand:restL,side>0?hand:restR);
+  if(k<.5)drawFood(ctx,a.food,hand.x,hand.y-s*.1,s*.5,0);
+}
+function render(dt){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const live=camOK&&video.readyState>=2;
+  if(state==='menu'||state==='loading'){drawBackdrop();drawDemo();drawPops(dt);return;}
+  if(live){drawMirrored();ctx.fillStyle='rgba(255,248,236,.1)';ctx.fillRect(0,0,W,H);}else drawBackdrop();
+  if(portraitPlay()){drawTurnPhone();return;}
+  if(state==='setup'){drawSetup();drawPops(dt);return;}
+  if(!live&&ref){   // no camera: a cartoon child stands in for the picture
+    const s=ref.sw*.7,gy=H*.97,fh=turn?turn.hand:'R',hl=P.hands.L||rest.L,hr=P.hands.R||rest.R;
+    drawCrawlKid(ctx,ref.cx,gy,s,'#BFE3FF',hl,hr);}
+  if(state==='play'||state==='over')drawPlay();
+  drawHearts(dt);
+  if(state==='count'){const n=3-Math.floor(tNow-countT),k=(tNow-countT)%1;if(n>0)bigText(String(n),W/2,H*.42,Math.min(150,H*.22),'#fff',1+.25*Math.max(0,1-k*4));}
+  else if(state==='play'){
+    const pe=tNow-startT;if(pe<.9)bigText(UI[lang].go,W/2,H*.4,Math.min(110,H*.17),'#FFD84D',1+.3*Math.max(0,1-pe*4));
+    if(camOK&&tNow-P.seenT>1){const fs=Math.max(15,Math.min(22,W*.026));bubble(UI[lang].find,W/2,H*.5,fs,'#FFF3C4');bubble(UI[lang].wait,W/2,H*.5+fs*2.6,fs*.8,'#fff');}
+  }
+  if(state==='play'||state==='count')drawHud();
+  drawPops(dt);
+}
+
+/* ================= HOW TO PLAY ================= */
+{
+  const kidAt=(c,w,h,t,hand,side)=>{const s=Math.min(w*.1,h*.2),gy=h*.95,cx=w*.5,rl={x:cx-s*.75,y:gy-s*.12},rr={x:cx+s*.75,y:gy-s*.12};
+    drawCrawlKid(c,cx,gy,s,'#BFE3FF',side<0?hand:rl,side>0?hand:rr);return {s,gy,cx,rl,rr};};
+  const reach=(k,a,b)=>{const q=k<.5?ease(k/.5):1;return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q};};
+  setupHowTo({lang:()=>lang,play:()=>play(),steps:[
+    {dur:3.6,cap:{en:'Food on your hand 🐟 Bring it to the animal that eats it!',he:'אוכל על היד 🐟 הביאו אותו לחיה שאוכלת אותו!'},draw(c,w,h,t,k){
+      const s=Math.min(w*.1,h*.2),tg={x:w*.78,y:h*.25},st={x:w*.5+s*.75,y:h*.95-s*.12},hand=reach(k,st,{x:tg.x,y:tg.y+s*.3});
+      drawFace(c,'bear',tg.x,tg.y,s*.6,{open:k>.4?.6:0});kidAt(c,w,h,t,hand,1);if(k<.75)drawFood(c,'fish',hand.x,hand.y-s*.1,s*.5,0);}},
+    {dur:3.4,cap:{en:'Hold it there until the ring fills 🟢',he:'מחזיקים שם עד שהטבעת מתמלאת 🟢'},draw(c,w,h,t,k){
+      const s=Math.min(w*.1,h*.2),tg={x:w*.22,y:h*.25},hand={x:tg.x,y:tg.y+s*.3};
+      drawFace(c,'cat',tg.x,tg.y,s*.6,{open:.6});kidAt(c,w,h,t,hand,-1);drawFood(c,'milk',hand.x,hand.y-s*.1,s*.5,0);
+      c.save();c.lineCap='round';c.lineWidth=s*.12;c.strokeStyle='#7DCB6B';c.beginPath();c.arc(tg.x,tg.y,s*.85,-Math.PI/2,-Math.PI/2+Math.min(1,k*1.2)*Math.PI*2);c.stroke();c.restore();}},
+    {dur:3.4,cap:{en:'The other hand stays on the floor ✋',he:'היד השנייה נשארת על הרצפה ✋'},draw(c,w,h,t,k){
+      const s=Math.min(w*.1,h*.2),tg={x:w*.5,y:h*.22},st={x:w*.5+s*.75,y:h*.95-s*.12},hand=reach(Math.min(1,k*1.5),st,{x:tg.x+s*.2,y:tg.y+s*.3});
+      drawFace(c,'cow',tg.x,tg.y,s*.6,{open:.4});const K=kidAt(c,w,h,t,hand,1);drawFood(c,'hay',hand.x,hand.y-s*.1,s*.5,0);
+      c.save();c.lineWidth=5;c.strokeStyle='#7DCB6B';c.beginPath();c.arc(K.rl.x,K.rl.y,s*.3,0,7);c.stroke();c.restore();}},
+    {dur:3.6,cap:{en:'Next turn: the other hand 🔁',he:'בתור הבא: היד השנייה 🔁'},draw(c,w,h,t,k){
+      const s=Math.min(w*.1,h*.2),side=k<.5?1:-1,kk=(k%.5)/.5,a=ANIMALS[k<.5?5:4],tg={x:w*.5+side*w*.28,y:h*.25},
+        st={x:w*.5+side*s*.75,y:h*.95-s*.12},hand=reach(kk,st,{x:tg.x,y:tg.y+s*.3});
+      drawFace(c,a.id,tg.x,tg.y,s*.6,{open:kk>.4?.6:0});kidAt(c,w,h,t,hand,side);if(kk<.8)drawFood(c,a.food,hand.x,hand.y-s*.1,s*.5,0);}}
+  ]});
+}
+
+window.__S=()=>({state,turn,ti,turns,ref,P});
+setLang(lang);
+document.fonts&&document.fonts.ready.then(()=>{buildPairs();buildLevels();});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
