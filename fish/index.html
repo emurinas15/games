@@ -233,11 +233,20 @@ function drawFisherman(c,x,y,s,d,o={}){
   const st=o.startle||0,se=st<=0?0:st<.12?st/.12:Math.max(0,1-(st-.25)/.45),sj=-se*s*.07;
   c.save();c.translate(x,y+bob);c.rotate(o.rot||0);c.translate(0,sj);c.scale(o.out?d:-d,1);   // o.out: back to back, facing out
   // legs + boots dangling under the plank
-  for(const k of [-1,1]){const sw=Math.sin(t*2+k)*s*.05*(1-sl)+se*s*.26,up=se*s*.16;
-    limb(c,k*s*.12,s*.36,k*s*.14+sw,s*.66-up,k*s*.16+sw*.5,s*.5-up*.5,s*.12,lw,'#4A5A8A');
-    sticker(c,ell(k*s*.14+sw+s*.04,s*.7-up,s*.1,s*.065),f.boot,lw);}
-  // swing plank (not when he sits on the head)
-  if(!o.sit)sticker(c,new Path2D(`M${-s*.5} ${s*.34} h${s} v${s*.1} h${-s} Z`),WOOD,lw);
+  // 9 Dec (Edgar): each has a little wooden chair. The one whose turn it is STANDS with his rod; the other SITS,
+  // and dozes off after 3 s. When his turn comes he gets up (with a small startle if he was asleep).
+  const sd=o.stand||0,L=(a,b)=>a+(b-a)*sd;
+  const chair=new Path2D(`M${-s*.38} ${s*.36} h${s*.6} v${s*.07} h${-s*.6} Z`);
+  c.strokeStyle=INK;c.lineWidth=lw*2.6;c.lineCap='round';
+  for(const x0 of [-s*.32,s*.16]){c.beginPath();c.moveTo(x0,s*.4);c.lineTo(x0,s*.72);c.stroke();}
+  c.strokeStyle=WOOD;c.lineWidth=lw*1.2;for(const x0 of [-s*.32,s*.16]){c.beginPath();c.moveTo(x0,s*.4);c.lineTo(x0,s*.72);c.stroke();}
+  sticker(c,new Path2D(`M${-s*.42} ${s*.38} h${s*.08} v${-s*.46} h${-s*.08} Z`),WOOD,lw);
+  sticker(c,chair,WOOD,lw);
+  for(const k of [-1,1]){const sw=Math.sin(t*2+k)*s*.03*(1-sl)*(1-sd),kx=se*s*.2,ky=se*s*.2;
+    const hip={x:k*s*.08,y:L(s*.34,s*.08)},knee={x:L(k*s*.08+s*.22,k*s*.08+s*.03)+kx*.6,y:L(s*.38,s*.4)-ky*.6},foot={x:L(k*s*.08+s*.24,k*s*.08+s*.05)+sw+kx,y:s*.7-ky};
+    limb(c,hip.x,hip.y,foot.x,foot.y,knee.x*2-(hip.x+foot.x)/2,knee.y*2-(hip.y+foot.y)/2,s*.12,lw,'#4A5A8A');
+    sticker(c,ell(foot.x+s*.05,foot.y+s*.01,s*.1,s*.065),f.boot,lw);}
+  c.translate(0,-sd*s*.26);   // standing: the upper body is higher
   // body (raincoat)
   sticker(c,ell(0,s*.1,s*.33,s*.32),f.coat,lw);
   c.strokeStyle='rgba(43,33,24,.35)';c.lineWidth=lw*.8;c.beginPath();c.moveTo(0,-s*.12);c.lineTo(0,s*.36);c.stroke();
@@ -333,15 +342,15 @@ function pondOf(A,w,h){
 }
 const fishSize=(P,w)=>Math.min(w*.15,(P.b1-P.b0)*.55,110);
 const fishX=(P,u)=>P.w/2+u*P.w*.46, fishY=(P,v)=>P.b0+v*(P.b1-P.b0);
-function fishermanOf(F,d,w,top){
+function fishermanOf(F,d,w,top,sd=0){
   const s0=F.rx*.86*(SEE.on?1.1:1);let s=s0,dy=0;
-  const seat=faceTo(F,d*s0*.3,-F.ry*1.14);   // back to back in the middle of the head (9 Dec, Edgar)
+  const seat=faceTo(F,d*s0*.46,-F.ry*1.14);   // back to back in the middle of the head (9 Dec, Edgar)
   s=Math.min(s,(d>0?w-8-seat.x:seat.x-8)/1.05);   // the rod tip stays on the screen
-  s=Math.min(s,(seat.y-top)/1.4);                   // the hat stays under the score
-  if(s<s0*.55){s=s0*.55;dy=Math.max(0,top-(seat.y-1.4*s));}
+  s=Math.min(s,(seat.y-top)/1.7);                   // the hat stays under the score (standing too)
+  if(s<s0*.55){s=s0*.55;dy=Math.max(0,top-(seat.y-1.7*s));}
   s=Math.max(s,14);
-  const st={x:seat.x,y:seat.y+dy},ctr=rotPt(st,F.rot,0,-s*.42);
-  return {x:ctr.x,y:ctr.y,s,rot:F.rot,tip:rotPt(ctr,F.rot,d*s*1.0,-s*.5),butt:rotPt(ctr,F.rot,d*s*.12,s*.16),bucket:rotPt(st,F.rot,d*s*.62,s*.12)};
+  const st={x:seat.x,y:seat.y+dy},ctr=rotPt(st,F.rot,0,-s*.42),up=rotPt(ctr,F.rot,0,-s*.26*sd);
+  return {x:ctr.x,y:ctr.y,s,rot:F.rot,tip:rotPt(up,F.rot,d*s*1.0,-s*.5),butt:rotPt(up,F.rot,d*s*.12,s*.16),bucket:rotPt(st,F.rot,d*s*.62,s*.12)};
 }
 let hookU=[-.6,.6];
 const HV=.38;   // depth of the hook in the pond (0 = just under the surface, 1 = bottom of the fish zone)
@@ -349,7 +358,7 @@ const HV=.38;   // depth of the hook in the pond (0 = just under the surface, 1 
 
 /* ================= GAME ================= */
 let state='menu',tNow=0,score=0,countT=0,lastNew=false;
-let startleT=[-9,-9],circR={u:.15,v:.4},anchor=null,phase='fish',active=1,pi=0,pattern=[1],hold=0,straightT=0,reelT=0,hooked=null,idleT=0,caught=[0,0],
+let stand=[0,1],sitSince=[0,0],standAt=[0,0],startleT=[-9,-9],circR={u:.15,v:.4},anchor=null,phase='fish',active=1,pi=0,pattern=[1],hold=0,straightT=0,reelT=0,hooked=null,idleT=0,caught=[0,0],
     drop=[0,0],wake=[0,0],happyT=[-9,-9],bucketT=[-9,-9],grumpT=[-9,-9],fish=[],splashes=[],stars=[],fleeT=-9,lastHoldTick=0,endT=-1;
 const sideIdx=d=>d<0?0:1;
 function buildPattern(){
@@ -365,7 +374,7 @@ async function play(){
   audio();loadSamples(S.AC,{kalimba:NOTES});loadSplash();SFX.go();musicStart();
   $('start').hidden=true;$('end').hidden=true;
   score=0;caught=[0,0];pi=0;buildPattern();active=pattern[0];phase='fish';hold=0;straightT=0;hooked=null;idleT=0;endT=-1;
-  drop=[0,0];wake=[active<0?1:0,active>0?1:0];startleT=[-9,-9];happyT=[-9,-9];bucketT=[-9,-9];splashes=[];stars=[];fakeRoll=0;anchor=null;resetFish();
+  drop=[0,0];wake=[1,1];stand=[active<0?1:0,active>0?1:0];sitSince=[tNow+3.5,tNow+3.5];standAt=[0,0];startleT=[-9,-9];happyT=[-9,-9];bucketT=[-9,-9];splashes=[];stars=[];fakeRoll=0;anchor=null;resetFish();
   $('score').textContent='0';$('caught').textContent='0/'+fishGoal;loadBest();$('hud').classList.add('on');
   if(!camTried&&!BOT){
     camTried=true;msg('ready');state='ready';
@@ -389,7 +398,6 @@ function splashSnd(v=.5,rate=1){const a=S.AC;if(!a||!S.sfxOn||!S.soundOn)return;
 function plop(){tone({f0:900,f1:260,dur:.12,type:'sine',vol:.18});noise({dur:.06,vol:.12,freq:2500,type:'highpass'});}
 function reelSnd(){for(let i=0;i<10;i++)noise({dur:.025,vol:.22,freq:3200,type:'highpass',at:i*.06});tone({f0:300,f1:900,dur:.6,type:'triangle',vol:.06});}
 function hooray(pan=0){[0,.12,.24].forEach((d,i)=>tone({f0:520+i*130,f1:700+i*160,dur:.16,type:'triangle',vol:.13,at:d}));}
-function startleSnd(){tone({f0:300,f1:900,dur:.18,type:'triangle',vol:.14});for(let i=0;i<6;i++)noise({dur:.03,vol:.18,freq:4200,type:'highpass',at:.05+i*.05});}
 function snore(){tone({f0:120,f1:90,dur:.6,type:'sawtooth',vol:.05,filter:500});noise({dur:.5,vol:.08,freq:600,at:.65});}
 
 function endGame(){
@@ -470,9 +478,12 @@ function playStep(dt,now){
   else if(!lost&&Math.abs(roll)<straightDeg()+2){const k=Math.min(1,dt*1.2);for(const key of ['cx','cy','rx','ry'])anchor[key]+=(F[key]-anchor[key])*k;}
   const toward=d=>roll*d, zone=straightDeg(), ai=sideIdx(active);
   HUDB=hudBottom();const P=pondOf(anchor,W,H);{const R=fishSize(P,W)*1.35;circR={u:R/(W*.46),v:R/Math.max(40,P.b1-P.b0)};}
-  for(const d of [-1,1])hookU[sideIdx(d)]=Math.max(-.95,Math.min(.95,(fishermanOf(F,d,W,HUDB).tip.x-W/2)/(W*.46)));
+  for(const d of [-1,1])hookU[sideIdx(d)]=Math.max(-.95,Math.min(.95,(fishermanOf(F,d,W,HUDB,stand[sideIdx(d)]).tip.x-W/2)/(W*.46)));
   let key='';
-  for(const d of [-1,1]){const i=sideIdx(d);const awake=(sides==='both'||sides===(d<0?'L':'R'))&&(d===active);wake[i]+=((awake?1:0)-wake[i])*Math.min(1,dt*3);}
+  for(const d of [-1,1]){const i=sideIdx(d);
+    const awake=d===active?tNow>=startleT[i]:tNow-sitSince[i]<3;   // the sitting one dozes off after 3 s
+    wake[i]+=((awake?1:0)-wake[i])*Math.min(1,dt*(awake?10:2.5));
+    const up=d===active&&tNow>=standAt[i];stand[i]+=((up?1:0)-stand[i])*Math.min(1,dt*6);}
   if(endT>=0){endT+=dt;stepFish(dt,false,0);drop[0]+=(0-drop[0])*Math.min(1,dt*4);drop[1]+=(0-drop[1])*Math.min(1,dt*4);if(endT>1.4)endGame();return;}
   if(lost){key='face';}
   else if(phase==='fish'){
@@ -507,14 +518,16 @@ function playStep(dt,now){
     reelT+=dt;drop[ai]=Math.max(0,1-reelT/.35);
     if(reelT>=1.1){   // into the bucket!
       caught[ai]++;bucketT[ai]=tNow;happyT[ai]=tNow;hooray();SFX.chime();
-      const fp=fishermanOf(F,active,W,HUDB);burst(fp.bucket.x,fp.bucket.y-fp.s*.3,14,fp.s*.9);
+      const fp=fishermanOf(F,active,W,HUDB,stand[ai]);burst(fp.bucket.x,fp.bucket.y-fp.s*.3,14,fp.s*.9);
       fish=fish.filter(f=>f!==hooked);hooked=null;
       const tot=caught[0]+caught[1];$('caught').textContent=tot+'/'+fishGoal;
       if(tot>=fishGoal){endT=0;phase='done';}
       else{
         pi++;const next=pattern[pi%pattern.length];
         splashAt({x:fishX(P,hookU[ai]),y:P.top},12,W*.06);splashSnd(.3,1.1);
-        if(next!==active){const ni=sideIdx(next);setTimeout(()=>{if(state!=='play')return;startleT[ni]=tNow;bucketT[ni]=tNow;startleSnd();},450);}
+        if(next!==active){const ni=sideIdx(next),asleep=wake[ni]<.5;sitSince[ai]=tNow;
+          if(asleep){startleT[ni]=tNow+.45;standAt[ni]=tNow+.95;setTimeout(()=>{if(state==='play')bucketT[ni]=tNow;},450);}   // wakes with a small startle (no sound)
+          else standAt[ni]=tNow+.3;}
         active=next;fleeT=tNow;for(const f of fish)f.re=0;
         setTimeout(()=>{if(state==='play'&&fish.length<5){fish.push(newFish(active*.9,.15,true));plop();}},1300);
         phase='fish';idleT=0;
@@ -595,7 +608,7 @@ function drawWorld(c,o){
   for(const f of o.fish){if(f===o.hooked&&o.phase==='reel')continue;
     const jump=f.enter?-Math.sin((1-f.enter)*Math.PI)*fsz*1.6:0;
     drawFish(c,fishX(P,f.u),fishY(P,f.v)+jump,fsz*f.size,f.col,f.dir,f.ph,{fast:f===o.hooked,rot:f===o.hooked?Math.sin(t*14)*.3:0});}
-  const fp={};for(const d of [-1,1])if(show(d))fp[d]=fishermanOf(F,d,w,top);
+  const fp={};for(const d of [-1,1])if(show(d))fp[d]=fishermanOf(F,d,w,top,o.stand?o.stand[sideIdx(d)]:0);
   // lines (straight down from the rod tip), bobbers, hooks
   for(const d of [-1,1]){if(!fp[d])continue;const i=sideIdx(d),p=fp[d],dp=ease(o.drop[i]),tip=p.tip;
     const restY=tip.y+p.s*.75,inY=fishY(P,HV),hy=Math.max(restY,restY+(inY-restY)*dp),hx=tip.x;
@@ -623,7 +636,7 @@ function drawWorld(c,o){
     const hap=t-(o.happyT?o.happyT[i]:-9)<1.6,pull=o.phase==='reel'&&d===o.active?Math.min(1,o.reelT/.3):0;
     if(o.see&&d===o.active&&o.phase!=='reel')SEE.halo(c,p.x,p.y,p.s*1.1);
     const sk=(t-(o.startleT?o.startleT[i]:-9))/1.1,st=sk>=0&&sk<1?sk:0;
-    drawFisherman(c,p.x,p.y,p.s,d,{t:t+i*2,sleep:1-o.wake[i],happy:hap?1:0,pull,rot:p.rot,out:true,sit:true,startle:st});
+    drawFisherman(c,p.x,p.y,p.s,d,{t:t+i*2,sleep:1-o.wake[i],happy:hap?1:0,pull,rot:p.rot,out:true,sit:true,startle:st,stand:o.stand?o.stand[i]:0});
     drawBucket(c,p.bucket.x,p.bucket.y,p.s*.5,o.caught[i],t+i,Math.max(0,1-(t-(o.bucketT?o.bucketT[i]:-9))/.8));
     if(o.wake[i]<.5&&o.sides==='both')drawZ(c,p.x-d*p.s*.1,p.y-p.s*.7,p.s,t+i);
   }
@@ -642,9 +655,9 @@ function render(dt){
   const A=state==='play'&&anchor?anchor:(cam?F:cartoonFace(0));
   if(state!=='over'){
     const menu=state==='menu';
-    if(menu||state==='count')for(const d of [-1,1])hookU[sideIdx(d)]=Math.max(-.95,Math.min(.95,(fishermanOf(F,d,W,HUDB).tip.x-W/2)/(W*.46)));
+    if(menu||state==='count')for(const d of [-1,1])hookU[sideIdx(d)]=Math.max(-.95,Math.min(.95,(fishermanOf(F,d,W,HUDB,stand[sideIdx(d)]).tip.x-W/2)/(W*.46)));
     drawWorld(ctx,{F,A,top:HUDB,t:tNow,w:W,h:H,sides,active,drop:menu?[Math.sin(demoT*.7)<-.75?1:0,Math.sin(demoT*.7)>.75?1:0]:drop,
-      hold:hold/holdS,phase,reelT,hooked,fish,caught,wake:menu?[1,1]:wake,happyT,bucketT,startleT,see:SEE.on});
+      hold:hold/holdS,phase,reelT,hooked,fish,caught,wake:menu?[1,1]:wake,stand:menu?[0,1]:stand,happyT,bucketT,startleT,see:SEE.on});
   }
   splashes=splashes.filter(o=>(o.life-=dt)>0);
   for(const o of splashes){o.vy+=o.r*60*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;ctx.fillStyle='rgba(220,245,255,.95)';ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.fill();ctx.stroke();}
@@ -661,10 +674,10 @@ function render(dt){
     drawKid(c,w,h,w/2,neck,r*2,rot,t,0,0);
     const F={cx:w/2+Math.sin(rot)*r*1.1,cy:neck-Math.cos(rot)*r*1.1,rx:r,ry:r*1.02,rot},A={cx:w/2,cy:neck-r*1.1,rx:r,ry:r*1.02};
     const side=o.side||1,f=o.fish||demoFish(side);
-    const hu=Math.max(-.95,Math.min(.95,(fishermanOf(F,side,w,4).tip.x-w/2)/(w*.46)));
+    const hu=Math.max(-.95,Math.min(.95,(fishermanOf(F,side,w,4,1).tip.x-w/2)/(w*.46)));
     if(o.toHook){f[0].u+=(hu-f[0].u)*o.toHook;f[0].v+=(HV-f[0].v)*o.toHook;}
     drawWorld(c,{F,A,top:4,t,w,h,sides:'both',active:side,drop:o.drop||[0,0],hold:o.hold||0,phase:o.phase||'fish',reelT:o.reelT||0,hooked:o.hooked?f[0]:null,
-      fish:f,caught:o.caught||[0,0],wake:side===-1?[1,0]:[0,1],happyT:o.happyT||[-9,-9],bucketT:[-9,-9],see:false,noCritter:true});
+      fish:f,caught:o.caught||[0,0],wake:side===-1?[1,0]:[0,1],stand:side===-1?[1,0]:[0,1],happyT:o.happyT||[-9,-9],bucketT:[-9,-9],see:false,noCritter:true});
   }
   setupHowTo({lang:()=>lang,play:()=>play(),steps:[
     {dur:2.6,cap:{en:'Fish swim under you 🐟',he:'דגים שוחים מתחתיך 🐟'},draw(c,w,h,t,k){scene(c,w,h,t,0);}},
