@@ -311,14 +311,20 @@ function track(now){
   const hand=(wi,pi,ii)=>{const w=p[wi];if(w.v<.25)return null;const pk=p[pi],ix=p[ii];
     // inside the picture? a wrist "seen" right at the bottom edge is usually a guess
     const x=w.x*.3+pk.x*.35+ix.x*.35,y=w.y*.3+pk.y*.35+ix.y*.35;return {x,y};};
-  person={sw,cx,sy,nose,hands:{L:hand(15,17,19),R:hand(16,18,20)}};
+  // where each hand should be, even when it is outside the picture (Edgar 13 Dec: a big player stands far back and the
+  // hands drop below the frame — the food must still show): the wrist point MediaPipe guesses, else elbow + forearm, else below the shoulder
+  const est=(si,ei,wi)=>{const S=p[si],E=p[ei],Wr=p[wi];
+    if(Wr.v>=.25||Math.abs(Wr.y-E.y)+Math.abs(Wr.x-E.x)>sw*.2)return {x:Wr.x,y:Wr.y};
+    if(E.v>=.2)return {x:E.x+(E.x-S.x)*.95,y:E.y+(E.y-S.y)*.95};
+    return {x:S.x,y:S.y+sw*1.3};};
+  person={sw,cx,sy,nose,hands:{L:hand(15,17,19),R:hand(16,18,20)},est:{L:est(11,13,15),R:est(12,14,16)}};
   return true;
 }
 
 /* ================= GAME STATE ================= */
 let state='menu',tNow=0,countT=0,lastCount=9,pops=[],hearts=[];
 let ref=null,rest={L:null,R:null},cal=[],setupHold=0,setupT=0,hint='find';
-const P={hands:{L:null,R:null},filt:{},seenT:-9,lastSeen:{L:null,R:null},liftT:{L:0,R:0},lifted:{L:false,R:false}};
+const P={hands:{L:null,R:null},est:{L:null,R:null},filt:{},seenT:-9,lastSeen:{L:null,R:null},liftT:{L:0,R:0},lifted:{L:false,R:false}};
 let turns=[],ti=0,turn=null,startT=0,elapsed=0,nextAt=0,banner=null,HG=null;
 
 /* layout around the child (set at the start from where the child is) */
@@ -400,6 +406,8 @@ function readHands(dt){
   if(camOK){
     if(!person){return;}
     P.seenT=tNow;if(!camFresh)return;
+    for(const id of ['L','R']){const e=person.est[id],o=P.est[id];   // smoothed estimate for showing the food
+      P.est[id]=o?{x:o.x+(e.x-o.x)*.35,y:o.y+(e.y-o.y)*.35}:{...e};}
     for(const id of ['L','R']){const h=person.hands[id],f=P.filt[id];
       if(!h){if(f&&tNow-f.t>.25)P.hands[id]=null;continue;}
       if(!f||tNow-f.t>.3){P.filt[id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};P.hands[id]={x:h.x,y:h.y};continue;}
@@ -434,7 +442,7 @@ function nextTurn(){
   FX.pop();
 }
 function feed(tg){
-  turn.st='fed';turn.fedT=tNow;turns[ti].clean=turn.clean;turn.fedAt={x:tg.x,y:tg.y};turn.from={...(P.hands[turn.hand]||{x:tg.x,y:tg.y+aR()*2})};
+  turn.st='fed';turn.fedT=tNow;turns[ti].clean=turn.clean;turn.fedAt={x:tg.x,y:tg.y};turn.from={...foodSpot(turn.hand,handR()*2.6)};tg.chewT=tNow;
   FX.nom();setTimeout(()=>animalSound(tg.id),380/SPEEDUP);
   for(let i=0;i<6;i++)hearts.push({x:tg.x+(Math.random()-.5)*aR(),y:tg.y-aR()*.6,vx:(Math.random()-.5)*60,vy:-60-Math.random()*60,t:tNow,life:1.2});
   for(let j=0;j<12;j++){const a=Math.random()*6.3,v=aR()*(2+Math.random()*3);pops.push({x:tg.x,y:tg.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-aR(),life:.8,c:j%2?'#FFD84D':'#fff',s:aR()*.18,tw:j%2});}
@@ -540,6 +548,14 @@ function playStep(dt,lost){
 }
 
 /* ================= DRAWING ================= */
+/* where to show the food of hand h: the hand itself, or (out of the picture) where the hand should be, kept inside the
+   screen edge with a small bounce so it's clear it's waiting there */
+function foodSpot(h,sz){
+  const p=P.hands[h];if(p)return {x:p.x,y:p.y,off:false};
+  const e=P.est[h]||rest[h]||{x:W/2+sideOf(h)*(ref?ref.sw*.7:W*.12),y:H};
+  const m=sz*.6,x=Math.max(m,Math.min(W-m,e.x)),y=Math.max(m,Math.min(H-m-6,e.y)),off=e.y>H-m-6||e.x<m||e.x>W-m;
+  return {x,y:y-(off?Math.abs(Math.sin(tNow*4+(h==='L'?1:0)))*10:0),off};
+}
 function drawMirrored(){const m=vmap();ctx.save();ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(video,W-m.ox-m.vw*m.s,m.oy,m.vw*m.s,m.vh*m.s);ctx.restore();}
 function bubble(txt,x,y,fs,fill='#fff'){
   ctx.save();ctx.font=`700 ${fs}px Fredoka,sans-serif`;ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -580,14 +596,33 @@ function drawSetup(){
   const fs=Math.max(16,Math.min(24,W*.026));
   bubble(hint==='ok'?u.hold2:u[hint],W/2,Math.max(80,H*.16),fs,hint==='ok'?'#DFF5D0':'#FFF3C4');
 }
+/* eating (Edgar 13 Dec): a short, clear happy moment — the animal chomps, jumps for joy twice (squash on landing,
+   stretch in the air), wiggles, eyes closed in a smile ^ ^, then settles. About 1.2 s. */
 function drawAnimal(t,dim){
-  const R=aR(),wob=t.shake?Math.sin(t.shake*28)*t.shake*R*.25:0,chew=t.chewT!=null&&tNow-t.chewT<1.1?(.5+.5*Math.sin((tNow-t.chewT)*22)):turn&&turn.st==='fed'&&tNow-turn.fedT<1.1&&t.ok?(.5+.5*Math.sin((tNow-turn.fedT)*22)):t.open*.9;
-  const bob=Math.sin(tNow*2.2+t.x*.01)*R*.05,blink=((tNow+t.x*.003)%3.4)<.12;
+  const R=aR(),wob=t.shake?Math.sin(t.shake*28)*t.shake*R*.25:0;
+  const e=t.chewT!=null?tNow-t.chewT:9,eating=e<1.25;
+  let jy=0,sx=1,sy=1,rot=0,chew=t.open*.9,happy=false;
+  if(eating){
+    chew=e<.35?.5+.5*Math.sin(e*40):(.3+.3*Math.sin(e*22));happy=e>.3;
+    const hop=(t0,d,hgt)=>{const k=(e-t0)/d;return k>0&&k<1?Math.sin(Math.PI*k)*hgt:0;};
+    jy=-(hop(.3,.42,R*.95)+hop(.74,.34,R*.5));
+    const land=(t0)=>{const k=(e-t0)/.1;return k>0&&k<1?Math.sin(Math.PI*k):0;};
+    const sq=.22*land(.25)+.2*land(.72)+.14*land(1.08),st=jy<-R*.1?.1:0;
+    sx=1+sq-st*.5;sy=1-sq+st;rot=Math.sin(e*18)*.14*Math.max(0,1-e/1.25);
+  }
+  const bob=eating?0:Math.sin(tNow*2.2+t.x*.01)*R*.05,blink=!eating&&((tNow+t.x*.003)%3.4)<.12;
+  const x=t.x+wob,y=t.y+bob+jy;
   ctx.save();if(dim)ctx.globalAlpha=.35;
+  if(eating){ctx.fillStyle='rgba(43,33,24,.18)';const k=1+jy/R*.35;ctx.fill(ell(t.x,t.y+R*1.05,R*.8*k,R*.16*k));}   // shadow stays on the "ground"
   // a soft round "window" behind the face so it reads on top of the camera picture
-  ctx.fillStyle='rgba(255,248,236,.75)';ctx.fill(ell(t.x+wob,t.y+bob,R*1.25,R*1.25));
-  drawFace(ctx,t.id,t.x+wob,t.y+bob,R,{open:chew,blink});
+  ctx.fillStyle='rgba(255,248,236,.75)';ctx.fill(ell(x,y,R*1.25,R*1.25));
+  ctx.translate(x,y+R*.8);ctx.rotate(rot);ctx.scale(sx,sy);ctx.translate(-x,-(y+R*.8));
+  drawFace(ctx,t.id,x,y,R,{open:chew,blink,happy});
   ctx.restore();
+  if(eating&&e<.9){ctx.save();ctx.globalAlpha=1-e/.9;for(let i=0;i<3;i++){const a=-Math.PI/2+(i-1)*.7,d=R*(1.3+e*1.2);
+    ctx.translate(0,0);sticker(ctx,(()=>{const p=new Path2D(),s=R*.16,cx=x+Math.cos(a)*d,cy=y+Math.sin(a)*d;
+      for(let j=0;j<8;j++){const r=j%2?s*.4:s,an=j*Math.PI/4;j?p.lineTo(cx+Math.cos(an)*r,cy+Math.sin(an)*r):p.moveTo(cx+Math.cos(an)*r,cy+Math.sin(an)*r);}p.closePath();return p;})(),'#FFD84D',2);}
+    ctx.restore();}
 }
 function drawPlay(){
   const u=UI[lang],R=aR(),hr=handR();
@@ -602,8 +637,8 @@ function drawPlay(){
   // the food on the feeding hand
   if(turn.st==='go'){
     const pk=Math.max(0,1-(tNow-turn.t0)*3),sz=hr*2.6*(1+pk*.5);
-    if(h){ctx.save();ctx.fillStyle='rgba(255,216,77,.35)';ctx.fill(ell(h.x,h.y,sz*.7,sz*.7));ctx.restore();drawFood(ctx,food,h.x,h.y-sz*.15+Math.sin(tNow*5)*2,sz,Math.sin(tNow*3)*.12);}
-    else{const lp=rest[fh]||{x:W/2+sideOf(fh)*ref.sw*.7,y:H-50};drawFood(ctx,food,Math.max(40,Math.min(W-40,lp.x)),Math.min(H-40,lp.y)-Math.abs(Math.sin(tNow*4))*14,sz,0);}
+    {const f=foodSpot(fh,sz);ctx.save();ctx.fillStyle='rgba(255,216,77,.4)';ctx.fill(ell(f.x,f.y,sz*.7,sz*.7));ctx.restore();
+      drawFood(ctx,food,f.x,f.y-sz*.15+Math.sin(tNow*5)*2,sz,Math.sin(tNow*3)*.12);}
     const wait=tNow-turn.t0;
     if(wait<1.4&&ti<2)bubble(u.lift(A(turn.animal)[lang]),W/2,H*.55,Math.max(16,Math.min(24,W*.026)),'#FFF3C4');
     else if(!h&&camOK&&wait>3)bubble(u.showHand,W/2,H*.55,Math.max(15,Math.min(22,W*.024)),'#FFF3C4');
@@ -684,7 +719,7 @@ function secretStep(dt,lost){
 function secretFeed(h,a){
   HG.hold[h]=0;HG.streak++;HG.feeds++;const pts=10+(HG.streak>=3?5:0);HG.score+=pts;HG.sp=Math.min(1.8,1+HG.feeds*.03);
   a.chewT=tNow;FX.nom();setTimeout(()=>animalSound(a.id),380/SPEEDUP);
-  HG.flyers.push({food:A(HG.food[h]).food,from:{...P.hands[h]},a,t:tNow});
+  HG.flyers.push({food:A(HG.food[h]).food,from:{...foodSpot(h,handR()*2.3)},a,t:tNow});
   hearts.push({x:a.x,y:a.y-aR()*.6,vx:0,vy:-70,t:tNow,life:1,txt:'+'+pts});
   for(let i=0;i<4;i++)hearts.push({x:a.x+(Math.random()-.5)*aR(),y:a.y-aR()*.6,vx:(Math.random()-.5)*60,vy:-60-Math.random()*60,t:tNow,life:1.1});
   const o=h==='L'?'R':'L';HG.food[h]=newFood(HG.food[o],a.id);
@@ -701,9 +736,8 @@ function drawSecret(){
   for(const a of HG.herd){drawAnimal(a,false);for(const h of ['L','R'])if(HG.food[h]===a.id&&HG.hold[h]>0)ring(a.x,a.y,R*1.35,Math.min(1,HG.hold[h]/holdS));}
   for(const h of ['L','R']){
     const p=P.hands[h]||(!camOK?rest[h]:null),sz=hr*2.3,food=A(HG.food[h]).food;
-    if(p){ctx.save();ctx.fillStyle=h==='R'?'rgba(255,216,77,.38)':'rgba(95,183,240,.38)';ctx.fill(ell(p.x,p.y,sz*.72,sz*.72));ctx.restore();
-      drawFood(ctx,food,p.x,p.y-sz*.15+Math.sin(tNow*5+(h==='L'?2:0))*2,sz,Math.sin(tNow*3)*.12);}
-    else{const lp=rest[h]||{x:W/2+sideOf(h)*ref.sw*.7,y:H-50};drawFood(ctx,food,Math.max(40,Math.min(W-40,lp.x)),Math.min(H-40,lp.y)-Math.abs(Math.sin(tNow*4+(h==='L'?1:0)))*12,sz,0);}
+    {const f=camOK?foodSpot(h,sz):(p||rest[h]);ctx.save();ctx.fillStyle=h==='R'?'rgba(255,216,77,.42)':'rgba(95,183,240,.42)';ctx.fill(ell(f.x,f.y,sz*.72,sz*.72));ctx.restore();
+      drawFood(ctx,food,f.x,f.y-sz*.15+Math.sin(tNow*5+(h==='L'?2:0))*2,sz,Math.sin(tNow*3)*.12);}
   }
   for(const f of HG.flyers){const k=Math.min(1,(tNow-f.t)/.35);drawFood(ctx,f.food,f.from.x+(f.a.x-f.from.x)*ease(k),f.from.y+(f.a.y+R*.3-f.from.y)*ease(k),hr*2.3*(1-k*.7),k*3);}
   if(HG.oneDown>.3)bubble(u.oneDown,W/2,H*.6,Math.max(16,Math.min(24,W*.026)),'#FFD6D6');

@@ -15,9 +15,11 @@ export const ANIMALS = [
 ];
 const PINK = 'rgba(255,120,150,.55)';
 
+let HAPPY = false;   // set by drawFace(o.happy): closed, smiling ^ ^ eyes while eating
 function eyes(c, x, y, r, dx, blink) {
   for (const s of [-1, 1]) {
     const ex = x + s * dx;
+    if (HAPPY) { c.strokeStyle = INK; c.lineWidth = r * .08; c.lineCap = 'round'; c.beginPath(); c.arc(ex, y + r * .04, r * .1, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); continue; }
     if (blink) { c.strokeStyle = INK; c.lineWidth = r * .07; c.lineCap = 'round'; c.beginPath(); c.arc(ex, y, r * .1, Math.PI * .15, Math.PI * .85); c.stroke(); continue; }
     c.fillStyle = INK; c.fill(ell(ex, y, r * .11, r * .14));
     c.fillStyle = '#fff'; c.fill(ell(ex - r * .035, y - r * .05, r * .045, r * .05)); c.fill(ell(ex + r * .04, y + r * .05, r * .02, r * .02));
@@ -33,6 +35,7 @@ const lw = r => Math.max(2, r * .07);
 
 export function drawFace(c, id, x, y, r, o = {}) {
   const open = o.open || 0, bl = !!o.blink, L = lw(r);
+  HAPPY = !!o.happy;
   c.save();
   if (id === 'cow') {
     for (const s of [-1, 1]) {   // horns, ears
@@ -90,7 +93,7 @@ export function drawFace(c, id, x, y, r, o = {}) {
     c.fillStyle = INK; for (const s of [-1, 1]) c.fill(ell(x + s * r * .06, y + r * .13, r * .03, r * .04));
     mouth(c, x, y + r * .33, r, open, .18);
   }
-  c.restore();
+  c.restore(); HAPPY = false;
 }
 
 export function drawFood(c, id, x, y, s, rot = 0) {
