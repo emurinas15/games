@@ -11,6 +11,8 @@
 <style>
 .stopx{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:7;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--ink);font:900 20px Fredoka,sans-serif;box-shadow:0 3px 0 var(--ink);display:none;cursor:pointer}
 .stopx.on{display:block}
+/* 13 Dec (Edgar): story "skip this pose" for children who find a pose too hard — a grown-up taps it; shows 3 s into each copy */
+.skipbtn{position:fixed;z-index:7;transform:translate(-50%,-50%);padding:5px 14px;border-radius:22px;background:#FFF1B8;border:3px solid var(--ink);font:700 17px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;white-space:nowrap}
 .who-row{display:flex;justify-content:center;margin:2px 0 12px}
 .seg.big button{font-size:16px;padding:9px 14px;white-space:nowrap}
 .play-row{display:flex;gap:10px}.play-row .btn{flex:1;min-width:0;margin:0}
@@ -32,6 +34,7 @@
 
 <div class="toast" id="toast"></div>
 <button class="stopx" id="stopx" aria-label="Stop">✕</button>
+<button class="skipbtn" id="skipbtn" hidden></button>
 
 <div class="card home" id="start">
   <h1 id="t-title">Jungle Pose</h1>
@@ -584,7 +587,13 @@ function drawStory(){
     drawStoryPage(R,sp,tNow,popped,k=>phase==='show'||phase==='finale'?phaseT-S_POP0-k*S_GAP:9);STALK=null;SCHEER=false;SLK=0;}
   const fs=Math.max(15,Math.min(22,R.w*.045)),by=R.y+R.h+fs*1.05;
   if(big)return;
-  if(sp<SN&&target){bubble((lang==='he'?'מחקים: ':'Copy: ')+animalName(target),R.x+R.w/2,by,fs,'#E6F7DE');}
+  {const b=$('skipbtn'),on=phase==='copy'&&phaseT>3&&!sFlip;b.hidden=!on;let cx=R.x+R.w/2;
+    if(sp<SN&&target){const t=(lang==='he'?'מחקים: ':'Copy: ')+animalName(target);
+      if(on){b.textContent=lang==='he'?'⏭ דלג':'⏭ Skip';ctx.save();ctx.font=`700 ${fs}px Fredoka,sans-serif`;const lw=ctx.measureText(t).width+fs*1.4;ctx.restore();
+        const r=cv.getBoundingClientRect(),sx=r.width/W,bw=b.offsetWidth/sx||fs*5,tot=lw+8+bw;cx=R.x+R.w/2-tot/2+lw/2;
+        const bx=lang==='he'?R.x+R.w/2-tot/2+bw/2:cx+lw/2+8+bw/2;if(lang==='he')cx=bx+bw/2+8+lw/2;   // Hebrew: the button sits on the left
+        b.style.left=(r.left+bx*sx)+'px';b.style.top=(r.top+by*sx)+'px';}
+      bubble(t,cx,by,fs,'#E6F7DE');}}
   bubble('📖 '+Math.min(sp+1,SN)+'/'+SN,R.x+R.w+8+(W-R.x-R.w-8)/2,64+fs*.2,fs,'#fff');
 }
 function storyTarget(){const pg=SPAGES[sp],a=IDX[pg.pose[0]];target=makeTarget(a,null,pg.pose[1]);target.frozen=true;}
@@ -593,6 +602,8 @@ function storyPage(){state='play';meters=[0,0];winner=-1;if(sp>=SN){LS.set(DKEY,
   storyTarget();setPhase('show');sVoiced=0;}
 let sVoiced=0;
 function sVoices(list){while(sVoiced<list.length&&phaseT>=S_POP0+sVoiced*S_GAP){const b=list[sVoiced];voice(b[0],b[1]);sVoiced++;}}
+function storySkip(){if(!(story&&state==='play'&&phase==='copy'))return;$('skipbtn').hidden=true;meters[0]=0;lastMatch=[];
+  say(lang==='he'?'דף הבא!':'Next page!',1.1);SFX.whoosh?.();setPhase('cheer');}
 function storyUpdate(dt,u){
   phaseT+=dt;
   if(sFlip){sFlip.t+=dt;if(sFlip.t>=.6){sFlip=null;storyPage();}return;}
@@ -823,8 +834,9 @@ $('again').onclick=()=>{if(scene)play(false,true);else if(story){sp=0;LS.set(SKE
 $('story-restart').onclick=()=>{sp=0;LS.set(SKEY,'0');storyLabel();};
 $('tomenu').onclick=()=>{$('end').hidden=true;$('start').hidden=false;state='menu';storyLabel();};
 $('stopx').onclick=()=>endGame(true);
+$('skipbtn').onclick=storySkip;
 function endGame(quit){
-  state='over';musicStop();$('stopx').classList.remove('on');if(guide)guide.hide();guides.forEach(g=>g.hide());target=null;
+  state='over';musicStop();$('stopx').classList.remove('on');$('skipbtn').hidden=true;if(guide)guide.hide();guides.forEach(g=>g.hide());target=null;
   if(story||scene){who=whoKeep;}
   if(quit){state='menu';$('start').hidden=false;storyLabel();return;}
   if(scene){const bk='jp-scene-best',b0=parseFloat(LS.get(bk,'0'))||0;scene.nb=!b0||scene.time<b0;if(scene.nb)LS.set(bk,String(scene.time));scene.best=scene.nb?scene.time:b0;fillEnd(scene.nb);$('end').hidden=false;SFX.chime();storyLabel();return;}
