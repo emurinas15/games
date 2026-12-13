@@ -359,7 +359,7 @@ function pondOf(A,w,h){
   const b0=top+Math.max(16,ph*.16),b1=Math.max(b0+40,Math.min(top+ph*.78,h-100));
   return {top,b0,b1,w,h};
 }
-const fishSize=(P,w)=>Math.min(w*.15,(P.b1-P.b0)*.55,110);
+const fishSize=(P,w)=>Math.min(w*.2,(P.b1-P.b0)*.7,140);   // 13 Dec (Edgar): bigger fish
 const fishX=(P,u)=>P.w/2+u*P.w*.46, fishY=(P,v)=>P.b0+v*(P.b1-P.b0);
 function fishermanOf(F,d,w,top,sd=0){
   const s0=F.rx*.86*(SEE.on?1.1:1);let s=s0,dy=0;
@@ -626,7 +626,7 @@ function drawWorld(c,o){
   const fsz=fishSize(P,w)*(o.see?1.15:1);
   for(const f of o.fish){if(f===o.hooked&&o.phase==='reel')continue;
     const jump=f.enter?-Math.sin((1-f.enter)*Math.PI)*fsz*1.6:0;
-    drawFish(c,fishX(P,f.u),fishY(P,f.v)+jump,fsz*f.size,f.col,f.dir,f.ph,{fast:f===o.hooked,rot:f===o.hooked?Math.sin(t*14)*.3:0});}
+    drawFish(c,fishX(P,f.u),fishY(P,f.v)+jump,fsz*f.size*(f===o.hooked?1.25:1),f.col,f.dir,f.ph,{fast:f===o.hooked,rot:f===o.hooked?Math.sin(t*14)*.3:0});}
   const fp={};for(const d of [-1,1])if(show(d))fp[d]=fishermanOf(F,d,w,top,o.stand?o.stand[sideIdx(d)]:0);
   // lines (straight down from the rod tip), bobbers, hooks
   for(const d of [-1,1]){if(!fp[d])continue;const i=sideIdx(d),p=fp[d],dp=ease(o.drop[i]),tip=p.tip;
@@ -634,7 +634,7 @@ function drawWorld(c,o){
     let hk={x:hx,y:hy},reelFish=null;
     if(o.phase==='reel'&&d===o.active){const k=Math.min(1,o.reelT/1.1),e=ease(k),a={x:hx,y:inY},b={x:p.bucket.x,y:p.bucket.y-p.s*.35},
       m={x:(tip.x+b.x)/2+d*p.s*.3,y:Math.min(tip.y,b.y)-p.s*.6};
-      hk={x:(1-e)*(1-e)*a.x+2*(1-e)*e*m.x+e*e*b.x,y:(1-e)*(1-e)*a.y+2*(1-e)*e*m.y+e*e*b.y};reelFish={x:hk.x,y:hk.y+fsz*.3};}
+      hk={x:(1-e)*(1-e)*a.x+2*(1-e)*e*m.x+e*e*b.x,y:(1-e)*(1-e)*a.y+2*(1-e)*e*m.y+e*e*b.y};reelFish={k};}
     c.lineCap='round';c.strokeStyle='#fff';c.lineWidth=7;c.beginPath();c.moveTo(tip.x,tip.y);c.lineTo(hk.x,hk.y-p.s*.1);c.stroke();
     c.strokeStyle=INK;c.lineWidth=3.2;c.stroke();
     // bobber: floats on the surface when the hook is in the water; dips while the fish nibble
@@ -645,8 +645,10 @@ function drawWorld(c,o){
     c.fillStyle='#E2574C';c.beginPath();c.ellipse(0,0,br,br*1.15,0,Math.PI,0);c.fill();c.lineWidth=3;c.strokeStyle=INK;c.stroke(ell(0,0,br,br*1.15));c.restore();
     if(surf&&o.hold>0){c.strokeStyle=INK;c.lineWidth=br*.75;c.beginPath();c.arc(hx,by,br*2.2,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,o.hold));c.stroke();
       c.strokeStyle='#FFD84D';c.lineWidth=br*.45;c.stroke();}
-    if(reelFish)drawFish(c,reelFish.x,reelFish.y,fsz*(o.hooked?o.hooked.size:1)*.8,o.hooked?o.hooked.col:FISH_COL[0],d,t,{fast:true,rot:-d*1.1+Math.sin(t*16)*.3});
     drawHook(c,hk.x,hk.y,Math.max(10,p.s*.2));
+    if(reelFish){   // 13 Dec (Edgar): the caught fish pops out of the water, big, hanging by its mouth IN FRONT of the hook
+      const k=reelFish.k,pop=1+.35*Math.sin(Math.min(1,k/.3)*Math.PI),L=fsz*1.5*(o.hooked?o.hooked.size:1)*pop*(k>.75?1-.55*(k-.75)/.25:1);   // shrinks as it drops into the bucket
+      drawFish(c,hk.x,hk.y+L*.4,L,o.hooked?o.hooked.col:FISH_COL[0],1,t,{fast:true,rot:-Math.PI/2+Math.sin(t*16)*.25});}
   }
   // rods, fishermen (back to back on the head) and their buckets
   for(const d of [-1,1]){if(!fp[d])continue;const i=sideIdx(d),p=fp[d];
