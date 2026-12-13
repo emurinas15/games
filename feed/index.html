@@ -348,7 +348,8 @@ function buildTargets(tr){
   const T=[];
   if(tr.lv===1)T.push({id:tr.animal,x:corner(s),y,ok:true});
   else if(tr.lv===2)T.push({id:tr.animal,x:clampX(ref.cx),y,ok:true});
-  else if(tr.lv===3)T.push({id:tr.animal,x:corner(-s),y,ok:true});
+  else if(tr.lv===3){   // cross over — Edgar 13 Dec: too far for kids; now halfway between the far corner and the other shoulder
+    const shx=ref.cx-s*ref.sw*.5,shy=ref.sy;T.push({id:tr.animal,x:clampX((corner(-s)+shx)/2),y:Math.max(y,(y+shy)/2),ok:true});}
   else if(tr.lv===4){
     const spots=choiceN===3?[corner(-1),clampX(ref.cx),corner(1)]:[corner(-1),corner(1)];
     const k=Math.floor(Math.random()*spots.length),others=ANIMALS.filter(a=>a.id!==tr.animal).sort(()=>Math.random()-.5);
@@ -551,9 +552,9 @@ function playStep(dt,lost){
 /* where to show the food of hand h: the hand itself, or (out of the picture) where the hand should be, kept inside the
    screen edge with a small bounce so it's clear it's waiting there */
 function foodSpot(h,sz){
-  const p=P.hands[h];if(p)return {x:p.x,y:p.y,off:false};
-  const e=P.est[h]||rest[h]||{x:W/2+sideOf(h)*(ref?ref.sw*.7:W*.12),y:H};
-  const m=sz*.6,x=Math.max(m,Math.min(W-m,e.x)),y=Math.max(m,Math.min(H-m-6,e.y)),off=e.y>H-m-6||e.x<m||e.x>W-m;
+  // Edgar 13 Dec: a hand below the picture often still has a "seen" point off the screen — so every spot is kept on screen
+  const e=P.hands[h]||P.est[h]||rest[h]||{x:W/2+sideOf(h)*(ref?ref.sw*.7:W*.12),y:H};
+  const m=sz*.6,yb=H-m-48,x=Math.max(m,Math.min(W-m,e.x)),y=Math.max(m,Math.min(yb,e.y)),off=e.y>yb||e.x<m||e.x>W-m;   // above the bottom bubbles
   return {x,y:y-(off?Math.abs(Math.sin(tNow*4+(h==='L'?1:0)))*10:0),off};
 }
 function drawMirrored(){const m=vmap();ctx.save();ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(video,W-m.ox-m.vw*m.s,m.oy,m.vw*m.s,m.vh*m.s);ctx.restore();}
