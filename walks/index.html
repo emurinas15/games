@@ -1134,7 +1134,7 @@ function spin(){
 const wheelWrap=document.querySelector('.wheel-wrap');
 let lastDown=0;
 wheelWrap.addEventListener('pointerdown',e=>{if(e.button>0)return;lastDown=performance.now();e.preventDefault();spin();});
-wheelWrap.addEventListener('click',()=>{if(performance.now()-lastDown>600)spin();else{try{audio();if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}});
+wheelWrap.addEventListener('click',()=>{try{const d=document.documentElement,rq=d.requestFullscreen||d.webkitRequestFullscreen;if(!document.fullscreenElement&&!document.webkitFullscreenElement&&rq){const r=rq.call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{});}}catch(e){}if(performance.now()-lastDown>600)spin();else{try{audio();if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}});
 wheelWrap.addEventListener('touchend',()=>{try{audio();if(AC&&AC.state==='suspended')AC.resume();}catch(e){}},{passive:true});
 wheel.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();spin();}});
 

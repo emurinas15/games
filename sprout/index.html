@@ -103,6 +103,7 @@ summary::after{content:" ▾"}details[open] summary::after{content:" ▴"}
 
 <script type="module">
 import {S,audio as kitAudio,musicStart,musicStop,bindSound} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {lockOn,camLoad,timeoutP} from '../shared/kit.js';
 import {makeGuide} from '../shared/guide.js';
 import {setupHowTo,seg,bigStar} from '../shared/howto.js';
@@ -416,7 +417,7 @@ function nextPose(){
   cur=queue[done];prog=0;sp.bloom=0;setSproutTarget(cur);state='intro';introT=tNow;SFX.boing();sp.hop=.001;showBubble();updCount();
 }
 function updCount(){const c=$('count');c.textContent=(done)+' / '+ROUND;c.classList.toggle('on',state!=='menu'&&state!=='over');}
-async function play(){
+async function play(){goFull();
   audio();SFX.go();musicStart();$('start').hidden=true;$('end').hidden=true;
   done=0;queue=pickRound();sp.deco=[];
   if(!camTried){msg(UI[lang].ready);try{await camLoad(startCamera);mode='camera';}catch(e){mode='finger';const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000);}msg('');}

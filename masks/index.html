@@ -83,6 +83,7 @@ html,body{background:#7A5BB8}
 
 <script type="module">
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,sticker,startFaceTracker,coverMap,drawMirroredVideo,drawKid,camLoad} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {makeGuide} from '../shared/guide.js';
 import {SEE,setupSee} from '../shared/see.js';
 import {setupHowTo,seg,bigStar} from '../shared/howto.js';
@@ -635,7 +636,7 @@ function buildBasket(){const box=$('basket');box.innerHTML='';
     c.className=i<got?'':'off';c.title=MASK[id][lang];box.appendChild(c);}}
 let msgKey='';function msg(k){const m=$('msg');if(k){m.textContent=UI[lang][k];m.classList.add('on')}else m.classList.remove('on');msgKey=k;}
 
-async function play(){
+async function play(){goFull();
   audio();SFX.go();musicStart();
   $('start').hidden=true;$('end').hidden=true;
   score=0;got=0;cur=null;prev=null;popT=-9;flyT=-9;phase='gap';gapT=.4;celebT=-1;side=Math.random()<.5?-1:1;puffs=[];stars=[];confetti=[];fakeYaw=0;jump=null;rings=[];hideT=-9;

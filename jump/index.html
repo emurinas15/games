@@ -100,6 +100,7 @@ body.casting .toast{visibility:hidden}
    A jump is read from the upper body only (head + both shoulders), so the child can stand close and watch the
    screen; see the JUMP COUNTER notes. Body landmarks only (no audio, no rope); see project doc IP-CHECK.md. Nothing is recorded or sent. */
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,drawRoom} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {lockOn,camLoad,timeoutP,setupGoal,goalText,fmtTime,goalBest} from '../shared/kit.js';
 import {makeGuide} from '../shared/guide.js';
 import {setupCast} from '../shared/cast.js';
@@ -268,7 +269,7 @@ function fit(p){ if(p.lm[0].v<.5)return 'find'; if(p.sw<W*.1)return 'closer'; if
 let state='menu',tNow=0,countT=0,lastCount=9,elapsed=0,dets=[makeDet(),makeDet()],aCount=0,guide=null,setupT=0,pops=[],animSide=0,lastSec=99;
 const slotOf=p=>people.length>=2?people.indexOf(p):(p.nose.x<W/2?0:1);
 
-async function play(){
+async function play(){goFull();
   audio();SFX.go();
   $('start').hidden=true;$('end').hidden=true;
   if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';

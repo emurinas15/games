@@ -76,6 +76,7 @@
 
 <script type="module">
 import {INK,$,LS,S,audio,tone,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,drawRoom,drawKid,startFaceTracker,faceFrame,drawMirroredVideo} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {camLoad,timeoutP} from '../shared/kit.js';
 import {makeGuide} from '../shared/guide.js';
 import {SEE,setupSee} from '../shared/see.js';
@@ -265,7 +266,7 @@ function clack(){tone({f0:2600,dur:.05,type:'sine',vol:.14});tone({f0:1900,dur:.
 function msg(t){const m=$('msg');if(t){m.textContent=t;m.classList.add('on')}else m.classList.remove('on');msgNow=t;}
 let msgNow='';
 
-async function play(){
+async function play(){goFull();
   audio();SFX.go();musicStart();
   $('start').hidden=true;$('end').hidden=true;
   score=0;starsGiven=0;fallers=[];stars=[];resetMarbles();buildLives();

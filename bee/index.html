@@ -101,6 +101,7 @@ body.casting .toast{visibility:hidden}
      go and waits until the child comes back to the right spot and picks it up again — walking closer can't replace a jump.
    No body-move recognition at all: only where the head is. 90 s. Nothing is recorded or sent. */
 import {INK,$,LS,S,audio,tone,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,camLoad,timeoutP,setupGoal,goalText,fmtTime,goalBest,lockOn} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,bigStar,ease} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
@@ -315,7 +316,7 @@ const flowerSize=P=>Math.max(22,Math.min(64,U(P)*.34));
 
 /* ================= GAME ================= */
 let badT=0,state='menu',tNow=0,countT=0,lastCount=9,elapsed=0,setupT=0,pops=[],lastSec=99;
-async function play(){
+async function play(){goFull();
   audio();SFX.go();
   $('start').hidden=true;$('end').hidden=true;
   if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';

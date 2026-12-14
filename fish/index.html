@@ -90,6 +90,7 @@ html,body{background:#3E9FC4}
 
 <script type="module">
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,startFaceTracker,coverMap,drawMirroredVideo,playSample,loadSamples,drawKid,camLoad} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {makeGuide} from '../shared/guide.js';
 import {SEE,setupSee} from '../shared/see.js';
 import {setupHowTo,seg,bigStar} from '../shared/howto.js';
@@ -389,7 +390,7 @@ function newFish(u,v,enter=false){const c=FISH_COL[Math.floor(Math.random()*FISH
 function resetFish(){fish=[];for(let i=0;i<5;i++)fish.push(newFish(active*(.2+Math.random()*.65),.1+Math.random()*.8));}
 let msgKey='';function msg(k){const m=$('msg');if(k){m.textContent=UI[lang][k];m.classList.add('on')}else m.classList.remove('on');msgKey=k;}
 
-async function play(){
+async function play(){goFull();
   audio();loadSamples(S.AC,{kalimba:NOTES});loadSplash();SFX.go();musicStart();
   $('start').hidden=true;$('end').hidden=true;
   score=0;caught=[0,0];pi=0;buildPattern();active=pattern[0];phase='fish';hold=0;straightT=0;hooked=null;idleT=0;endT=-1;

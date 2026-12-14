@@ -122,6 +122,7 @@ body.casting .msg,body.casting .count,body.casting .lvl,body.casting .hud{visibi
 
 <script type="module">
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,drawRoom} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {camLoad,timeoutP} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,seg,bigStar} from '../shared/howto.js';
@@ -615,7 +616,7 @@ let msgNow='';function msg(t){const m=$('msg');if(t){m.textContent=t;m.classList
 function toast(t,ms=4000){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.tm);if(ms)toast.tm=setTimeout(()=>e.classList.remove('on'),ms);}
 
 let stonesDone=false;   // stones are arranged once per visit; Play again skips it
-async function play(wantDemo,again){
+async function play(wantDemo,again){goFull();
   audio();SFX.go();
   $('start').hidden=true;$('end').hidden=true;
   if(!wantDemo){

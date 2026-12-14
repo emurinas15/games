@@ -85,6 +85,7 @@ html,body{background:#4A3E78}
 
 <script type="module">
 import {INK,$,LS,S,audio,tone,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,drawRoom,drawKid,startFaceTracker,faceFrame,drawMirroredVideo,coverMap,playSample,loadSamples} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {camLoad,timeoutP} from '../shared/kit.js';
 import {makeGuide} from '../shared/guide.js';
 import {SEE,setupSee} from '../shared/see.js';
@@ -266,7 +267,7 @@ function buildJar(){const box=$('jar');box.innerHTML='';for(let i=0;i<ROUND;i++)
 function showWhere(){const w=$('where');if(state==='play'&&cur()&&!fly){w.textContent=UI[lang][LABEL(cur())];w.classList.add('on');}else w.classList.remove('on');}
 let msgNow='';function msg(t){const m=$('msg');if(t){m.textContent=t;m.classList.add('on')}else m.classList.remove('on');msgNow=t;}
 
-async function play(){
+async function play(){goFull();
   audio();loadSamples(S.AC,{kalimba:CLIMB});SFX.go();musicStart();
   $('start').hidden=true;$('end').hidden=true;
   score=0;newRound();buildJar();head.tx=head.ty=0;$('score').textContent='0';loadBest();$('hud').classList.add('on');

@@ -78,6 +78,7 @@
 
 <script type="module">
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,drawRoom} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {lockOn,camLoad,timeoutP,setupGoal,goalText,fmtTime,goalBest} from '../shared/kit.js';
 import {makeGuide} from '../shared/guide.js';
 import {setupCast} from '../shared/cast.js';
@@ -816,7 +817,7 @@ function wheelUpdate(dt){
   const sl=sliceAt(WH.ang);if(sl!==WH.lastSlice){if(WH.lastSlice>=0&&WH.stopT>=0&&WH.result<0)FX.tick();WH.lastSlice=sl;}
 }
 
-async function play(storyMode=false,sceneMode=false){
+async function play(storyMode=false,sceneMode=false){goFull();
   audio();SFX.go();
   if(story||scene)who=whoKeep;story=!!storyMode;scene=sceneMode?newScene():null;if(story||scene){whoKeep=who;who='solo';}if(story){if(sp>=SN)sp=0;sFlip=null;}
   $('start').hidden=true;$('end').hidden=true;

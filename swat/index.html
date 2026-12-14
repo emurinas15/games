@@ -162,6 +162,7 @@
 
 <script type="module">
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,drawRoom,startPoseTracker,poseFrames,drawMirroredVideo} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {camLoad,timeoutP,setupGoal,goalText,fmtTime,goalBest} from '../shared/kit.js';
 import {makeGuide} from '../shared/guide.js';
 import {setupHowTo,seg,bigStar} from '../shared/howto.js';
@@ -655,7 +656,7 @@ function showLevel(txt,ms=1300){const el=$('lvl');el.textContent=txt;
   el.classList.add('on');FX.level();clearTimeout(showLevel.to);showLevel.to=setTimeout(()=>el.classList.remove('on'),ms);}
 let msgNow='';function msg(t){const m=$('msg');if(t){m.textContent=t;m.classList.add('on')}else m.classList.remove('on');msgNow=t;}
 
-async function play(){
+async function play(){goFull();
   audio();SFX.go();musicStart();
   $('start').hidden=true;$('end').hidden=true;$('smap').hidden=true;$('send').hidden=true;$('comic').hidden=true;
   score=0;scores=[0,0];elapsed=0;level=0;pending=[null,null];spiders=[];helmets=[];pops=[];puffs=[];strands=[];floaters=[];bolts=[];announced={};prevHit.clear();

@@ -108,6 +108,7 @@ body.casting .toast{visibility:hidden}
    2 players: each has half the screen, and the next note always jumps over to the other player — they play the song together.
    Nothing is recorded or sent. */
 import {INK,$,LS,S,audio,tone,SFX,bindSound,ell,sticker,starPath,camLoad,timeoutP,fmtTime,lockOn,loadSamples,playSample} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,ease} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
@@ -382,7 +383,7 @@ function placeTarget(tg,k,from){
 /* ================= GAME ================= */
 let state='menu',tNow=0,countT=0,lastCount=9,elapsed=0,pops=[],floats=[],bounce=new Array(8).fill(0);
 let TG=[],ti=0,cur=null,nextAt=0,startT=0,finale=null,lastHit=null;
-async function play(){
+async function play(){goFull();
   audio();preload();SFX.go();
   $('start').hidden=true;$('end').hidden=true;
   if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';

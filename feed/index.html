@@ -125,6 +125,7 @@ body.casting .toast{visibility:hidden}
    Pose tracking sees only the upper body (from the front the knees and feet are hidden), so the game doesn't check
    kneeling vs. bear stance — the grown-up decides. Nothing is recorded or sent. */
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,camLoad,timeoutP,fmtTime,lockOn} from '../shared/kit.js';
+import {goFull} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,ease} from '../shared/howto.js';
 import {ANIMALS,drawFace,drawFood,drawCrawlKid,kidGeo} from './art.js';
@@ -371,7 +372,7 @@ function movePos(t){
     t.y=top+(low-top)*(.5+.3*Math.sin(.47*k+p[2])+.2*Math.sin(.81*k+p[3]));}
 }
 
-async function play(g){
+async function play(g){goFull();
   game=g||mode;audio();SFX.go();
   $('start').hidden=true;$('end').hidden=true;
   if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';

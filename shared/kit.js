@@ -871,3 +871,6 @@ if (typeof document !== 'undefined') {
   document.querySelectorAll('.card.home').forEach(c => new MutationObserver(later)
     .observe(c, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true, characterData: true }));
 }
+
+/* full screen while playing — hides the phone browser's address bar (Edgar 14 Dec). Needs a tap; ignored where not allowed (iPhone Safari). */
+export function goFull() { try { const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen; if (!document.fullscreenElement && !document.webkitFullscreenElement && rq) { const r = rq.call(d, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } } catch (e) {} }
