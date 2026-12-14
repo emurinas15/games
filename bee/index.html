@@ -233,7 +233,7 @@ function track(now){
    holds still (shared/guide.js), instead of the old sunny stripe. Distance as before (shoulders about 15% of the screen
    width; each half in 2 players), head in the middle of the height (room to jump and to squat). Hands not required. */
 const GTXT={en:{find:'Stand in front of the camera'},he:{find:'עמדו מול המצלמה'}};
-const GT={x:.5,y:.5,size:r=>Math.min(r.w*(mode==='duo'?.3:.15),r.h*.34),sizeMin:.55,sizeMax:1.8,dx:.2,dy:.15,portrait:null};
+const GT={x:.5,y:.5,size:r=>Math.min(r.w*(mode==='duo'?.3:.15),r.h*.34),sizeMin:.55,sizeMax:1.8,dx:.2,dy:.15,portrait:null,landscape:null};
 const guides=[makeGuide('reach',{},{...GTXT,target:GT}),makeGuide('reach',{},{...GTXT,target:GT})];
 const obP=p=>p&&p.sw?{x:p.nose.x,y:p.nose.y,size:p.sw}:null;
 function hideGuides(){guides.forEach(g=>g.hide());}

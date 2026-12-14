@@ -61,6 +61,9 @@
 .trophy-ov img{max-width:92vw;max-height:78vh;border-radius:16px;box-shadow:0 6px 0 #3B2B2A}
 .trophy-row{display:flex;gap:10px}.trophy-row .hs-btn{margin:0;text-decoration:none;display:inline-block}
 @media print{body *{visibility:hidden!important}.trophy-ov,.trophy-ov img{visibility:visible!important}.trophy-ov{position:fixed;inset:0;background:#fff;padding:0}.trophy-ov img{max-width:100%;max-height:100%;box-shadow:none;border-radius:0}.trophy-row{display:none}}#send .hs-btn{margin:0 auto 8px}
+/* 14 Dec (Edgar): phone/tablet held sideways with 1 player -> "best upright" note (computers never see it) */
+.orient{margin:4px 0 8px;padding:6px 10px;background:#FFF4C9;border:2.5px solid #2b2118;border-radius:16px;font:600 14px Fredoka,sans-serif;text-align:center}.orient[hidden],.orient-bar[hidden]{display:none}
+.orient-bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);z-index:8;width:max-content;max-width:calc(100vw - 24px);background:#FFF4C9;border:3px solid #2b2118;border-radius:20px;padding:7px 14px;font:700 15px Fredoka,sans-serif;text-align:center;box-shadow:0 3px 0 #2b2118}
 #score2{color:#D9467A}#best-pill[hidden],#score2[hidden],#who-note[hidden]{display:none!important}.duo #score{color:#2F7FC0}
 </style>
 </head>
@@ -84,12 +87,14 @@
 <div class="msg" id="msg"></div>
 <div class="count" id="count"></div>
 <div class="toast" id="toast"></div>
+<div class="orient-bar" id="orient-set" hidden></div>
 <div class="lvl" id="lvl"></div>
 
 <div class="card home" id="start">
   <h1 id="t-title">Spider Swat</h1>
   <p class="sub" id="t-sub"></p>
   <p class="ptime" id="ptime"></p>
+  <p class="orient" id="orient-home" hidden></p>
   <div class="play-row" id="play-row"><button class="btn" id="play"><span id="t-play">Play</span></button>
   <button class="btn" id="story-btn">📖 <span id="t-story">Story</span></button>
   <button class="btn" id="party-btn" hidden>🎉 <span id="t-party">Party</span></button></div>
@@ -413,6 +418,14 @@ let mode='demo',tracker=null,camOK=false,camTried=false,lastVT=-1;
 const mkBody=()=>({ok:false,nose:{x:0,y:0},sw:0,shL:{x:0,y:0},shR:{x:0,y:0},hands:[{x:0,y:0,a:0,ok:false},{x:0,y:0,a:0,ok:false}],arms:[null,null],lastSeen:0,far:false,close:false});
 const bodies=[mkBody(),mkBody()],body=bodies[0];   // 2 players: bodies[0] = left half (blue), bodies[1] = right half (pink)
 const duo=()=>who==='duo'&&!story;   // story mode is always 1 player
+/* 14 Dec (Edgar): on a phone or tablet held sideways, 1 player is best with the device upright (more room above the head
+   for the spiders). Computers can't turn, so they never see the note: touch-first devices only (coarse pointer, touch points). */
+const ORIENT={en:'📱 Best with the phone or tablet upright (portrait)',he:'📱 הכי טוב כשהטלפון או הטאבלט עומדים לאורך'};
+const handheld=()=>matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>0;
+function syncOrient(){const side=handheld()&&innerWidth>innerHeight*1.05&&!duo(),t=ORIENT[lang]||ORIENT.en;
+  const h=$('orient-home'),b=$('orient-set');if(!h||!b)return;
+  h.textContent=t;b.textContent=t;h.hidden=!side;b.hidden=!(side&&state==='ready'&&mode==='camera');}
+setInterval(syncOrient,400);addEventListener('resize',syncOrient);
 const portraitNow=()=>H>W*1.05;
 function sm(o,p,k){o.x+=(p.x-o.x)*k;o.y+=(p.y-o.y)*k;}
 function track(now){

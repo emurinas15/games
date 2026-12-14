@@ -376,7 +376,7 @@ function track(now){
    1 player: the Swat 'reach' outline, a little lower and smaller so the fruit ends up around the middle of the screen
    with room to duck and to stand up again. 2 players: Swat's 2-player outline (reachLow) on each half. Hands not required. */
 const GTXT={en:{find:'Stand in front of the camera'},he:{find:'עמדו מול המצלמה'}};
-const guide=makeGuide('reach',{},{...GTXT,target:{y:.46,size:r=>Math.min(r.w*.22,r.h*.25),portrait:null}});
+const guide=makeGuide('reach',{},{...GTXT,target:{y:.46,size:r=>Math.min(r.w*.22,r.h*.25),portrait:null,landscape:null}});
 const guides=[makeGuide('reachLow',{},GTXT),makeGuide('reachLow',{},GTXT)];
 const obP=p=>p&&p.sw?{x:p.nose.x,y:p.nose.y,size:p.sw}:null;
 const guideFor=P=>mode==='duo'?guides[P.k]:guide;

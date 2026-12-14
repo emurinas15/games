@@ -31,7 +31,11 @@ export const TARGET = {
   reach: { x: .5, y: .36, size: r => Math.min(r.w * .26, r.h * .3), sizeMin: .7, sizeMax: 1.45, dx: .18, dy: .14,
     // 15 Nov (Edgar): phone upright (portrait) — the shape was small and floated mid-screen. Upright: bigger (hands near
     // the sides) and the belt sits at the bottom edge, so the free space is above the head (where the spiders come).
-    portrait: { size: r => r.w * .3, belt: .95 } },
+    portrait: { size: r => r.w * .3, belt: .95 },
+    // 14 Dec (Edgar): landscape (computer / TV / phone on its side) — the head sat near the top edge, so the spiders hung
+    // low and the arms hardly had to go up. Now the head goes to the middle of the screen (a bit smaller, belt near the
+    // bottom) with a tighter up/down window, leaving about an arm's length of room above the head.
+    landscape: { y: .48, size: r => r.h * .2, sizeMax: 1.25, dy: .06 } },
   // 16 Nov (Edgar): Spider Swat 2 players — the outline sits in the BOTTOM half of each player's side (belt at the bottom
   // edge, a bit smaller), so there is room above the heads to see thorn balls and spiders coming down.
   reachLow: { x: .5, belt: .97, size: r => Math.min(r.w * .21, r.h * .2), sizeMin: .65, sizeMax: 1.45, dx: .18, dy: .14 }
@@ -72,6 +76,7 @@ export function makeGuide(kind, snd = {}, over = {}) {   // txt: optional per-la
   /* where the avatar sits in this rect */
   function place(r) {
     const s = T.size(r);
+    if (T.landscape && r.w > r.h * 1.05) { const L = T.landscape; return { x: r.x + r.w * T.x, y: r.y + r.h * L.y, s: L.size(r), L }; }
     if (T.portrait && r.h > r.w * 1.05) { const s2 = T.portrait.size(r); return { x: r.x + r.w * T.x, y: r.y + r.h * T.portrait.belt - s2 * 2, s: s2 }; }   // belt = nose + 2 shoulder widths
     if (T.belt) return { x: r.x + r.w * T.x, y: r.y + r.h * T.belt - s * 2, s };   // belt = nose + 2 shoulder widths
     if (T.foot) return { x: r.x + r.w * T.x, y: Math.max(r.y + r.h * T.y, r.y + r.h * T.foot - s * 4.37), s };   // feet at T.foot of the height
@@ -89,12 +94,12 @@ export function makeGuide(kind, snd = {}, over = {}) {   // txt: optional per-la
     // smooth what the camera sees
     if (!g.obs) g.obs = { ...obs }; else { const k = Math.min(1, dt * 10); for (const key of ['x', 'y', 'size']) g.obs[key] += (obs[key] - g.obs[key]) * k; }
     const o = g.obs, grow = g.inside ? 1.15 : 1;          // a little extra room once inside, so it doesn't flicker
-    const ratio = o.size / P.s;
+    const ratio = o.size / P.s, sMax = (P.L && P.L.sizeMax) || T.sizeMax, dyK = (P.L && P.L.dy != null) ? P.L.dy : T.dy;
     const dx = o.x - P.x, dy = o.y - P.y;
-    const tx = (r.w * T.dx + P.s * .3) * grow, ty = (r.h * T.dy + P.s * .3) * grow;
+    const tx = (r.w * T.dx + P.s * .3) * grow, ty = (r.h * dyK + P.s * .3) * grow;
     let key = '';
     if (ratio < T.sizeMin / grow) key = 'closer';
-    else if (ratio > T.sizeMax * grow) key = 'back';
+    else if (ratio > sMax * grow) key = 'back';
     else if (Math.abs(dx) > tx) key = 'middle';
     else if (dy > ty) key = 'lower';          // head too low on the screen -> the phone is aimed too high
     else if (dy < -ty) key = 'raise';
