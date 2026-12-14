@@ -152,7 +152,7 @@ const UI={
   g2:"★ Setup: put the tablet (or phone, sideways) on the floor, leaning against the wall and tilted up, about 1 metre in front of the child. Before the game an outline shows where to be: face, shoulders and hands in the picture. Fit into it and hold still until it fills green.",
   g3:"★ The camera sees only the upper body — the knees and feet are hidden behind the body — so the game can't tell kneeling from bear stance (knees lifted). You choose the position; a longer hold makes it harder.",
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio",
-  ready:"Getting ready…",go:"Go!",turn:"Turn the screen sideways to play",nocam:"No camera here. Drag your finger to move the hand.",aria:"Game area",
+  ready:"Getting ready…",go:"Go!",turn:"Turn the screen sideways to play",nocam:"No camera here. Drag your finger to move the hand.",camFail:"The camera didn't start. Close other apps using the camera, allow the camera, and press Play again.",aria:"Game area",
   find:"Get on hands and knees in front of the screen",closer:"Come a little closer",back:"Move back a little",middle:"Move to the middle",tiltUp:"Tilt the screen up a little",tiltDown:"Tilt the screen down a little",hold2:"Hold still…",great:"Great!",skip:"Start anyway",
   lift:n=>"Feed the "+n+"!",down:"Other hand on the floor!",notMe:"Not my food!",wait:"The animals are waiting…",showHand:"Lift the hand with the food",
   level:n=>"Level "+n,fed:"All fed!",time:t=>"Time: "+t,next:"Next level",again:"Play again",menu:"Menu",allDone:"You did all the levels!"},
@@ -167,7 +167,7 @@ const UI={
   g2:"★ הכנה: מניחים את הטאבלט (או טלפון לרוחב) על הרצפה, נשען על הקיר ומוטה למעלה, כמטר לפני הילד. לפני המשחק צורה מראה איפה להיות: פנים, כתפיים וידיים בתמונה. נכנסים לצורה ומחזיקים בלי לזוז עד שהיא מתמלאת בירוק.",
   g3:"★ המצלמה רואה רק את פלג הגוף העליון — הברכיים וכפות הרגליים מוסתרות מאחורי הגוף — ולכן המשחק לא מבדיל בין עמידת שש לעמידת דוב (ברכיים באוויר). אתם בוחרים את התנוחה; החזקה ארוכה יותר מקשה.",
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio",
-  ready:"מתכוננים…",go:"יוצאים!",turn:"סובבו את המסך לרוחב כדי לשחק",nocam:"אין כאן מצלמה. גררו את האצבע כדי להזיז את היד.",aria:"אזור המשחק",
+  ready:"מתכוננים…",go:"יוצאים!",turn:"סובבו את המסך לרוחב כדי לשחק",nocam:"אין כאן מצלמה. גררו את האצבע כדי להזיז את היד.",camFail:"המצלמה לא נפתחה. סגרו אפליקציות אחרות שמשתמשות במצלמה, אשרו גישה למצלמה ולחצו שוב על שחקו.",aria:"אזור המשחק",
   find:"עמדו על ידיים וברכיים מול המסך",closer:"התקרבו קצת",back:"התרחקו קצת",middle:"זוזו לאמצע",tiltUp:"הטו קצת את המסך למעלה",tiltDown:"הטו קצת את המסך למטה",hold2:"להחזיק ככה…",great:"מעולה!",skip:"להתחיל בכל זאת",
   lift:n=>"האכילו את ה"+n+"!",down:"היד השנייה על הרצפה!",notMe:"זה לא האוכל שלי!",wait:"החיות מחכות…",showHand:"הרימו את היד עם האוכל",
   level:n=>"שלב "+n,fed:"כולם שבעים!",time:t=>"זמן: "+t,next:"לשלב הבא",again:"עוד פעם",menu:"תפריט",allDone:"עברתם את כל השלבים!"}
@@ -318,14 +318,14 @@ function track(now){
     if(Wr.v>=.25||Math.abs(Wr.y-E.y)+Math.abs(Wr.x-E.x)>sw*.2)return {x:Wr.x,y:Wr.y};
     if(E.v>=.2)return {x:E.x+(E.x-S.x)*.95,y:E.y+(E.y-S.y)*.95};
     return {x:S.x,y:S.y+sw*1.3};};
-  person={sw,cx,sy,nose,hands:{L:hand(15,17,19),R:hand(16,18,20)},est:{L:est(11,13,15),R:est(12,14,16)}};
+  person={sw,cx,sy,nose,sh:{L:{x:p[11].x,y:p[11].y},R:{x:p[12].x,y:p[12].y}},hands:{L:hand(15,17,19),R:hand(16,18,20)},est:{L:est(11,13,15),R:est(12,14,16)}};
   return true;
 }
 
 /* ================= GAME STATE ================= */
 let state='menu',tNow=0,countT=0,lastCount=9,pops=[],hearts=[];
 let ref=null,rest={L:null,R:null},cal=[],setupHold=0,setupT=0,hint='find';
-const P={hands:{L:null,R:null},est:{L:null,R:null},filt:{},seenT:-9,lastSeen:{L:null,R:null},liftT:{L:0,R:0},lifted:{L:false,R:false}};
+const P={hands:{L:null,R:null},est:{L:null,R:null},drop:0,filt:{},seenT:-9,lastSeen:{L:null,R:null},liftT:{L:0,R:0},lifted:{L:false,R:false}};
 let turns=[],ti=0,turn=null,startT=0,elapsed=0,nextAt=0,banner=null,HG=null;
 
 /* layout around the child (set at the start from where the child is) */
@@ -377,7 +377,7 @@ async function play(g){goFull();
   $('start').hidden=true;$('end').hidden=true;
   if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';
     try{await camLoad(startCam);$('toast').classList.remove('on');}
-    catch(e){console.warn(e);toast(UI[lang].nocam,6000);}}
+    catch(e){console.warn(e);toast(UI[lang].camFail,9000);state='menu';$('start').hidden=false;musicSafe(false);return;}}
   pops=[];hearts=[];lastRes=null;turns=game==='secret'?[]:makeTurns();ti=0;turn=null;elapsed=0;banner=null;HG=null;
   $('stopx').classList.add('on');
   if(camOK){state='setup';cal=[];setupHold=0;setupT=0;hint='find';}
@@ -395,6 +395,7 @@ function finishSetup(){
   const c=cal.length?cal:null,av=f=>c.reduce((a,q)=>a+f(q),0)/c.length;
   ref=c?{sw:av(q=>q.sw),cx:av(q=>q.cx),ny:av(q=>q.nose.y),sy:av(q=>q.sy)}:{sw:Math.min(W,H)*.22,cx:W/2,ny:H*.5,sy:H*.62};
   for(const h of ['L','R']){const hs=cal.map(q=>q.hands[h]).filter(Boolean);rest[h]=hs.length>4?{x:hs.reduce((a,q)=>a+q.x,0)/hs.length,y:hs.reduce((a,q)=>a+q.y,0)/hs.length}:null;}
+  for(const q of cal)for(const h of ['L','R'])if(q.hands[h])P.drop=Math.max(P.drop,q.hands[h].y-q.sh[h].y);
   SFX.chime();startCount();
 }
 
@@ -408,6 +409,8 @@ function readHands(dt){
   if(camOK){
     if(!person){return;}
     P.seenT=tNow;if(!camFresh)return;
+    // how far below its shoulder a hand on the floor is (the largest recent drop, slowly forgotten) — the lift check uses it
+    P.drop*=Math.exp(-dt/25);for(const id of ['L','R']){const q=person.hands[id];if(q)P.drop=Math.max(P.drop,q.y-person.sh[id].y);}
     for(const id of ['L','R']){const e=person.est[id],o=P.est[id];   // smoothed estimate for showing the food
       P.est[id]=o?{x:o.x+(e.x-o.x)*.35,y:o.y+(e.y-o.y)*.35}:{...e};}
     for(const id of ['L','R']){const h=person.hands[id],f=P.filt[id];
@@ -429,11 +432,17 @@ function botHand(fh,dt){
   const k=Math.min(1,dt*3.2);P.bh.x+=(g.x-P.bh.x)*k;P.bh.y+=(g.y-P.bh.y)*k;P.hands[fh]={...P.bh};
 }
 /* is the support hand still on the floor? (unseen = most likely down on the floor, below the picture) */
+/* is the support hand still on the floor?
+   Edgar 14 Dec: the old check compared with where the hand was at setup, so once the child shifted, a planted hand
+   looked "lifted". Now it's measured against the child's own shoulder right now: a hand on the floor sits far below
+   its shoulder (P.drop = the largest recent drop); it counts as lifted only when it has come up more than 45% of
+   that way toward the shoulder. A hand the camera can't see counts as down. */
 function supportDown(h){
   const p=P.hands[h];if(!p)return true;
-  const r=rest[h],sw=ref.sw;
-  const up=r?(r.y-p.y>sw*.6||Math.hypot(r.x-p.x,r.y-p.y)>sw*1.15):(p.y<ref.sy+sw*.25);
-  return !up;
+  if(!camOK||!person){const r=rest[h];return !(r&&r.y-p.y>ref.sw*.6);}
+  const rel=p.y-person.sh[h].y,D=P.drop;
+  if(D<ref.sw*.5)return rel>ref.sw*.3;
+  return rel>D*.55;
 }
 
 function nextTurn(){
@@ -630,17 +639,19 @@ function drawPlay(){
   const u=UI[lang],R=aR(),hr=handR();
   if(!turn)return;
   const fh=turn.hand,sh=fh==='L'?'R':'L',h=P.hands[fh],food=A(turn.animal).food;
+  // the food on the feeding hand — drawn before the animals, so an animal being fed is in front of it, eating
+  if(turn.st==='go'){
+    const pk=Math.max(0,1-(tNow-turn.t0)*3),sz=hr*2.6*(1+pk*.5);
+    const f=foodSpot(fh,sz);ctx.save();ctx.fillStyle='rgba(255,216,77,.4)';ctx.fill(ell(f.x,f.y,sz*.7,sz*.7));ctx.restore();
+    drawFood(ctx,food,f.x,f.y-sz*.15+Math.sin(tNow*5)*2,sz,Math.sin(tNow*3)*.12);
+  }
   for(const t of turn.T){drawAnimal(t,false);if(turn.st==='go'&&t.ok&&turn.hold>0)ring(t.x,t.y,R*1.35,Math.min(1,turn.hold/holdS));}
   // the support hand: a green "stay" glow on the floor, or a red wobble when it lifts
   const sp=P.hands[sh]||(rest[sh]&&!camOK?rest[sh]:null);
   if(sp&&turn.st==='go'){ctx.save();const up=P.lifted[sh];ctx.globalAlpha=.75;ctx.lineWidth=5;ctx.strokeStyle=up?'#FF6B6B':'#7DCB6B';
     ctx.beginPath();ctx.arc(sp.x,sp.y,hr*(1.2+(up?.15*Math.sin(tNow*14):0)),0,7);ctx.stroke();ctx.restore();}
-  if(turn.st==='go'&&P.lifted[sh])bubble(u.down,W/2,H*.55,Math.max(16,Math.min(24,W*.026)),'#FFD6D6');
-  // the food on the feeding hand
+  if(turn.st==='go'&&P.lifted[sh]&&sp)bubble(u.down,sp.x,Math.min(H-80,sp.y)-hr*2.4,Math.max(13,Math.min(18,W*.019)),'#FFD6D6');
   if(turn.st==='go'){
-    const pk=Math.max(0,1-(tNow-turn.t0)*3),sz=hr*2.6*(1+pk*.5);
-    {const f=foodSpot(fh,sz);ctx.save();ctx.fillStyle='rgba(255,216,77,.4)';ctx.fill(ell(f.x,f.y,sz*.7,sz*.7));ctx.restore();
-      drawFood(ctx,food,f.x,f.y-sz*.15+Math.sin(tNow*5)*2,sz,Math.sin(tNow*3)*.12);}
     const wait=tNow-turn.t0;
     if(wait<1.4&&ti<2)bubble(u.lift(A(turn.animal)[lang]),W/2,H*.55,Math.max(16,Math.min(24,W*.026)),'#FFF3C4');
     else if(!h&&camOK&&wait>3)bubble(u.showHand,W/2,H*.55,Math.max(15,Math.min(22,W*.024)),'#FFF3C4');
@@ -735,12 +746,12 @@ function finishSecret(){
 }
 function drawSecret(){
   if(!HG)return;const u=UI[lang],R=aR(),hr=handR();
-  for(const a of HG.herd){drawAnimal(a,false);for(const h of ['L','R'])if(HG.food[h]===a.id&&HG.hold[h]>0)ring(a.x,a.y,R*1.35,Math.min(1,HG.hold[h]/holdS));}
   for(const h of ['L','R']){
     const p=P.hands[h]||(!camOK?rest[h]:null),sz=hr*2.3,food=A(HG.food[h]).food;
     {const f=camOK?foodSpot(h,sz):(p||rest[h]);ctx.save();ctx.fillStyle=h==='R'?'rgba(255,216,77,.42)':'rgba(95,183,240,.42)';ctx.fill(ell(f.x,f.y,sz*.72,sz*.72));ctx.restore();
       drawFood(ctx,food,f.x,f.y-sz*.15+Math.sin(tNow*5+(h==='L'?2:0))*2,sz,Math.sin(tNow*3)*.12);}
   }
+  for(const a of HG.herd){drawAnimal(a,false);for(const h of ['L','R'])if(HG.food[h]===a.id&&HG.hold[h]>0)ring(a.x,a.y,R*1.35,Math.min(1,HG.hold[h]/holdS));}
   for(const f of HG.flyers){const k=Math.min(1,(tNow-f.t)/.35);drawFood(ctx,f.food,f.from.x+(f.a.x-f.from.x)*ease(k),f.from.y+(f.a.y+R*.3-f.from.y)*ease(k),hr*2.3*(1-k*.7),k*3);}
   if(HG.oneDown>.3)bubble(u.oneDown,W/2,H*.6,Math.max(16,Math.min(24,W*.026)),'#FFD6D6');
 }
