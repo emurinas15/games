@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Lift the Song · Bamboo Physio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;900&family=Fredoka:wght@500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+html,body{background:#141B4D}
+.nums{position:fixed;right:10px;bottom:calc(var(--safe-b) + 40px);background:rgba(255,255,255,.92);border:2px solid var(--ink);border-radius:12px;padding:3px 9px;font:600 13px Fredoka,sans-serif;z-index:5;display:none;direction:ltr}
+.nums.on{display:block}
+.songs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:2px 0 12px}
+.song{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px 5px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.song[aria-pressed="true"]{background:#FFE58A}
+.song[aria-pressed="true"]::before{content:"✓ "}
+.song:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.btn2{display:block;margin:10px auto 0;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 18px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.stopx{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:7;width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid var(--ink);font:900 20px Fredoka,sans-serif;box-shadow:0 3px 0 var(--ink);display:none;cursor:pointer}
+.stopx.on{display:block}
+/* HappenLand visual guidelines: big, bold, high-contrast words on the dark screen */
+.msg{font-size:28px;border-width:4px}
+.count{font-size:150px}
+.pill b{font-size:32px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted></video>
+
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 33 C 10 20, 20 9, 34 6 C 33 20, 24 31, 8 33 Z" fill="#7DCB6B" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 30 C 17 23, 23 16, 29 11" fill="none" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/></svg><span>Bamboo Physio</span></div>
+  <div class="tr"><button class="snd" id="snd" aria-pressed="false">🔊</button>
+  <div class="lang"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-he" aria-pressed="false">עב</button></div></div>
+</div>
+
+<div class="hud" id="hud">
+  <div class="pill"><b id="score">0</b><small id="t-sec">seconds</small></div>
+  <div class="pill"><b id="best">–</b><small id="t-best">fastest</small></div>
+</div>
+
+<div class="msg" id="msg"></div>
+<div class="count" id="count"></div>
+<div class="toast" id="toast"></div>
+<div class="nums" id="nums"></div>
+<button class="stopx" id="stopx" aria-label="Stop">✕</button>
+
+<div class="card home kid" id="start">
+  <h1 id="t-title">Lift the Song</h1>
+  <p class="sub" id="t-sub"></p>
+  <div class="songs" id="songs"></div>
+  <button class="btn" id="play"><span id="t-play">Play</span></button>
+  <p class="note" id="t-privacy"></p>
+  <details id="grown">
+    <summary id="t-grown">For grown-ups</summary>
+    <div class="g-body">
+      <p id="t-g1"></p>
+      <div class="g-row"><span id="t-goal">How high</span>
+        <div class="seg" id="goal-seg"><button data-v="low"></button><button data-v="mid"></button><button data-v="high"></button></div></div>
+      <div class="g-row"><span id="t-level">Head tilt allowed</span>
+        <div class="seg" id="level-seg"><button data-v="10"></button><button data-v="20"></button><button data-v="30"></button></div></div>
+      <div class="g-row"><span id="t-speed">Song speed</span>
+        <div class="seg" id="speed-seg"><button data-v="slow"></button><button data-v="normal"></button></div></div>
+      <div class="g-row"><span id="t-inst">Instrument</span>
+        <div class="seg" id="inst-seg"><button data-v="xylo"></button><button data-v="piano"></button></div></div>
+      <div class="g-row"><span id="t-chords">Chords</span>
+        <div class="seg" id="chords-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-dist">Distance check</span>
+        <div class="seg" id="dist-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-shownums">Show numbers</span>
+        <div class="seg" id="nums-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-sfx">Applause and cheers</span>
+        <div class="seg" id="sfx-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <p id="t-g2"></p>
+      <p id="t-g3"></p>
+      <p id="t-g4"></p>
+      <p class="mini" id="t-legal"></p>
+    </div>
+  </details>
+</div>
+
+<div class="card" id="end" hidden>
+  <div class="center"><span class="newbest" id="newbest" hidden></span></div>
+  <h1 id="t-over"></h1>
+  <div class="big-score"><span id="final">0</span><small id="t-sec2"></small></div>
+  <p class="best-line" id="best-line"></p>
+  <button class="btn" id="again"><span id="t-again">Play again</span></button>
+  <button class="btn2" id="menu"></button>
+  <p class="note" id="t-privacy2"></p>
+</div>
+
+<script type="module">
+/* Lift the Song — Edgar 15 Dec 2026.
+   Same head mechanics as Banana Head (head lift = neck extension, measured forehead vs chin depth; head tilt on the
+   eye-to-eye line), but instead of monkeys climbing, LIFTING THE HEAD PLAYS A SONG. The songs are Rainbow Notes' five
+   songs, in exactly the rhythm, instrument and chords of Rainbow Notes' finale (wooden xylophone + soft marimba chords).
+   Head up (and within the allowed tilt, 30° by default) → the tune plays on. Head drops / tilts too far / face gone →
+   the tune stops right away and waits where it stopped. Lifting again picks it up (the note it stopped in sounds again
+   at once, so every lift is answered by sound). Goal: finish the tune. Then applause, children's "yay" and giggles.
+   Built for children with severe motor AND visual impairment: the feedback is mostly sound. The screen follows the
+   HappenLand visual guidelines: one deep calm colour, the camera picture only a faint shadow, one big high-contrast
+   thing to look at (the current note, in its Rainbow Notes colour with a white sticker border), slow movement,
+   nothing flashing, big bold words. Nothing is recorded or sent. */
+import {INK,$,LS,S,audio,tone,noise,SFX,bindSound,ell,sticker,startFaceTracker,coverMap,playSample,loadSamples,drawKid,fmtTime} from '../shared/kit.js';
+import {goFull,camLoad} from '../shared/kit.js';
+import {makeGuide} from '../shared/guide.js';
+import {SEE,setupSee} from '../shared/see.js';
+import {setupHowTo,seg,bigStar} from '../shared/howto.js';
+import {NOTE_COL,drawNote,drawMiniNote,hexA} from '../notes/art.js';
+const guide=makeGuide('face',{},{target:{size:r=>Math.min(r.w*.42,r.h*.26),sizeMin:.5,sizeMax:2.1,dx:.22,dy:.2}});
+
+/* ================= SONGS (the same as Rainbow Notes — all public domain) ================= */
+const CH={C:[36,48,52,55],F:[41,53,57,60],G:[43,55,59,62],D:[38,50,54,57],Bb:[46,53,58,62]};
+const CHM={C:[48,55,64],F:[53,60,69],G:[55,62,71],D:[50,57,66],Bb:[46,53,62]};
+const SONGS=[
+ {id:'twinkle',icon:'⭐',en:'Twinkle Twinkle',he:'נצנץ נצנץ כוכב קטן',spb:.55,scale:[60,62,64,65,67,69,71,72],
+  notes:'0:1 0:1 4:1 4:1 5:1 5:1 4:2 3:1 3:1 2:1 2:1 1:1 1:1 0:2 4:1 4:1 3:1 3:1 2:1 2:1 1:2 4:1 4:1 3:1 3:1 2:1 2:1 1:2 0:1 0:1 4:1 4:1 5:1 5:1 4:2 3:1 3:1 2:1 2:1 1:1 1:1 0:2',
+  chords:'C:4 F:2 C:2 F:2 C:2 G:2 C:2 C:2 F:2 C:2 G:2 C:2 F:2 C:2 G:2 C:4 F:2 C:2 F:2 C:2 G:2 C:2'},
+ {id:'birthday',icon:'🎂',en:'Happy Birthday',he:'יום הולדת שמח',spb:.5,scale:[60,62,64,65,67,69,70,72],
+  notes:'0:.75 0:.25 1:1 0:1 3:1 2:2 0:.75 0:.25 1:1 0:1 4:1 3:2 0:.75 0:.25 7:1 5:1 3:1 2:1 1:2 6:.75 6:.25 5:1 3:1 4:1 3:3',
+  chords:'-:1 F:3 C:3 C:3 F:3 F:3 Bb:3 F:3 C:1 F:3'},
+ {id:'mary',icon:'🐑',en:'Mary Had a Little Lamb',he:'למרי היה כבש קטן',spb:.5,scale:[60,62,64,65,67,69,71,72],
+  notes:'2:1 1:1 0:1 1:1 2:1 2:1 2:2 1:1 1:1 1:2 2:1 4:1 4:2 2:1 1:1 0:1 1:1 2:1 2:1 2:1 2:1 1:1 1:1 2:1 1:1 0:4',
+  chords:'C:4 C:4 G:4 C:4 C:4 C:4 G:4 C:4'},
+ {id:'row',icon:'🚣',en:'Row, Row, Row Your Boat',he:'חתור, חתור בסירה',spb:.22,scale:[60,62,64,65,67,69,71,72],
+  notes:'0:3 0:3 0:2 1:1 2:3 2:2 1:1 2:2 3:1 4:6 7:1 7:1 7:1 4:1 4:1 4:1 2:1 2:1 2:1 0:1 0:1 0:1 4:2 3:1 2:2 1:1 0:6',
+  chords:'C:36 C:3 G:3 C:6'},
+ {id:'farm',icon:'🐄',en:'Old MacDonald',he:'לדוד משה הייתה חווה',spb:.45,scale:[62,64,66,67,69,71,72,74],
+  notes:'3:1 3:1 3:1 0:1 1:1 1:1 0:2 5:1 5:1 4:1 4:1 3:3 0:1 3:1 3:1 3:1 0:1 1:1 1:1 0:2 5:1 5:1 4:1 4:1 3:3 0:.5 0:.5 '+
+        '3:1 3:1 3:1 0:.5 0:.5 3:1 3:1 3:2 3:.5 3:.5 3:1 3:.5 3:.5 3:1 3:.5 3:.5 3:.5 3:.5 3:1 3:1 3:1 3:1 3:1 0:1 1:1 1:1 0:2 5:1 5:1 4:1 4:1 3:4',
+  chords:'G:4 C:2 G:2 G:2 D:2 G:4 G:4 C:2 G:2 G:2 D:2 G:4 G:16 G:4 C:2 G:2 G:2 D:2 G:4'}
+];
+function parse(song){
+  let b=0;const ev=song.notes.trim().split(/\s+/).map(tk=>{const [s,d]=tk.split(':');const e={slot:+s,dur:+d,beat:b};b+=+d;return e;});
+  let cb=0;const ch=song.chords.trim().split(/\s+/).map(tk=>{const [n,d]=tk.split(':');const e={name:n,beat:cb,dur:+d};cb+=+d;return e;}).filter(e=>e.name!=='-');
+  return {ev,ch,beats:b};
+}
+
+/* ================= TEXT ================= */
+const UI={
+ en:{title:"Lift the Song",sub:"Lift your head and the song plays! Keep it up to hear the whole song.",play:"Play",other:"Another song",
+  privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
+  g1:"While the child's head is lifted, a song plays — one of the five Rainbow Notes songs, in the same rhythm and with the same wooden xylophone. When the head drops (or tilts too far, or the face leaves the picture) the song stops right away and waits; lifting the head again picks it up, and the note it stopped in sounds again at once. The goal is to finish the song. At the end come applause and cheers. The feedback is mostly sound, so the game also suits children who see very little. The screen is calm and plain (HappenLand visual guidelines): one big note in its Rainbow Notes colour, the camera picture only a faint shadow, nothing flashing.",
+  goal:"How high",low:"A little",mid:"Straight",high:"Up",level:"Head tilt allowed",speed:"Song speed",slow:"Slow",normal:"Normal",
+  inst:"Instrument",xylo:"🪵 Xylophone",piano:"🎹 Piano",chords:"Chords",dist:"Distance check",shownums:"Show numbers",sfx:"Applause and cheers",on:"On",off:"Off",mute:"Sound on or off",
+  g2:"★ Stand the phone upright at the child's eye level, about 30–50 cm away, so the whole face and a little space above the head are in the picture. How high is measured against looking straight at the phone (as in Banana Head): a phone that is too low makes it easier, too high makes it harder.",
+  g3:"★ Head tilt allowed: how far the head may lean to one side (measured on the line between the eyes) and the song still plays. 30° is forgiving (default), 10° asks for a really straight head. Distance check: too close, too far, or sliding the face forward (a chin poke) instead of lifting stops the song.",
+  g4:"★ While the song waits for more than 4 seconds, the next note is played very softly every few seconds — an invitation to lift again. Slow plays the song 35% slower, for children who tire quickly. Show numbers (for the therapist): head lift and tilt in degrees and an estimate of the distance — game estimates, not measurements.",
+  legal:"A home practice game by Bamboo Physio. Not a medical device. All songs are traditional melodies in the public domain. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0",
+  sec:"seconds",best:"fastest",sec2:"seconds",over:"You played the whole song! Yay!",again:"Play again",newbest:"New record!",bestis:"Fastest: ",
+  ready:"Getting ready…",up:"Lift your head up!",level2:"Head straight!",closer:"Come a little closer",back:"Move back a little",poke:"Sit back and lift your head",
+  nocam:"No camera here. Drag up and down to lift the head, sideways to tilt it.",aria:"Game area",yay:"Yay!"},
+ he:{title:"מרימים שיר",sub:"הרימו את הראש והשיר מתנגן! החזיקו את הראש למעלה כדי לשמוע את כל השיר.",play:"שחקו",other:"שיר אחר",
+  privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
+  g1:"כל עוד הראש של הילד מורם, מתנגן שיר — אחד מחמשת השירים של תווי הקשת, באותו קצב ובאותו קסילופון מעץ. כשהראש יורד (או נוטה הצידה יותר מדי, או שהפנים יוצאות מהתמונה) השיר נעצר מיד ומחכה; כשמרימים שוב את הראש הוא ממשיך, והתו שבו נעצר מתנגן מיד מחדש. המטרה היא לסיים את השיר. בסוף יש מחיאות כפיים ותרועות שמחה. המשוב הוא בעיקר קולי, ולכן המשחק מתאים גם לילדים שרואים מעט מאוד. המסך רגוע ופשוט (ההנחיות החזותיות של HappenLand): תו אחד גדול בצבע שלו מתווי הקשת, תמונת המצלמה רק צל חלש, שום דבר לא מהבהב.",
+  goal:"כמה גבוה",low:"קצת",mid:"ישר",high:"למעלה",level:"הטיית ראש מותרת",speed:"מהירות השיר",slow:"לאט",normal:"רגיל",
+  inst:"כלי נגינה",xylo:"🪵 קסילופון",piano:"🎹 פסנתר",chords:"אקורדים",dist:"בדיקת מרחק",shownums:"להציג מספרים",sfx:"מחיאות כפיים ותרועות",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
+  g2:"★ העמידו את הטלפון ישר בגובה העיניים של הילד, במרחק של כ־30–50 ס״מ, כך שכל הפנים ומעט מקום מעל הראש נראים בתמונה. הגובה נמדד ביחס למבט ישר אל הטלפון (כמו בבננה על הראש): טלפון נמוך מדי מקל, גבוה מדי מקשה.",
+  g3:"★ הטיית ראש מותרת: כמה הראש יכול לנטות הצידה (נמדד על הקו שבין העיניים) והשיר עדיין מתנגן. 30° סלחני (ברירת מחדל), 10° דורש ראש ממש ישר. בדיקת מרחק: קרוב מדי, רחוק מדי, או דחיפת הפנים קדימה (סנטר קדימה) במקום הרמה — עוצרים את השיר.",
+  g4:"★ כשהשיר מחכה יותר מ־4 שניות, התו הבא מתנגן בשקט כל כמה שניות — הזמנה להרים שוב. ״לאט״ מנגן את השיר לאט יותר ב־35%, לילדים שמתעייפים מהר. להציג מספרים (למטפל): הרמת הראש והטייתו במעלות והערכה של המרחק — הערכות של המשחק, לא מדידות.",
+  legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. כל השירים הם מנגינות עממיות ישנות בנחלת הכלל. © 2026 Bamboo Physio · צלילי הכלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0",
+  sec:"שניות",best:"הכי מהר",sec2:"שניות",over:"ניגנתם את כל השיר! יש!",again:"עוד פעם",newbest:"שיא חדש!",bestis:"הכי מהר: ",
+  ready:"מתכוננים…",up:"הרימו את הראש!",level2:"ראש ישר!",closer:"התקרבו קצת",back:"התרחקו קצת",poke:"שבו זקוף ותרימו את הראש",
+  nocam:"אין כאן מצלמה. גררו למעלה ולמטה כדי להרים את הראש, ולצדדים כדי להטות אותו.",aria:"אזור המשחק",yay:"יש!"}
+};
+
+/* ================= SETTINGS ================= */
+const GOAL={low:-14,mid:-5,high:5};   // as Banana Head: head-lift goal in degrees, 0 = looking straight at the camera; plays from goal − 10°
+const DIST={min:20,max:65},HFOV=62,IRIS=1.17;
+const QS=new URLSearchParams(location.search),BOT=QS.has('bot'),SPEEDUP=+QS.get('speedup')||1;   // ?bot = lifts and drops by itself (testing)
+let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
+let goal=LS.get('ls-goal','mid');if(!GOAL.hasOwnProperty(goal))goal='mid';
+let level=+LS.get('ls-level','30');if(![10,20,30].includes(level))level=30;   // Edgar 15 Dec: 30° forgiveness
+let speed=LS.get('ls-speed','normal');if(!['slow','normal'].includes(speed))speed='normal';
+let inst=LS.get('ls-inst','xylo');if(!['xylo','piano'].includes(inst))inst='xylo';
+let chordsOn=LS.get('ls-chords','1')==='1',distOn=LS.get('ls-dist','1')==='1',numsOn=LS.get('ls-nums','0')==='1';
+let songId=LS.get('ls-song','twinkle');if(!SONGS.some(s=>s.id===songId))songId='twinkle';
+if(QS.get('song'))songId=QS.get('song');
+const song=()=>SONGS.find(s=>s.id===songId);
+const SPB=()=>song().spb*(speed==='slow'?1.35:1)/SPEEDUP;
+const bestKey=()=>'ls-best-'+songId+'-'+goal+level+speed;
+let best=0;const loadBest=()=>{best=+LS.get(bestKey(),'0')||0;$('best').textContent=best?Math.round(best):'–';};
+S.track='none';
+const syncSound=bindSound(()=>UI[lang]);
+
+function buildSongs(){
+  const box=$('songs');box.innerHTML='';
+  for(const s of SONGS){const b=document.createElement('button');b.className='song';b.textContent=s.icon+' '+s[lang];b.setAttribute('aria-pressed',s.id===songId);
+    b.onclick=()=>{songId=s.id;LS.set('ls-song',songId);audio();preload();preview();buildSongs();loadBest();};box.appendChild(b);}
+}
+function segs(){
+  const u=UI[lang],mark=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));
+  document.querySelectorAll('#goal-seg button,#speed-seg button,#inst-seg button').forEach(b=>b.textContent=u[b.dataset.v]);
+  document.querySelectorAll('#level-seg button').forEach(b=>b.textContent=b.dataset.v+'°');
+  document.querySelectorAll('#dist-seg button,#nums-seg button,#chords-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
+  mark('goal-seg',goal);mark('level-seg',level);mark('speed-seg',speed);mark('inst-seg',inst);mark('chords-seg',+chordsOn);mark('dist-seg',+distOn);mark('nums-seg',+numsOn);
+}
+let msgKey='';
+function setLang(l){
+  lang=l;LS.set('bamboo-lang',l);const u=UI[l];
+  document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
+  for(const k of ['title','sub','play','privacy','grown','g1','goal','level','speed','inst','chords','dist','shownums','sfx','g2','g3','g4','legal','sec','best','sec2','over','again'])
+    {const e=$('t-'+k);if(e)e.textContent=u[k];}
+  $('t-privacy2').textContent=u.privacy;$('menu').textContent=u.other;document.title=u.title+' · Bamboo Physio';
+  $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');
+  $('c').setAttribute('aria-label',u.aria);
+  buildSongs();segs();syncSound();if(msgKey)msg(msgKey);
+  if(!$('end').hidden)fillEnd(lastNew);
+}
+$('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
+const bindSeg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);SFX.tink();segs();});
+bindSeg('goal-seg',v=>{goal=v;LS.set('ls-goal',v);loadBest();});
+bindSeg('level-seg',v=>{level=+v;LS.set('ls-level',v);loadBest();});
+bindSeg('speed-seg',v=>{speed=v;LS.set('ls-speed',v);loadBest();});
+bindSeg('inst-seg',v=>{inst=v;LS.set('ls-inst',v);audio();preload();preview();});
+bindSeg('chords-seg',v=>{chordsOn=v==='1';LS.set('ls-chords',v);});
+bindSeg('dist-seg',v=>{distOn=v==='1';LS.set('ls-dist',v);});
+bindSeg('nums-seg',v=>{numsOn=v==='1';LS.set('ls-nums',v);});
+
+/* ================= CANVAS ================= */
+const cv=$('c'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener('resize',resize);resize();
+const BG='#141B4D';   // HappenLand / Easy to see deep blue
+
+/* ================= SOUND: the Rainbow Notes instruments ================= */
+const PIANO='acoustic_grand_piano';
+function newBus(){   // one bus per stretch of playing: when the head drops, this bus fades out and everything on it stops
+  const a=S.AC;const g=a.createGain();g.gain.value=1;g.connect(S.BUS.master);
+  if(!REV){const len=a.sampleRate*1.6,b=a.createBuffer(2,len,a.sampleRate);
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}
+    REV=a.createConvolver();REV.buffer=b;const wet=a.createGain();wet.gain.value=.22;REV.connect(wet);wet.connect(S.BUS.master);}
+  g.connect(REV);return g;
+}
+let REV=null;
+function preload(){const a=S.AC;if(!a)return;const s=song(),ch=parse(s).ch;
+  if(inst==='xylo'){const cm=new Set();for(const n of ch)CHM[n.name].forEach(m=>cm.add(m));return loadSamples(a,{xylophone:s.scale.map(m=>m+12),marimba:[...cm]});}
+  const ms=new Set(s.scale);for(const n of ch)CH[n.name].forEach(m=>ms.add(m));return loadSamples(a,{[PIANO]:[...ms]});}
+function melody(m,t,len,v,bus){   // wooden xylophone an octave up (as Rainbow Notes), or the piano
+  const a=S.AC;
+  if(inst==='xylo'){if(playSample(a,'xylophone',m+12,t,v*.95,bus,Math.max(.9,len)))return;
+    const f=440*Math.pow(2,(m+12-69)/12);[[1,.22,.9],[3.9,.07,.12]].forEach(([k,g0,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*k;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(g0*v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.05);});return;}
+  if(playSample(a,PIANO,m,t,v,bus,Math.max(.45,len)))return;
+  const f=440*Math.pow(2,(m-69)/12),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18*v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.5,len)+.4);o.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.5);
+}
+function chord(name,t,len,v,bus){
+  if(inst==='xylo'){CHM[name].forEach((m,i)=>{if(!playSample(S.AC,'marimba',m,t+i*.03,v*(i?.75:.9),bus,Math.max(.6,len)))melodyless(m,t+i*.03,len,v*.5,bus);});return;}
+  CH[name].forEach((m,i)=>{if(!playSample(S.AC,PIANO,m,t+i*.012,v*(i?1:.8),bus,Math.max(.45,len)))melodyless(m,t+i*.012,len,v*.5,bus);});
+}
+function melodyless(m,t,len,v,bus){const a=S.AC,f=440*Math.pow(2,(m-69)/12),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12*v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.4,len));o.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.1);}
+let prevBus=null;
+function preview(){   // tapping a song: its first notes
+  const a=audio();if(!a)return;if(prevBus){prevBus.gain.setTargetAtTime(0,a.currentTime,.05);}
+  const s=song(),P=parse(s),bus=prevBus=newBus(),spb=s.spb,t0=a.currentTime+.08;
+  P.ev.filter(e=>e.beat<6).forEach(e=>melody(s.scale[e.slot],t0+e.beat*spb,e.dur*spb+.35,.8,bus));
+  setTimeout(()=>{bus.gain.setTargetAtTime(0,S.AC.currentTime,.3);},6*spb*1000);
+}
+
+/* ---- the player: the song moves on only while the head is up ----
+   pos = where the song is (in beats). A stretch of playing = {bus, ac0, b0, sched}. Notes are scheduled 0.15 s ahead. */
+const PL={P:null,pos:0,run:null,done:false,lastNote:-1,onsetT:-9,waitT:0,hintAt:0};
+function songReset(){PL.P=parse(song());PL.pos=0;PL.run=null;PL.done=false;PL.lastNote=-1;PL.onsetT=-9;PL.waitT=0;PL.hintAt=0;}
+function beatNow(){const r=PL.run;if(!r)return PL.pos;return Math.max(r.b0,r.b0+(S.AC.currentTime-r.ac0)/SPB());}
+function resume(){
+  const a=audio();if(!a||PL.run||PL.done)return;
+  const s=song(),P=PL.P,spb=SPB(),bus=newBus(),ac0=a.currentTime+.02,b0=PL.pos;
+  PL.run={bus,ac0,b0,sched:b0};
+  // answer the lift at once: the note (and chord) the song stopped in sounds again for the rest of its length
+  const e=P.ev.find(e=>b0>e.beat+.02&&b0<e.beat+e.dur-.05);
+  if(e)melody(s.scale[e.slot],ac0,(e.beat+e.dur-b0)*spb+.35,.85,bus);
+  if(chordsOn){const c=P.ch.find(c=>b0>c.beat+.02&&b0<c.beat+c.dur-.1);if(c)chord(c.name,ac0,(c.beat+c.dur-b0)*spb+.2,.28,bus);}
+}
+function pause(){
+  const r=PL.run;if(!r)return;PL.pos=beatNow();PL.run=null;
+  const a=S.AC;r.bus.gain.cancelScheduledValues(a.currentTime);r.bus.gain.setTargetAtTime(0,a.currentTime,.035);   // stops right away (soft, no click)
+  setTimeout(()=>{try{r.bus.disconnect();}catch(e){}},500);
+}
+function pump(){   // 25 ms: schedule what comes next
+  const r=PL.run;if(!r||!S.AC)return;
+  const s=song(),P=PL.P,spb=SPB(),b=beatNow(),hor=b+.15/spb;PL.pos=b;
+  for(const e of P.ev)if(e.beat>=r.sched-1e-6&&e.beat<hor)melody(s.scale[e.slot],r.ac0+(e.beat-r.b0)*spb,e.dur*spb+.35,.85,r.bus);
+  if(chordsOn)for(const c of P.ch)if(c.beat>=r.sched-1e-6&&c.beat<hor)chord(c.name,r.ac0+(c.beat-r.b0)*spb,c.dur*spb+.2,.28,r.bus);
+  r.sched=hor;
+  if(b>=P.beats-.02&&!PL.done){PL.done=true;const left=Math.max(.6,(P.ev[P.ev.length-1].dur)*spb);PL.run=null;setTimeout(()=>{try{r.bus.gain.setTargetAtTime(0,S.AC.currentTime,.6);}catch(e){}},left*1000+300);finish(left);}
+}
+setInterval(pump,25);
+function softHint(){   // the song is waiting: the next note very softly, an invitation to lift
+  const a=S.AC;if(!a)return;const s=song(),e=PL.P.ev.find(e=>e.beat>=PL.pos-.02)||PL.P.ev[0],bus=newBus();
+  melody(s.scale[e.slot],a.currentTime+.02,.9,.22,bus);setTimeout(()=>{try{bus.disconnect();}catch(x){}},2500);
+}
+
+/* ---- the celebration: applause, children's "yay" and giggles ----
+   Real recordings are used when present (shared/sfx/yay.mp3, shared/sfx/giggle.mp3). The applause is built from many
+   single claps (each its own little noise burst, pitch, loudness and side) so it sounds like a room of people, not a machine. */
+const REC={};
+['yay','giggle'].forEach(k=>fetch('../shared/sfx/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{REC[k]=b;}).catch(()=>{}));
+async function playRec(k,at,v){const a=S.AC;if(!a||!REC[k])return false;try{if(!(REC[k] instanceof AudioBuffer))REC[k]=await a.decodeAudioData(REC[k]);}catch(e){return false;}
+  const s=a.createBufferSource(),g=a.createGain();s.buffer=REC[k];g.gain.value=v;s.connect(g);g.connect(S.BUS.sfx);s.start(a.currentTime+at);return true;}
+let NB=null,ROOM=null;
+function applause(at=0,dur=3.6,people=16){
+  const a=S.AC;if(!a)return;
+  if(!NB){NB=a.createBuffer(1,a.sampleRate*.06,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(a.sampleRate*.009));}
+  if(!ROOM){const len=a.sampleRate*.9,b=a.createBuffer(2,len,a.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4);}
+    ROOM=a.createConvolver();ROOM.buffer=b;const w=a.createGain();w.gain.value=.35;ROOM.connect(w);w.connect(S.BUS.sfx);}
+  const t0=a.currentTime+at;
+  for(let p=0;p<people;p++){   // each person claps at their own pace, starts a little late, stops a little early
+    const rate=3.2+Math.random()*2.6,start=Math.random()*.35,end=dur*(.7+Math.random()*.3),f=900+Math.random()*1600,pan=Math.random()*2-1,loud=.5+Math.random()*.5;
+    for(let t=start;t<end;t+=1/rate*(.88+Math.random()*.24)){
+      const env=Math.min(1,t/.4)*Math.min(1,(end-t)/.8),s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();
+      s.buffer=NB;s.playbackRate.value=.8+Math.random()*.5;bp.type='bandpass';bp.frequency.value=f*(.9+Math.random()*.2);bp.Q.value=.9+Math.random()*.8;
+      g.gain.value=.16*loud*env*(.7+Math.random()*.3);s.connect(bp);bp.connect(g);
+      let out=g;if(a.createStereoPanner){const pn=a.createStereoPanner();pn.pan.value=pan*.8;g.connect(pn);out=pn;}
+      out.connect(S.BUS.sfx);out.connect(ROOM);s.start(t0+t);
+    }
+  }
+}
+function fanfare(){   // a happy xylophone run up the song's scale and a ringing chord
+  const a=S.AC;if(!a)return;const s=song(),bus=newBus(),t=a.currentTime+.05;
+  s.scale.forEach((m,i)=>melody(m,t+i*.07,.5,.7,bus));melody(s.scale[7],t+.62,1.6,.9,bus);melody(s.scale[4],t+.62,1.6,.6,bus);melody(s.scale[2],t+.62,1.6,.6,bus);
+  setTimeout(()=>{try{bus.disconnect();}catch(e){}},4000);
+}
+async function celebrate(){
+  if(!S.sfxOn){fanfare();return;}
+  fanfare();applause(.5,3.8,18);
+  const y=await playRec('yay',.55,1);   // children shouting "yay"
+  const g=await playRec('giggle',y?1.6:1.0,.9);   // happy giggles
+  if(!y&&!g){SFX.sparkle();setTimeout(()=>SFX.chime(),900);}
+}
+
+/* ================= TRACKING (Banana Head's, unchanged) ================= */
+const video=$('v');
+let mode='demo',tracker=null,camOK=false,camTried=false,lastVT=-1;
+const head={ok:false,lastSeen:0,lift:0,roll:0,cm:40,face:null};
+function track(now){
+  if(!tracker||video.readyState<2||video.currentTime===lastVT)return;lastVT=video.currentTime;
+  let res;try{res=tracker.detectForVideo(video,now);}catch(e){return;}
+  const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];if(!lm){head.ok=false;return;}
+  const vw=video.videoWidth||640,vh=video.videoHeight||480,m=coverMap(video,W,H);
+  const P=i=>({x:m.ox+(1-lm[i].x)*vw*m.s,y:m.oy+lm[i].y*vh*m.s});
+  const avg=(i,j)=>{const a=P(i),b=P(j);return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
+  const dy=(lm[152].y-lm[10].y)*vh,dz=(lm[10].z-lm[152].z)*vw,lift=Math.atan2(dz,dy)*180/Math.PI;
+  let eL=avg(33,133),eR=avg(263,362);if(eL.x>eR.x)[eL,eR]=[eR,eL];
+  const roll=Math.atan2(eR.y-eL.y,eR.x-eL.x)*180/Math.PI;
+  let cm=head.cm;
+  if(lm.length>476){const iw=(i,j)=>Math.hypot((lm[i].x-lm[j].x)*vw,(lm[i].y-lm[j].y)*vh);const ip=(iw(469,471)+iw(474,476))/2;
+    if(ip>2){const f=(vw/2)/Math.tan(HFOV*Math.PI/360);cm=f*IRIS/ip;}}
+  const T=P(10),B=P(152),s1=P(234),s2=P(454);
+  const F={cx:(T.x+B.x)/2,cy:(T.y+B.y)/2,ry:Math.hypot(B.x-T.x,B.y-T.y)/2,rx:Math.hypot(s2.x-s1.x,s2.y-s1.y)/2,rot:roll*Math.PI/180};
+  const k=head.ok?.25:1;
+  head.lift+=(lift-head.lift)*k;head.roll+=(roll-head.roll)*k;head.cm+=(cm-head.cm)*(head.ok?.12:1);
+  if(!head.face)head.face={...F};else{const q=head.ok?.35:1;for(const key in F)head.face[key]+=(F[key]-head.face[key])*q;}
+  head.ok=true;head.lastSeen=now;
+}
+let drag={on:false},fakeLift=-30,fakeRoll=0;
+cv.addEventListener('pointerdown',e=>{drag={on:true,x0:e.clientX,y0:e.clientY,v0:fakeLift,r0:fakeRoll};});
+cv.addEventListener('pointermove',e=>{if(!drag.on)return;fakeLift=Math.max(-45,Math.min(15,drag.v0+(drag.y0-e.clientY)/H*120));fakeRoll=Math.max(-45,Math.min(45,drag.r0+(e.clientX-drag.x0)/W*120));});
+addEventListener('pointerup',()=>{drag.on=false;});
+
+/* ================= GAME ================= */
+let state='menu',tNow=0,score=0,countT=0,lastNew=false,startCm=0,cmSamples=[],partyT=-1,up=false,whyNow='';
+function msg(k){const m=$('msg');if(k){m.textContent=UI[lang][k];m.classList.add('on')}else m.classList.remove('on');msgKey=k;}
+async function play(){goFull();
+  const a=audio();preload();SFX.go();
+  $('start').hidden=true;$('end').hidden=true;$('stopx').classList.add('on');
+  score=0;partyT=-1;up=false;fakeLift=-30;fakeRoll=0;songReset();floats=[];
+  $('score').textContent='0';loadBest();$('hud').classList.add('on');
+  if(BOT){mode='finger';state='count';countT=tNow;return;}
+  if(!camTried){
+    camTried=true;msg('ready');state='ready';
+    try{tracker=await camLoad(()=>startFaceTracker(video));camOK=true;mode='camera';}
+    catch(e){mode='finger';msg('');const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000);}
+  } else mode=camOK?'camera':'finger';
+  guide.reset();cmSamples=[];
+  if(mode==='finger'){state='count';countT=tNow;} else {state='ready';msg('');}
+}
+$('play').onclick=play;$('again').onclick=play;
+$('menu').onclick=()=>{$('end').hidden=true;$('start').hidden=false;state='menu';};
+$('stopx').onclick=()=>{pause();state='menu';msg('');$('hud').classList.remove('on');$('stopx').classList.remove('on');$('nums').classList.remove('on');$('count').style.display='none';$('start').hidden=false;$('end').hidden=true;};
+
+function finish(tail){   // the last note is ringing: celebrate
+  state='party';partyT=0;msg('');up=false;
+  setTimeout(celebrate,Math.min(900,tail*1000*.6));
+  lastNew=!best||score<best;if(lastNew){best=score;LS.set(bestKey(),best.toFixed(1));}
+}
+function endGame(){state='over';$('hud').classList.remove('on');$('stopx').classList.remove('on');$('nums').classList.remove('on');fillEnd(lastNew);$('end').hidden=false;}
+function fillEnd(nb){const u=UI[lang];$('final').textContent=Math.round(score);$('newbest').hidden=!nb;$('newbest').textContent=u.newbest;
+  $('best-line').textContent=song().icon+' '+song()[lang]+' · '+u.bestis+Math.round(best);$('t-privacy2').textContent=u.privacy;$('t-over').textContent=u.over;$('t-sec2').textContent=u.sec2;}
+
+/* is the head up enough this frame? With a little give (3°) so the song doesn't stutter at the edge. */
+function reading(lost){
+  let r;
+  if(mode==='camera')r={lift:lost?-99:head.lift,roll:head.roll,cm:head.cm};
+  else if(BOT){const c=(tNow*SPEEDUP)%7;r={lift:c<4.6?0:-35,roll:c>2.5&&c<3.4?40:0,cm:40};}
+  else r={lift:fakeLift,roll:fakeRoll,cm:40};
+  const give=up?3:0;r.why='';
+  if(lost||r.lift<GOAL[goal]-10-give)r.why='up';
+  else if(mode==='camera'&&distOn){if(r.cm>DIST.max)r.why='closer';else if(r.cm<DIST.min)r.why='back';else if(startCm&&r.cm<startCm*.8)r.why='poke';}
+  if(!r.why&&Math.abs(r.roll)>level+give)r.why='level2';
+  return r;
+}
+let floats=[],last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;tNow+=dt;
+  if(mode==='camera')track(now);
+  if(state==='ready'){const F=head.face;if(mode==='camera'&&guide.update(dt,head.ok&&F?{x:F.cx,y:F.cy,size:F.rx*2}:null,{x:0,y:0,w:W,h:H})==='done'){state='count';countT=tNow;msg('');}}
+  else if(state==='count'){
+    if(mode==='camera'&&head.ok)cmSamples.push(head.cm);
+    const n=3-Math.floor((tNow-countT)*SPEEDUP),el=$('count');
+    if(n>0){if(el.textContent!==String(n)){el.textContent=n;el.style.display='block';SFX.tick();}}
+    else{el.style.display='none';el.textContent='';state='play';
+      cmSamples.sort((a,b)=>a-b);startCm=cmSamples.length?cmSamples[cmSamples.length>>1]:0;}
+  }
+  else if(state==='play'){
+    const lost=mode==='camera'&&(!head.ok||now-head.lastSeen>500),r=reading(lost);
+    const want=!r.why;
+    if(want&&!up){up=true;resume();PL.waitT=0;}
+    else if(!want&&up){up=false;pause();PL.waitT=0;PL.hintAt=4;}
+    if(up)score+=dt;else if(PL.pos>0||score>0)score+=dt;   // the clock runs once the song has started
+    $('score').textContent=Math.floor(score);
+    whyNow=up?'':r.why;msg(whyNow);
+    if(r.why==='level2')SEE.beacon(r.roll>0?-1:1,.55);   // sound guide: beeps on the side the head leans to
+    if(!up){PL.waitT+=dt;if(PL.waitT>=PL.hintAt){softHint();PL.hintAt=PL.waitT+5;}}
+    // which note is sounding (for the picture)
+    const b=beatNow(),ev=PL.P.ev;let i=PL.lastNote;while(i+1<ev.length&&ev[i+1].beat<=b+1e-3)i++;
+    if(i!==PL.lastNote&&up){PL.lastNote=i;PL.onsetT=tNow;if(!SEE.on)floats.push({slot:ev[i].slot,t:tNow,x:(Math.random()-.5)*.5});}
+    if(numsOn&&mode==='camera'){const n=$('nums');n.classList.add('on');n.textContent=`lift ${head.lift.toFixed(0)}° · tilt ${Math.abs(head.roll).toFixed(0)}° · ~${head.cm.toFixed(0)} cm`;}
+    else $('nums').classList.remove('on');
+  }
+  else if(state==='party'){partyT+=dt;if(partyT>5.4)endGame();}
+  render(dt);
+  requestAnimationFrame(frame);
+}
+
+/* ================= DRAWING ================= */
+const noteR=()=>Math.min(W,H)*.15*(SEE.on?1.15:1);
+let noteY=0;
+function upHint(c,x,y,s,t){   // a soft, chunky "up" arrow that floats up slowly (one cycle every 2 s)
+  const k=(t*.5)%1,yy=y-k*s*.6,a=Math.sin(k*Math.PI);
+  c.save();c.globalAlpha=.85*a;const p=new Path2D();
+  p.moveTo(x,yy-s*.55);p.lineTo(x+s*.5,yy);p.lineTo(x+s*.2,yy);p.lineTo(x+s*.2,yy+s*.45);p.lineTo(x-s*.2,yy+s*.45);p.lineTo(x-s*.2,yy);p.lineTo(x-s*.5,yy);p.closePath();
+  c.lineJoin='round';sticker(c,p,'#fff',Math.max(3,s*.09));c.restore();
+}
+function clapHands(c,x,y,s,t){   // two round sticker hands clapping, slowly (2 claps a second)
+  const k=Math.abs(Math.sin(t*Math.PI*2)),gap=s*(.08+k*.55);
+  for(const d of [-1,1]){c.save();c.translate(x+d*gap,y);c.rotate(d*(.25+k*.2));c.scale(-d,1);
+    const p=new Path2D();p.moveTo(0,s*.55);p.bezierCurveTo(-s*.42,s*.5,-s*.42,-s*.25,-s*.3,-s*.5);p.quadraticCurveTo(-s*.2,-s*.66,-s*.06,-s*.55);
+    p.lineTo(0,-s*.2);p.lineTo(s*.06,-s*.62);p.quadraticCurveTo(s*.2,-s*.72,s*.26,-s*.55);p.lineTo(s*.24,-s*.1);p.quadraticCurveTo(s*.42,-s*.25,s*.48,-s*.05);
+    p.bezierCurveTo(s*.4,s*.2,s*.3,s*.5,0,s*.55);p.closePath();sticker(c,p,'#FFD9B8',Math.max(3,s*.07));c.restore();}
+  if(k<.15){c.save();c.globalAlpha=.8;for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.45;c.strokeStyle='#fff';c.lineWidth=Math.max(3,s*.06);c.lineCap='round';c.beginPath();c.moveTo(x+Math.cos(a)*s*.62,y+Math.sin(a)*s*.62);c.lineTo(x+Math.cos(a)*s*.85,y+Math.sin(a)*s*.85);c.stroke();}c.restore();}
+}
+function rainbowArc(c,cx,cy,R,k){   // the 8 Rainbow Notes colours as a big sticker rainbow, growing from left to right, a cloud at each foot
+  const bw=R*.075,a1=Math.PI+Math.PI*Math.min(1,k),mid=R-bw*3.5;
+  c.save();c.lineCap='butt';
+  c.strokeStyle=INK;c.lineWidth=bw*8+8;c.beginPath();c.arc(cx,cy,mid,Math.PI,a1);c.stroke();
+  for(let i=0;i<8;i++){c.strokeStyle=NOTE_COL[7-i];c.lineWidth=bw+1;c.beginPath();c.arc(cx,cy,R-i*bw,Math.PI,a1);c.stroke();}
+  c.restore();
+  const cloud=(x)=>{const p=new Path2D(),r=bw*2.2;[[-1.3,.25,1],[0,-.25,1.3],[1.3,.25,1]].forEach(([dx,dy,k])=>{p.moveTo(x+dx*r+r*k,cy+dy*r);p.arc(x+dx*r,cy+dy*r,r*k,0,7);});
+    c.save();c.fillStyle=INK;c.translate(0,0);sticker(c,p,'#fff',Math.max(3,bw*.35));c.fillStyle='#fff';c.fill(p);c.restore();};
+  cloud(cx-mid);if(k>=1)cloud(cx+mid);
+}
+function render(dt){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const cam=mode==='camera'&&camOK&&state!=='menu';
+  ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
+  if(cam&&state==='ready'){SEE.ghost(ctx,video,W,H,.55);guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return;}
+  if(state==='menu'||state==='over')return;
+  if(cam)SEE.ghost(ctx,video,W,H,.22);   // the child's picture: only a faint shadow
+  else{const lf=BOT?(up?0:-35):fakeLift;drawKid(ctx,W,H,W/2,H*1.02,Math.min(W*.42,H*.24),(BOT?0:fakeRoll)*Math.PI/180,tNow,0,.9-Math.max(0,Math.min(1,(lf+40)/50))*1.6);}
+  const s=song(),ev=PL.P?PL.P.ev:[],R=noteR();
+  if(state==='party'){
+    const k=Math.min(1,partyT/1.4),cx=W/2,cy=H*.62,RR=Math.min(W*.46,H*.5);
+    rainbowArc(ctx,cx,cy,RR,k);
+    clapHands(ctx,cx,cy-RR*.5,Math.min(W,H)*.15,Math.max(0,partyT-.6));
+    const fs=Math.min(W*.16,H*.16);ctx.font=`900 ${fs}px Grandstander,Fredoka,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.save();const pop=Math.min(1,partyT/.5);ctx.translate(cx,cy+fs*.2);ctx.scale(.6+.4*pop,.6+.4*pop);
+    ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.lineWidth=fs*.14;ctx.strokeText(UI[lang].yay,0,0);ctx.fillStyle='#FFD84D';ctx.fillText(UI[lang].yay,0,0);ctx.restore();
+    drawRibbon(1);return;
+  }
+  if(state!=='play'&&state!=='count')return;
+  // the note now (or the next one while waiting): big, in its Rainbow Notes colour, at a height that follows the tune
+  const b=beatNow();let i=Math.max(0,PL.lastNote);if(!up){const nx=ev.findIndex(e=>e.beat>=b-.02);if(PL.lastNote<0||(nx>=0&&ev[i].beat+ev[i].dur<=b+.02))i=nx<0?0:nx;}
+  const e=ev[i]||{slot:0},ty=H*(.5-e.slot/7*.26);noteY=noteY?noteY+(ty-noteY)*Math.min(1,dt*3):ty;
+  const pop=up?Math.max(0,1-(tNow-PL.onsetT)/.35):0,sc=(up?1:.88)+.14*pop*pop;   // waiting: same bright colour (contrast), just a little smaller and still
+  const x=W/2;
+  if(SEE.on)SEE.halo(ctx,x,noteY,R*2);
+  // soft light ring that widens slowly on each new note (never a flash)
+  if(up){const k=Math.min(1,(tNow-PL.onsetT)/.9);ctx.save();ctx.globalAlpha=(1-k)*.5;ctx.strokeStyle=NOTE_COL[e.slot];ctx.lineWidth=R*.12;ctx.beginPath();ctx.arc(x,noteY,R*(1.25+k*.6),0,7);ctx.stroke();ctx.restore();}
+  drawNote(ctx,x,noteY,R*sc,e.slot,1,up?tNow:0,{glow:up?.9:0});
+  for(const f of floats){const k=(tNow-f.t)/2.2;if(k>1)continue;ctx.save();ctx.globalAlpha=(1-k)*.8;drawMiniNote(ctx,x+f.x*W*.5+Math.sin(k*5)*R*.2,noteY-R*1.1-k*H*.25,R*.28,f.slot,1);ctx.restore();}
+  floats=floats.filter(f=>tNow-f.t<2.2);
+  if(!up&&state==='play')upHint(ctx,x,noteY+R*1.9,R*.75,tNow);
+  drawRibbon(PL.P?Math.min(1,b/PL.P.beats):0);
+}
+function drawRibbon(k){   // how much of the song is played: a thick rainbow bar along the bottom, a star at the end
+  const x0=W*.1,x1=W*.86,y=H-34,h=Math.max(16,H*.03);
+  ctx.save();const bg=new Path2D();bg.roundRect(x0,y-h/2,x1-x0,h,h/2);sticker(ctx,bg,'rgba(255,255,255,.18)',3);
+  if(k>0){const g=ctx.createLinearGradient(x0,0,x1,0);NOTE_COL.forEach((c,i)=>g.addColorStop(i/7,c));const p=new Path2D();p.roundRect(x0,y-h/2,Math.max(h,(x1-x0)*k),h,h/2);sticker(ctx,p,g,3);}
+  bigStar(ctx,x1+h*1.6,y,h*1.3,0,k>=1?'#FFD84D':'#8890C0');ctx.restore();
+}
+
+/* ================= HOW TO PLAY ================= */
+{
+  function scene(c,w,h,t,lift,o={}){
+    c.fillStyle=BG;c.fillRect(0,0,w,h);
+    drawKid(c,w,h,w/2,h*1.02,Math.min(w*.3,h*.38),0,t,0,.9-lift*1.6);
+    if(o.party){const R=Math.min(w*.46,h*.6);const W0=W,H0=H;rainbowArc(c,w/2,h*.75,R,o.party);clapHands(c,w/2,h*.38,h*.18,t);return;}
+    const r=Math.min(w,h)*.13;drawNote(c,w*.5,h*.28,r*(1+(o.pop||0)*.1),o.slot||4,1,t,{glow:lift>.5?.9:0,alpha:lift>.5?1:.5});
+    if(lift>.5)for(let i=0;i<2;i++){const k=((t*.8+i*.5)%1);c.save();c.globalAlpha=1-k;drawMiniNote(c,w*(.5+(i?.12:-.12)),h*.28-r-k*h*.2,r*.3,(o.slot||4)+i*2&7,1);c.restore();}
+  }
+  setupHowTo({lang:()=>lang,play:()=>play(),steps:[
+    {dur:2.6,cap:{en:'Head down — the song waits 🤫',he:'ראש למטה — השיר מחכה 🤫'},draw(c,w,h,t,k){scene(c,w,h,t,0);}},
+    {dur:3.2,cap:{en:'Lift your head — the song plays! 🎶',he:'מרימים את הראש — השיר מתנגן! 🎶'},draw(c,w,h,t,k){scene(c,w,h,t,seg(k,.05,.35),{slot:[0,0,4,4,5,5,4][Math.floor(k*7)]});}},
+    {dur:2.6,cap:{en:'Head down — it stops',he:'ראש למטה — הוא נעצר'},draw(c,w,h,t,k){scene(c,w,h,t,1-seg(k,.05,.35),{slot:3});}},
+    {dur:3,cap:{en:'Finish the song — yay! 👏',he:'מסיימים את השיר — יש! 👏'},draw(c,w,h,t,k){scene(c,w,h,t,1,{party:Math.min(1,k*1.5)});}}
+  ]});
+}
+setupSee({onChange:()=>syncSound()});
+setLang(lang);loadBest();songReset();
+if(BOT)setTimeout(play,300);
+requestAnimationFrame(frame);
+window.__T=()=>({state,up,pos:PL.pos,beats:PL.P&&PL.P.beats,score,run:!!PL.run,note:PL.lastNote});
+</script>
+</body>
+</html>
