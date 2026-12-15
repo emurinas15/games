@@ -798,6 +798,47 @@ function setupSettings() {
 }
 if (typeof document !== 'undefined') setupSettings();
 
+/* ======================= HOME BUTTON (15 Dec, Edgar) =======================
+   "Back to the menu" in every game: a small yellow 🏠 circle joined to the left end of the Bamboo Physio pill,
+   so it adds almost no width and the games' "keep clear of the top bar" checks (.brand rects) still cover it.
+   On the start / end card one tap goes to the menu. During play the first tap only asks ("Home?" in the pill
+   for 3 s) and a second tap leaves — so a bump or a child's hand doesn't end the game by accident. */
+const HOME_TXT = { en: { a: 'Back to the menu', q: 'Home?' }, he: { a: 'חזרה לתפריט', q: 'הביתה?' } };
+function setupHome() {
+  const brand = document.querySelector('.top .brand');
+  if (!brand || document.getElementById('homeb')) return;
+  const st = document.createElement('style');
+  st.textContent = `
+.top .brand{position:relative;padding-inline-start:44px!important}
+.homeb{position:absolute;left:-3px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:3px solid var(--ink,#2b2118);background:#FFD84D;box-shadow:0 3px 0 var(--ink,#2b2118);font-size:19px;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.homeb:active{transform:translateY(calc(-50% + 3px));box-shadow:none}
+@media (max-width:400px){.top .brand svg{display:none}.top .brand{padding-inline-start:46px!important}}
+.brand.ask{background:#FFF1B8}
+.brand.ask .homeb{animation:homeb-wig .5s ease-in-out 2}
+@keyframes homeb-wig{25%{transform:translateY(-50%) rotate(-12deg)}75%{transform:translateY(-50%) rotate(12deg)}}`;
+  document.head.appendChild(st);
+  brand.dir = 'ltr';
+  const btn = document.createElement('button'); btn.className = 'homeb'; btn.id = 'homeb'; btn.type = 'button'; btn.textContent = '🏠';
+  brand.prepend(btn);
+  const span = brand.querySelector('span'), name = span ? span.textContent : '';
+  const lang = () => (document.documentElement.lang === 'he' ? 'he' : 'en');
+  const label = () => btn.setAttribute('aria-label', HOME_TXT[lang()].a);
+  label(); new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  const cards = ['start', 'end'].map(id => document.getElementById(id)).filter(Boolean);
+  const onCard = () => !cards.length || cards.some(c => !c.hidden);
+  let askT = 0;
+  const unask = () => { clearTimeout(askT); askT = 0; brand.classList.remove('ask'); if (span) span.textContent = name; };
+  const go = () => { location.href = '../'; };
+  btn.addEventListener('pointerdown', e => e.stopPropagation());
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (onCard() || askT) { go(); return; }
+    brand.classList.add('ask'); if (span) span.textContent = HOME_TXT[lang()].q;
+    askT = setTimeout(unask, 3000);
+  });
+}
+if (typeof document !== 'undefined') setupHome();
+
 /* ======================= PLAY UNTIL: TIME OR A GOAL (20 Nov, Edgar) =======================
    Score games (Spider Swat, Jump Race, Jungle Pose, Bee & Flowers) can end at a goal instead of a clock:
    in Settings, "Play until" ⏱ Time / 🎯 Goal, and a slider for the goal (e.g. 10–100 jumps).

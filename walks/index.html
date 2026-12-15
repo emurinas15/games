@@ -46,6 +46,10 @@ h1{
 .lang{display:flex;border:2.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--paper);flex:none;box-shadow:0 3px 0 var(--ink)}
 .lang button{font:700 15px var(--font-body);border:0;background:transparent;color:var(--ink);padding:6px 12px;cursor:pointer}
 .lang button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+/* home button (15 Dec, Edgar): back to the games menu */
+.top-r{display:flex;align-items:center;gap:8px;flex:none}
+.homeb{width:38px;height:38px;border-radius:50%;border:2.5px solid var(--ink);background:#FFD84D;box-shadow:0 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.homeb:active{transform:translateY(3px);box-shadow:none}
 
 .wheel-wrap{touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;position:relative;width:min(92vw,480px,calc(100svh - 420px));min-width:min(66vw,270px);max-width:100%;aspect-ratio:1}
 #wheel{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation;border-radius:50%}
@@ -204,9 +208,12 @@ main{gap:14px;padding-block:16px 18px}
       <h1 id="t-title">Animal Walks</h1>
       <p class="sub" id="t-sub">Spin the wheel. Move like the animal!</p>
     </div>
+    <div class="top-r">
+    <a class="homeb" id="homeb" href="../" aria-label="Back to the menu">🏠</a>
     <div class="lang" role="group" aria-label="Language">
       <button id="lang-en" aria-pressed="true">EN</button>
       <button id="lang-he" aria-pressed="false">עב</button>
+    </div>
     </div>
   </div>
 
@@ -1291,6 +1298,7 @@ ideasEl.addEventListener('click',e=>{if(e.target===ideasEl)ideasEl.hidden=true;}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ideasEl.hidden)ideasEl.hidden=true;});
 
 function setLang(l){
+  const hb=document.getElementById('homeb');if(hb)hb.setAttribute('aria-label',l==='he'?'חזרה לתפריט':'Back to the menu');
   lang=l;try{localStorage.setItem('aw-lang',l);}catch(e){}
   const u=UI[l];
   document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';
