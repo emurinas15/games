@@ -540,7 +540,7 @@ function spawn(force,own=0){
   for(const b of uiRects())if(hitsRect(x,y+s*.1,s*.75,s*.6,b,8))y=b.bottom<H*.5?b.bottom+8+s*.6:b.top-8-s*.7;   // 23 Nov: never behind the time/score boxes (or the ✕ button)
   if(cards.length&&!duo()&&story&&x+s*.75>W-storyCardW()-14)return false;
   if(spiders.some(o=>o.state!=='fly'&&Math.hypot(o.x-x,o.ty-y)<s*2.2))return false;   // don't stack spiders
-  if(force==='m'){spiders.push({id:Math.random(),own,x,ty:y,y:-40,s:Math.max(16,F.sw*.14),type:'m',hp:1,state:'down',t0:tNow,life:1,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1});FX.zip();return true;}
+  if(force==='m'){spiders.push({id:Math.random(),own,x,ty:y,y:-40,s:Math.max(16,F.sw*.14),type:'m',hp:1,state:'down',t0:tNow,life:1,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1,ice:!!story&&tNow<iceUntil[own]});FX.zip();return true;}
   let type='n';const r=Math.random();
   const P=PROG();
   if(elapsed>=P.b){if(r<.2)type='b';else if(r<.36)type='h';else if(r<.58)type='r';}
@@ -549,7 +549,7 @@ function spawn(force,own=0){
   if(force)type=force;
   if(type==='f'){const mx=(F.shL.x+F.shR.x)/2,top=Math.min(F.shL.y,F.shR.y);if(Math.abs(x-mx)<F.sw*1.05&&y<top+F.sw*.2)return false;}   // 8 Dec (Edgar): hot spiders never above the head — the ice crown pose goes there
   const iced=(duo()||story)&&tNow<iceUntil[own];   // 8 Dec: story Ice = 3 s window — spiders already there AND new ones arriving get frozen
-  spiders.push({id:Math.random(),own,x,ty:y,y:-40,s,type,hp:SPIDER[type].hp,state:'down',t0:tNow,life:3+(type==='h'?2:type==='f'?5:type==='r'||type==='b'?1:0)+(iced?2:0),hangT:0,dodgeReady:0,face:'happy',swing:0,sv:0,faceT:0,k:1,ice:iced});
+  spiders.push({id:Math.random(),own,x,ty:y,y:-40,s,type,hp:SPIDER[type].hp,state:'down',t0:tNow,life:3+(type==='h'?2:type==='f'?(story&&story.L.party?7:5):type==='r'||type==='b'?1:0)+(iced?2:0),hangT:0,dodgeReady:0,face:'happy',swing:0,sv:0,faceT:0,k:1,ice:iced});
   FX.zip();return true;
 }
 const RK_COL=[['#FF7A66','#5FB7F0'],['#5FB7F0','#5FB7F0'],['#FF9FC6','#FF9FC6']];   // one player: red + blue; 2 players: blue (left) / pink (right)
@@ -621,9 +621,9 @@ function hit(sp,rk){
 function popMace(sp){sp.state='fly';sp.vx=(Math.random()-.5)*300;sp.vy=-H*.9;sp.spin=8;
   for(let i=0;i<8;i++)pops.push({x:sp.x,y:sp.y,vx:(Math.random()-.5)*500,vy:(Math.random()-.7)*500,life:.6,dark:true});}
 const MAXSTRIKE=5;   // 17 Nov (Edgar): 5 strikes, not 3
-function strike(k,x,y){
-  if(story)return storyStrike(x,y,UI[lang].ouch);
-  if(out[k]||tNow-strikeT[k]<1)return;   // a short grace after each strike
+function strike(k,x,y,now){   // now: a thorn ball — no grace period
+  if(story)return storyStrike(x,y,UI[lang].ouch,now);
+  if(out[k]||(!now&&tNow-strikeT[k]<1))return;   // a short grace after each strike
   strikes[k]++;strikeT[k]=tNow;flashT[k]=tNow;addPts(k,-3,x,y);FX.ouch();
   if(strikes[k]>=MAXSTRIKE){out[k]=true;showLevel(UI[lang].out[k]);for(const sp of spiders)if(sp.own===k&&sp.state!=='fly')sp.state='up';
     if(out[0]&&out[1])setTimeout(()=>{if(state==='play')endGame();},900);}
@@ -643,7 +643,7 @@ function fireSuper(kind,k){
   if(kind==='zap'){FX.zap();const ev={k,hurt:0};   // 23 Nov (Edgar): every spider and thorn ball glows electric light blue and shakes, then pops
     for(const sp of spiders){if(sp.state==='fly'||sp.state==='gone'||sp.y<0||sp.zap)continue;
       sp.zap={t:tNow+.9,t0:tNow,ev};if(sp.type!=='m'){sp.face='oops';sp.faceT=tNow+1;}if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}sp.life+=1.5;}}
-  else if(kind==='ice'){FX.ice();iceUntil[o]=tNow+(story?3:8);for(const sp of spiders)if(sp.own===o&&sp.type!=='m'&&sp.state!=='fly'&&sp.state!=='gone'){sp.ice=true;sp.life+=2;if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}}}
+  else if(kind==='ice'){FX.ice();iceUntil[o]=tNow+(story?3:8);for(const sp of spiders)if(sp.own===o&&(sp.type!=='m'||story)&&sp.state!=='fly'&&sp.state!=='gone'){sp.ice=true;if(sp.type!=='m')sp.life+=2;if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}}}
   else {FX.power();powerUntil[k]=tNow+5;}   // 23 Nov: 5 s (was 6)
 }
 function zapFinish(sp){const {k,ev}=sp.zap;sp.zap=null;if(sp.state==='fly'||sp.state==='gone')return;
@@ -807,7 +807,11 @@ function frame(now){
              moment the racket ENTERED it — entering while it was still dropping, or within 1 s of the last prick, used that moment up.
              Now it pricks whenever the racket is on it while it hangs, and its hit area reaches the spike tips (drawn to 1.02 s; was 0.55 s). */
           const key=rk.id+sp.id,d=Math.hypot(rk.x-sp.x,rk.y-sp.y),over=d<rk.r+sp.s*.55;
-          if(sp.type==='m'){if(d<rk.r+sp.s*.92&&sp.state==='hang'&&!sp.zap&&tNow-strikeT[sp.own]>=1){popMace(sp);strike(sp.own,sp.x,sp.y);}}
+          /* 15 Dec (Edgar: still only the second touch counted): the ball eases down for ~1.5 s and only then counted as "hanging",
+             and a 1 s grace after any other hurt also skipped it. Now ANY touch near its hanging spot counts (dropping in, hanging,
+             starting back up), with no grace. Frozen thorn balls (story/party Ice) are harmless: a touch just shatters them. */
+          if(sp.type==='m'){if(sp.state!=='fly'&&sp.state!=='gone'&&!sp.zap&&d<rk.r+sp.s*.92&&Math.abs(sp.y-sp.ty)<sp.s*2.5){
+            if(sp.ice){sp.ice=false;iceBurst(sp);popMace(sp);}else{popMace(sp);strike(sp.own,sp.x,sp.y,true);}}}
           else if(over&&!prevHit.get(key)&&sp.state!=='fly')hit(sp,rk);
           prevHit.set(key,over);
         }
@@ -864,7 +868,7 @@ function render(dt){
     if(sp.state!=='fly'){ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sp.x,-10);ctx.quadraticCurveTo(sp.x,by*.5,bx,by-sp.s*.4);ctx.stroke();
       ctx.strokeStyle='rgba(43,33,24,.35)';ctx.lineWidth=1;ctx.stroke();}
     else{ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(sp.rot||0);ctx.scale(sp.k,sp.k);if(sp.type==='m')drawMace(ctx,0,0,sp.s,tNow);else drawSpider(ctx,0,0,sp.s,sp.type,sp.face,tNow,sp.hp,sp.id*10);ctx.restore();continue;}
-    if(sp.type==='m'){drawMace(ctx,bx,by,sp.s,tNow);if(zs)drawZapSparks(ctx,bx,by,sp.s*1.3,tNow,sp.id*50);continue;}
+    if(sp.type==='m'){drawMace(ctx,bx,by,sp.s,tNow);if(sp.ice)drawIce(ctx,bx,by,sp.s*1.1,tNow);if(zs)drawZapSparks(ctx,bx,by,sp.s*1.3,tNow,sp.id*50);continue;}
     ctx.save();ctx.translate(bx,by);ctx.rotate(-sw*.6);drawSpider(ctx,0,0,sp.s,sp.type==='f'&&sp.ice?'fc':sp.type,sp.face,tNow,sp.hp,sp.id*10,lookAt(bx,by));ctx.restore();
     if(sp.ice)drawIce(ctx,bx,by+sp.s*.1,sp.s,tNow);
     if(zs)drawZapSparks(ctx,bx,by+sp.s*.1,sp.s,tNow,sp.id*50);
@@ -1069,6 +1073,10 @@ function buildQueue(L){
   if(L.intro&&L.intro!=='m'){const j=items.findIndex(q=>L.intro==='big'?q.pair:(q.type===L.intro&&!q.pair));const [q]=items.splice(j,1);q.intro=L.intro;items.splice(1,0,q);}
   const N=items.length,t0=1.2,t1=53,gap=(t1-t0)/(N-1);   // spread over the minute, the last ones still with time to swat
   items.forEach((q,i)=>q.t=t0+i*gap+(i?(Math.random()-.5)*gap*.5:0));
+  const iceAt=(L.sup||[]).find(x=>x[0]==='ice');   // 15 Dec: hot spiders only once the Ice card is on the screen
+  if(iceAt)for(const q of items)if(q.type==='f'&&q.t<iceAt[1]+1){const o=items.find(z=>z.type!=='f'&&z.t>=iceAt[1]+1);if(o)[q.t,o.t]=[o.t,q.t];else q.t=iceAt[1]+1;}
+  items.sort((a,b)=>a.t-b.t);
+  if(iceAt&&L.intro==='f'){items.forEach(q=>{if(q.intro==='f')delete q.intro;});const f=items.find(q=>q.type==='f'&&!q.pair);if(f)f.intro='f';}   // the "hot spiders" banner goes with the first one
   const thorns=[];for(let i=0;i<(L.thorns||0);i++)thorns.push({t:3+i*(49/Math.max(1,(L.thorns||1)-1))+(Math.random()-.5)*1.2,intro:!i&&L.intro==='m'});
   return {queue:items,thorns,total:items.reduce((a,q)=>a+PTS[q.type]*(q.pair?2:1),0)};   // 9 Dec (Edgar): hot spiders count their full 8 toward the 70% goal — the ice level is there to make the child do the Ice pose
 }
@@ -1104,10 +1112,10 @@ function spawnThorn(){
     for(const a of [0,Math.PI,Math.PI/2,Math.PI*.25,Math.PI*.75].sort(()=>Math.random()-.5)){const D=sp.s*.8+F.sw*.42,px=sp.x+Math.cos(a)*D,py=sp.ty+Math.sin(a)*D;if(nearOk(px,py)){x=px;y=py;break;}}
     if(x!==null)break;}
   if(x===null)return false;
-  spiders.push({id:Math.random(),own:0,x,ty:y,y:-40,s:ts,type:'m',hp:1,state:'down',t0:tNow,life:1,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1});FX.zip();return true;
+  spiders.push({id:Math.random(),own:0,x,ty:y,y:-40,s:ts,type:'m',hp:1,state:'down',t0:tNow,life:1,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1,ice:tNow<iceUntil[0]});FX.zip();return true;   // 15 Dec: arriving during Ice = frozen (harmless)
 }
-function storyStrike(x,y,txt){
-  if(!story||!story.L.lives||state!=='play'||tNow-strikeT[0]<1)return;
+function storyStrike(x,y,txt,now){
+  if(!story||!story.L.lives||state!=='play'||(!now&&tNow-strikeT[0]<1))return;
   strikes[0]++;strikeT[0]=tNow;flashT[0]=tNow;FX.ouch();floaters.push({x,y:y-44,txt,col:'#FFFFFF',life:1.1,fs:20});
   if(strikes[0]>=story.L.lives){story.noLives=true;storyEnd(false);showLevel(ST[lang].noLives,2000);}
 }
@@ -1212,6 +1220,11 @@ function buildParty(){
   q.total=q.queue.reduce((a,x)=>a+(x.type==='f'?0:PTS[x.type]*(x.pair?2:1)),0);   // hot spiders not counted
   let ts;for(let k=0;k<200;k++){ts=[0,0,0].map(()=>10+Math.random()*40).sort((a,b)=>a-b);if(ts[1]-ts[0]>=8&&ts[2]-ts[1]>=8)break;}   // bubbles only between 10 s and 50 s
   const kinds=['ice','power','zap'];q.bubbles=ts.map(t=>({t,kind:kinds[Math.floor(Math.random()*3)]}));
+  /* 15 Dec (Edgar): no hot spiders without an Ice bubble — each hot spider comes within 2 s before/after an Ice bubble appears */
+  const hot=q.queue.filter(x=>x.type==='f');
+  if(hot.length){if(!q.bubbles.some(b=>b.kind==='ice'))q.bubbles[Math.floor(Math.random()*3)].kind='ice';
+    const ib=q.bubbles.filter(b=>b.kind==='ice');hot.forEach((x,i)=>{x.t=ib[i%ib.length].t-2+Math.random()*4;});
+    q.queue.sort((a,b)=>a.t-b.t);}
   return q;
 }
 function newBubble(kind){
