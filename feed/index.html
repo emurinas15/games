@@ -309,16 +309,27 @@ function track(now){
   if(p[11].v<.4||p[12].v<.4){person=null;return true;}
   const sw=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),cx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2;
   const nose=p[0].v>.4?p[0]:{x:cx,y:sy-sw*.6};
-  const hand=(wi,pi,ii)=>{const w=p[wi];if(w.v<.25)return null;const pk=p[pi],ix=p[ii];
-    // inside the picture? a wrist "seen" right at the bottom edge is usually a guess
-    const x=w.x*.3+pk.x*.35+ix.x*.35,y=w.y*.3+pk.y*.35+ix.y*.35;return {x,y};};
+  /* Edgar 21 Dec: crossing the midline made the hand jerky / lost. The reaching arm passes in front of the chest and
+     face, so the tracker's confidence drops, the finger points scatter, and for a few frames it can swap left and right.
+     So: the hand point leans on the wrist when the fingers are unsure; a weaker point is accepted when it's close to where
+     that hand just was; and if the two wrists come back swapped (each one sits where the OTHER hand was), we swap them back. */
+  const hand=(wi,pi,ii,prev)=>{const w=p[wi],pk=p[pi],ix=p[ii];
+    const near=prev&&Math.hypot(w.x-prev.x,w.y-prev.y)<sw*1.2;
+    if(w.v<(near?.1:.25))return null;
+    const fv=Math.min(pk.v,ix.v),k=fv>.5?.7:fv>.25?.4:0;   // how much to trust the finger points
+    return {x:w.x*(1-k)+(pk.x+ix.x)/2*k,y:w.y*(1-k)+(pk.y+ix.y)/2*k};};
+  const pL=P.filt.L&&tNow-P.filt.L.t<.8?P.filt.L:null,pR=P.filt.R&&tNow-P.filt.R.t<.8?P.filt.R:null;
+  let hL=hand(15,17,19,pL),hR=hand(16,18,20,pR);
+  if(hL&&hR&&pL&&pR){const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    if(d(hL,pR)+d(hR,pL)<.6*(d(hL,pL)+d(hR,pR)))[hL,hR]=[hR,hL];          // swapped → swap back
+    else if(d(hL,hR)<sw*.25){if(d(hL,pL)>d(hR,pR))hL=null;else hR=null;}}  // both wrists put on one spot → keep the one that fits
   // where each hand should be, even when it is outside the picture (Edgar 13 Dec: a big player stands far back and the
   // hands drop below the frame — the food must still show): the wrist point MediaPipe guesses, else elbow + forearm, else below the shoulder
   const est=(si,ei,wi)=>{const S=p[si],E=p[ei],Wr=p[wi];
     if(Wr.v>=.25||Math.abs(Wr.y-E.y)+Math.abs(Wr.x-E.x)>sw*.2)return {x:Wr.x,y:Wr.y};
     if(E.v>=.2)return {x:E.x+(E.x-S.x)*.95,y:E.y+(E.y-S.y)*.95};
     return {x:S.x,y:S.y+sw*1.3};};
-  person={sw,cx,sy,nose,sh:{L:{x:p[11].x,y:p[11].y},R:{x:p[12].x,y:p[12].y}},hands:{L:hand(15,17,19),R:hand(16,18,20)},est:{L:est(11,13,15),R:est(12,14,16)}};
+  person={sw,cx,sy,nose,sh:{L:{x:p[11].x,y:p[11].y},R:{x:p[12].x,y:p[12].y}},hands:{L:hL,R:hR},est:{L:est(11,13,15),R:est(12,14,16)}};
   return true;
 }
 
@@ -414,8 +425,12 @@ function readHands(dt){
     for(const id of ['L','R']){const e=person.est[id],o=P.est[id];   // smoothed estimate for showing the food
       P.est[id]=o?{x:o.x+(e.x-o.x)*.35,y:o.y+(e.y-o.y)*.35}:{...e};}
     for(const id of ['L','R']){const h=person.hands[id],f=P.filt[id];
-      if(!h){if(f&&tNow-f.t>.25)P.hands[id]=null;continue;}
-      if(!f||tNow-f.t>.3){P.filt[id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};P.hands[id]={x:h.x,y:h.y};continue;}
+      // lost for a moment (arm in front of the body): keep the hand where it was going, for up to 0.6 s
+      if(!h){if(f){const age=tNow-f.t;if(age>.6)P.hands[id]=null;else{const k=Math.min(age,.15);P.hands[id]={x:f.x+f.dx*k,y:f.y+f.dy*k,coast:true};}}continue;}
+      if(!f||tNow-f.t>.8){P.filt[id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow,jump:0};P.hands[id]={x:h.x,y:h.y};continue;}
+      // a sudden far jump has to show up twice in a row before we believe it
+      if(Math.hypot(h.x-f.x,h.y-f.y)>person.sw*1.3&&!(f.jump&&Math.hypot(h.x-f.jump.x,h.y-f.jump.y)<person.sw*.5)){f.jump={x:h.x,y:h.y};continue;}
+      f.jump=0;
       const te=Math.max(1/120,tNow-f.t),al=fc=>{const r=2*Math.PI*fc*te;return r/(r+1);};
       const ad=al(1);f.dx+=((h.x-f.x)/te-f.dx)*ad;f.dy+=((h.y-f.y)/te-f.dy)*ad;
       const sp=Math.hypot(f.dx,f.dy),a=al(2.5+.006*sp);f.x+=(h.x-f.x)*a;f.y+=(h.y-f.y)*a;f.t=tNow;P.hands[id]={x:f.x,y:f.y};}
@@ -554,7 +569,7 @@ function playStep(dt,lost){
   if(good&&!P.lifted[sh]&&!lost){const before=turn.hold;turn.hold+=dt;
     if(Math.floor(before*4)!==Math.floor(turn.hold*4))FX.hold(Math.min(1,turn.hold/holdS));
     if(turn.hold>=holdS)feed(inside);}
-  else if(!good)turn.hold=Math.max(0,turn.hold-dt*1.5);
+  else if(!good&&!(h&&h.coast))turn.hold=Math.max(0,turn.hold-dt*1.5);   // a hand that's only briefly lost keeps its ring
   turn.good=good;
 }
 
@@ -725,7 +740,7 @@ function secretStep(dt,lost){
     if(inside&&!both&&!lost){const b=HG.hold[h];HG.hold[h]+=dt;
       if(Math.floor(b*4)!==Math.floor(HG.hold[h]*4))FX.hold(Math.min(1,HG.hold[h]/holdS));
       if(HG.hold[h]>=holdS)secretFeed(h,inside);}
-    else HG.hold[h]=Math.max(0,HG.hold[h]-dt*1.5);
+    else if(!(p&&p.coast))HG.hold[h]=Math.max(0,HG.hold[h]-dt*1.5);
   }
   HG.flyers=HG.flyers.filter(f=>tNow-f.t<.4);
 }
