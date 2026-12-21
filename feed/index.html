@@ -20,6 +20,8 @@
 .pair:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
 
 .secretb{display:block;margin:8px auto 0;background:linear-gradient(#FFE68A,#FFC94D)}
+.secretb.locked{background:#EFE8DA;color:rgba(43,33,24,.6)}
+.secretb small{display:block;font:600 12px Fredoka,sans-serif;opacity:.8}
 #lvwrap[hidden],#swrap[hidden]{display:none}
 .succ{margin:2px auto 10px;max-width:340px}
 .sbar{position:relative;height:22px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
@@ -76,7 +78,7 @@ body.casting .toast{visibility:hidden}
   <p class="sub" id="t-sub"></p>
   <div class="pairs" id="pairs"></div>
   <button class="btn" id="play"><span id="t-play">Play</span></button>
-  <button class="btn2 secretb" id="secret" hidden>⭐ <span id="t-secret"></span></button>
+  <button class="btn2 secretb" id="secret"><span id="t-secret"></span></button>
   <p class="note" id="t-privacy"></p>
   <details id="grown">
     <summary id="t-grown">For grown-ups</summary>
@@ -108,7 +110,7 @@ body.casting .toast{visibility:hidden}
   <h1 id="t-over"></h1>
   <div class="big-score" dir="ltr"><span id="final">0</span></div>
   <div class="sub-end" id="endsub"></div>
-  <div class="succ" id="succ" hidden><div class="sbar"><i id="sfill"></i><b id="smark"></b></div><span id="stxt"></span></div>
+  <div class="succ" id="succ" hidden><div class="sbar"><i id="sfill"></i></div><span id="stxt"></span></div>
   <button class="btn" id="next"><span id="t-next">Next level</span></button>
   <div class="row2"><button class="btn2" id="again"></button><button class="btn2" id="menu"></button></div>
   <p class="note" id="t-privacy2"></p>
@@ -144,11 +146,11 @@ const UI={
  en:{title:"Feed the Animals",sub:"Bring each food to the animal that eats it!",play:"Play",
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
   hold:"Hold the food at the animal",sec:n=>n+(n==1?" second":" seconds"),per:"Feeds per level (hands take turns)",feeds:n=>n+" feeds",mode:"What to play",all:"All levels",one:"One level",
-  secret:"Hungry Animals",unlocked:"Secret level unlocked!",clean:(a,b,p)=>"Clean feeds: "+a+" of "+b+" ("+p+"%)",need:n=>n+"% clean feeds opens a secret level",
+  secret:"Hungry Animals",unlocked:"Secret level unlocked!",clean:(a,b,p)=>"Clean feeds: "+a+" of "+b+" ("+p+"%)",lockedHint:"Finish all the levels to open it",
   stime:"Hungry Animals — playing time",mins:n=>n+(n==1?" minute":" minutes"),score:"Score",best:n=>"Best: "+n,newBest:"New best!",oneDown:"Keep one hand on the floor!",
   choice:"Animals to choose from (level 4)",
   music:"Music",sfx:"Sound effects",on:"On",off:"Off",mute:"Sound on or off",
-  g1:"The child is on hands and knees, facing the screen. A food appears on one hand — the hands take turns (right, left, right…). The child lifts that hand, brings the food to the animal that eats it and holds it there until the ring fills. The other hand must stay on the floor: if it lifts, the ring stops until it is back down. Play goes through all 8 levels from easy to hard, 4 feeds each (change below): 1 the corner on the same side · 2 the top middle · 3 the other corner (crossing the midline) · 4 which animal? (2 or 3 animals) · 5–8 the animal moves: up and down, side to side, in waves, anywhere in the top third. A clean feed = the other hand stayed down and no wrong animal was touched. 85% clean feeds over all levels opens a secret level. For practice of one level, choose One level.",
+  g1:"The child is on hands and knees, facing the screen. A food appears on one hand — the hands take turns (right, left, right…). The child lifts that hand, brings the food to the animal that eats it and holds it there until the ring fills. The other hand must stay on the floor: if it lifts, the ring stops until it is back down. Play goes through all 8 levels from easy to hard, 4 feeds each (change below): 1 the corner on the same side · 2 the top middle · 3 the other corner (crossing the midline) · 4 which animal? (2 or 3 animals) · 5–8 the animal moves: up and down, side to side, in waves, anywhere in the top third. A clean feed = the other hand stayed down and no wrong animal was touched. Finishing all the levels in one playthrough opens a secret level, Hungry Animals. For practice of one level, choose One level.",
   g2:"★ Setup: put the tablet (or phone, sideways) on the floor, leaning against the wall and tilted up, about 1 metre in front of the child. Before the game an outline shows where to be: face, shoulders and hands in the picture. Fit into it and hold still until it fills green.",
   g3:"★ The camera sees only the upper body — the knees and feet are hidden behind the body — so the game can't tell kneeling from bear stance (knees lifted). You choose the position; a longer hold makes it harder.",
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio",
@@ -159,11 +161,11 @@ const UI={
  he:{title:"מאכילים את החיות",sub:"הביאו כל אוכל לחיה שאוכלת אותו!",play:"שחקו",
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
   hold:"להחזיק את האוכל ליד החיה",sec:n=>(n==1?"שנייה אחת":n+" שניות"),per:"האכלות בכל שלב (הידיים מתחלפות)",feeds:n=>n+" האכלות",mode:"מה משחקים",all:"כל השלבים",one:"שלב אחד",
-  secret:"חיות רעבות",unlocked:"נפתח שלב סודי!",clean:(a,b,p)=>"האכלות נקיות: "+a+" מתוך "+b+" ("+p+"%)",need:n=>n+"% האכלות נקיות פותחים שלב סודי",
+  secret:"חיות רעבות",unlocked:"נפתח שלב סודי!",clean:(a,b,p)=>"האכלות נקיות: "+a+" מתוך "+b+" ("+p+"%)",lockedHint:"סיימו את כל השלבים כדי לפתוח",
   stime:"חיות רעבות — זמן משחק",mins:n=>(n==1?"דקה אחת":n+" דקות"),score:"ניקוד",best:n=>"שיא: "+n,newBest:"שיא חדש!",oneDown:"יד אחת נשארת על הרצפה!",
   choice:"מספר חיות לבחירה (שלב 4)",
   music:"מוזיקה",sfx:"צלילים במשחק",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
-  g1:"הילד בעמידת שש (ידיים וברכיים), מול המסך. אוכל מופיע על אחת הידיים — הידיים מתחלפות לסירוגין (ימין, שמאל, ימין…). הילד מרים את היד, מביא את האוכל לחיה שאוכלת אותו ומחזיק שם עד שהטבעת מתמלאת. היד השנייה חייבת להישאר על הרצפה: אם היא מתרוממת, הטבעת עוצרת עד שהיד חוזרת למטה. המשחק עובר על כל 8 השלבים מקל לקשה, 4 האכלות בכל שלב (אפשר לשנות למטה): 1 הפינה באותו צד · 2 למעלה באמצע · 3 הפינה בצד השני (חציית קו האמצע) · 4 איזו חיה? (2 או 3 חיות) · 5–8 החיה זזה: למעלה ולמטה, מצד לצד, בגלים, לכל מקום בשליש העליון. האכלה נקייה = היד השנייה נשארה למטה ולא נגעו בחיה הלא נכונה. 85% האכלות נקיות בכל השלבים פותחים שלב סודי. לתרגול של שלב אחד, בחרו שלב אחד.",
+  g1:"הילד בעמידת שש (ידיים וברכיים), מול המסך. אוכל מופיע על אחת הידיים — הידיים מתחלפות לסירוגין (ימין, שמאל, ימין…). הילד מרים את היד, מביא את האוכל לחיה שאוכלת אותו ומחזיק שם עד שהטבעת מתמלאת. היד השנייה חייבת להישאר על הרצפה: אם היא מתרוממת, הטבעת עוצרת עד שהיד חוזרת למטה. המשחק עובר על כל 8 השלבים מקל לקשה, 4 האכלות בכל שלב (אפשר לשנות למטה): 1 הפינה באותו צד · 2 למעלה באמצע · 3 הפינה בצד השני (חציית קו האמצע) · 4 איזו חיה? (2 או 3 חיות) · 5–8 החיה זזה: למעלה ולמטה, מצד לצד, בגלים, לכל מקום בשליש העליון. האכלה נקייה = היד השנייה נשארה למטה ולא נגעו בחיה הלא נכונה. סיום כל השלבים במשחק אחד פותח שלב סודי, חיות רעבות. לתרגול של שלב אחד, בחרו שלב אחד.",
   g2:"★ הכנה: מניחים את הטאבלט (או טלפון לרוחב) על הרצפה, נשען על הקיר ומוטה למעלה, כמטר לפני הילד. לפני המשחק צורה מראה איפה להיות: פנים, כתפיים וידיים בתמונה. נכנסים לצורה ומחזיקים בלי לזוז עד שהיא מתמלאת בירוק.",
   g3:"★ המצלמה רואה רק את פלג הגוף העליון — הברכיים וכפות הרגליים מוסתרות מאחורי הגוף — ולכן המשחק לא מבדיל בין עמידת שש לעמידת דוב (ברכיים באוויר). אתם בוחרים את התנוחה; החזקה ארוכה יותר מקשה.",
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio",
@@ -179,7 +181,8 @@ let holdS=+LS.get('fd-hold','1')||1; holdS=Math.min(5,Math.max(1,holdS));
 let perLv=+LS.get('fd-perlv','4')||4; perLv=Math.min(16,Math.max(2,Math.round(perLv/2)*2));
 let mode=LS.get('fd-mode','all')==='one'?'one':'all';   // all = levels 1→8, easy to hard (default) · one = a single level (therapists)
 let secretOpen=LS.get('fd-secret','0')==='1',sMin=Math.min(5,Math.max(1,+LS.get('fd-smin','2')||2));
-const PASS=.85;   // clean-feed share that opens the secret level (Edgar: 80–90%)
+// Edgar 21 Dec: the secret level opens for anyone who finishes all 8 levels in one playthrough (no score needed).
+// Its button is always on the home card, locked until then.
 let game='all';   // the run being played: 'all' | 'one' | 'secret' 
 let choiceN=LS.get('fd-choice','2')==='3'?3:2;
 const QS=new URLSearchParams(location.search),BOT=QS.has('bot'),FAKE=QS.has('fake')||BOT,SPEEDUP=+QS.get('speedup')||1;   // ?fake = finger is the hand; ?bot = plays by itself (testing)
@@ -237,7 +240,9 @@ function paintSettings(){
   $('t-mode').textContent=u.mode;const mb=document.querySelectorAll('#mode-seg button');mb[0].textContent=u.all;mb[1].textContent=u.one;
   mb.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode));$('lvwrap').hidden=mode!=='one';
   $('swrap').hidden=!secretOpen;$('t-stime').textContent=u.stime;$('stime').value=sMin;$('stime-v').textContent='⏱ '+u.mins(sMin);
-  $('secret').hidden=!secretOpen;$('t-secret').textContent=u.secret;
+  $('secret').classList.toggle('locked',!secretOpen);$('t-secret').innerHTML='';
+  $('t-secret').append(document.createTextNode((secretOpen?'⭐ ':'🔒 ')+u.secret));
+  if(!secretOpen){const sm=document.createElement('small');sm.textContent=u.lockedHint;$('t-secret').append(sm);}
   document.querySelectorAll('#choice-seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(choiceN)));
 }
 $('hold').oninput=()=>{holdS=+$('hold').value;LS.set('fd-hold',String(holdS));paintSettings();};
@@ -396,7 +401,7 @@ async function play(g){goFull();
 }
 function startCount(){state='count';countT=tNow;lastCount=9;$('skipb').classList.remove('on');musicSafe(true);}
 function musicSafe(on){on?musicStart():musicStop();}
-$('play').onclick=()=>play();$('again').onclick=()=>play(lastRes?lastRes.game:mode);$('secret').onclick=()=>play('secret');
+$('play').onclick=()=>play();$('again').onclick=()=>play(lastRes?lastRes.game:mode);$('secret').onclick=()=>{if(secretOpen)play('secret');else{SFX.tink();toast(UI[lang].lockedHint,3000);}};
 $('next').onclick=()=>{const R=lastRes;if(R&&R.game==='one'&&R.level<8){level++;LS.set('fd-level',String(level));buildLevels();play('one');}else play('secret');};
 $('menu').onclick=()=>{$('end').hidden=true;$('start').hidden=false;state='menu';buildLevels();};
 $('stopx').onclick=()=>endGame(true);
@@ -478,7 +483,7 @@ function finish(){
   state='over';$('stopx').classList.remove('on');FX.win();musicSafe(false);
   const k='fd-best-'+(game==='all'?'all':level),b=+LS.get(k,'0')||0,nb=!b||elapsed<b;if(nb)LS.set(k,String(Math.round(elapsed)));
   const cl=turns.filter(t=>t.clean).length,pct=turns.length?cl/turns.length:0;
-  let unlocked=false;if(game==='all'&&pct>=PASS&&!secretOpen){secretOpen=true;LS.set('fd-secret','1');unlocked=true;paintSettings();}
+  let unlocked=false;if(game==='all'&&!secretOpen){secretOpen=true;LS.set('fd-secret','1');unlocked=true;paintSettings();}
   lastRes={game,secs:elapsed,best:nb?elapsed:b,isNew:nb&&b>0,n:turns.length,level,clean:cl,pct,unlocked};
   for(let i=0;i<40;i++)pops.push({x:W*(.2+Math.random()*.6),y:H*.35,vx:(Math.random()-.5)*W*.9,vy:-H*(.4+Math.random()*.7),life:1.6+Math.random()*.6,c:['#FFD84D','#FF9FC6','#7DCB6B','#5FC8E8'][i%4],s:12});
   setTimeout(()=>{if(state==='over'){fillEnd();$('end').hidden=false;}},1200);
@@ -494,9 +499,8 @@ function fillEnd(){
   $('t-over').textContent=R.unlocked?u.unlocked:(R.game==='all'?u.allDone:u.fed);$('final').textContent='❤️ '+R.n;
   $('endsub').textContent=(R.game==='all'?'':u.level(R.level)+' · ')+u.time(fmtTime(R.secs))+(R.isNew?' · ⭐':'');
   $('succ').hidden=false;const p=Math.round(R.pct*100);
-  $('sfill').style.width=p+'%';$('sfill').style.background=R.pct>=PASS?'#7DCB6B':'#FFC94D';
-  $('smark').style.insetInlineStart='calc('+PASS*100+'% - 1px)';
-  $('stxt').textContent=u.clean(R.clean,R.n,p)+(R.game==='all'&&!secretOpen?' · '+u.need(PASS*100):'');
+  $('sfill').style.width=p+'%';$('sfill').style.background='#7DCB6B';
+  $('stxt').textContent=u.clean(R.clean,R.n,p);
   if(R.game==='one'&&R.level<8){$('next').hidden=false;$('t-next').textContent=u.next;}
   else if(secretOpen&&R.game==='all'){$('next').hidden=false;$('t-next').textContent='⭐ '+u.secret;}
   else $('next').hidden=true;
@@ -697,7 +701,7 @@ function drawHud(){
 }
 
 /* ================= SECRET LEVEL: HUNGRY ANIMALS =================
-   Opens after 85% clean feeds over all levels. Four animals roam the top of the screen on paths you can learn:
+   Opens after finishing all 8 levels in one playthrough (Edgar 21 Dec). Four animals roam the top of the screen on paths you can learn:
    one bounces diagonally, one goes up and down, one side to side, one in a circle. Each hand holds a different food.
    Lift ONE hand (the other stays down), reach the right animal and hold. A wrong animal that bumps the food stops the hold.
    Timed (1–5 min, default 2). 10 points a feed, +5 after 3 clean feeds in a row; the animals slowly get faster. */
