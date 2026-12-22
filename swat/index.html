@@ -1255,9 +1255,13 @@ function partyTick(dt){
       if(live<nb.need&&elapsed<nb.t+5)nb.wait=1;else nb.wait=0;}
     if(nb&&!nb.wait){nb.done=true;S.bub=newBubble(nb.kind);FX.zip();if(!S.bubTold){S.bubTold=1;showLevel(ST[lang].bubB,1800);}}}
   const B=S.bub;if(!B)return;const rks=rackets();
-  if(B.state==='fly'){B.age+=dt;B.x+=B.vx*dt;B.y=B.y0+Math.sin(B.age*3)*B.r*.35;
+  if(B.state==='fly'){B.age+=dt;
+    /* 22 Dec (Edgar): a bubble could be caught while mostly off the screen. Now it slides in at double speed until at least half
+       of it is on the screen (its centre inside), then floats at normal speed — and it can only be caught while half-visible. */
+    const inView=B.x>=0&&B.x<=W,entering=!B.inSeen&&!inView;if(inView)B.inSeen=1;
+    B.x+=B.vx*dt*(entering?2:1);B.y=B.y0+Math.sin(B.age*3)*B.r*.35;
     if(B.x<-B.r*1.6||B.x>W+B.r*1.6){S.bub=null;return;}
-    for(const rk of rks)if(Math.hypot(rk.x-B.x,rk.y-B.y)<B.r+rk.r*.6){B.state='held';B.heldT=tNow;FX.boing();showLevel(ST[lang].holdB,1500);break;}}
+    if(inView)for(const rk of rks)if(Math.hypot(rk.x-B.x,rk.y-B.y)<B.r+rk.r*.6){B.state='held';B.heldT=tNow;FX.boing();showLevel(ST[lang].holdB,1500);break;}}
   else{const inside=rks.some(rk=>Math.hypot(rk.x-B.x,rk.y-B.y)<B.r*1.35),p0=B.prog;
     B.prog=Math.max(0,Math.min(1,B.prog+(inside?dt/2:-dt*.5)));
     if(inside&&Math.floor(p0*8)!==Math.floor(B.prog*8))FX.charge();
