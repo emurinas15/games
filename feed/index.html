@@ -411,7 +411,7 @@ function finishSetup(){
   const c=cal.length?cal:null,av=f=>c.reduce((a,q)=>a+f(q),0)/c.length;
   ref=c?{sw:av(q=>q.sw),cx:av(q=>q.cx),ny:av(q=>q.nose.y),sy:av(q=>q.sy)}:{sw:Math.min(W,H)*.22,cx:W/2,ny:H*.5,sy:H*.62};
   for(const h of ['L','R']){const hs=cal.map(q=>q.hands[h]).filter(Boolean);rest[h]=hs.length>4?{x:hs.reduce((a,q)=>a+q.x,0)/hs.length,y:hs.reduce((a,q)=>a+q.y,0)/hs.length}:null;}
-  for(const q of cal)for(const h of ['L','R'])if(q.hands[h])P.drop=Math.max(P.drop,q.hands[h].y-q.sh[h].y);
+  for(const q of cal)for(const h of ['L','R'])if(q.hands[h])P.drop=Math.max(P.drop,q.hands[h].y-q.sy);
   SFX.chime();startCount();
 }
 
@@ -426,7 +426,8 @@ function readHands(dt){
     if(!person){return;}
     P.seenT=tNow;if(!camFresh)return;
     // how far below its shoulder a hand on the floor is (the largest recent drop, slowly forgotten) — the lift check uses it
-    P.drop*=Math.exp(-dt/25);for(const id of ['L','R']){const q=person.hands[id];if(q)P.drop=Math.max(P.drop,q.y-person.sh[id].y);}
+    P.drop*=Math.exp(-dt/25);for(const id of ['L','R']){const q=person.hands[id];if(q)P.drop=Math.max(P.drop,q.y-person.sy);}
+    assignRoles();
     for(const id of ['L','R']){const e=person.est[id],o=P.est[id];   // smoothed estimate for showing the food
       P.est[id]=o?{x:o.x+(e.x-o.x)*.35,y:o.y+(e.y-o.y)*.35}:{...e};}
     for(const id of ['L','R']){const h=person.hands[id],f=P.filt[id];
@@ -451,7 +452,24 @@ function botHand(fh,dt){
   const tg=game==='secret'?(HG&&HG.herd.find(a=>a.id===HG.food[fh])):turn&&turn.st==='go'?turn.T.find(t=>t.ok):null,g=tg?{x:tg.x,y:tg.y}:rest[fh];
   const k=Math.min(1,dt*3.2);P.bh.x+=(g.x-P.bh.x)*k;P.bh.y+=(g.y-P.bh.y)*k;P.hands[fh]={...P.bh};
 }
-/* is the support hand still on the floor? (unseen = most likely down on the floor, below the picture) */
+/* Edgar 22 Dec (photos): crossing the body, the tracker often calls the reaching hand by the OTHER hand's name — the red
+   "support" circle sat on the reaching hand and the food stayed on the forearm. In the levels the game knows the roles: one
+   hand feeds, the other stays down. So whichever hand is clearly up is the feeding hand and the low one is the support hand;
+   the tracker's left/right names are used only when both hands are down (or both up). Hungry Animals keeps the names
+   (each hand has its own food there). */
+function isUp(q){if(!q)return false;const rel=q.y-person.sy,D=P.drop;return D<ref.sw*.5?rel<ref.sw*.3:rel<D*.55;}
+function assignRoles(){
+  if(game==='secret'||!turn||!ref)return;
+  const fh=turn.hand,sh=fh==='L'?'R':'L';
+  let c=[person.hands.L,person.hands.R].filter(Boolean);
+  if(c.length===2&&Math.hypot(c[0].x-c[1].x,c[0].y-c[1].y)<ref.sw*.35)c=[c[0].y<c[1].y?c[0]:c[1]];   // both names on one hand
+  const ups=c.filter(isUp),downs=c.filter(q=>!isUp(q));
+  let f=null,s=null;
+  if(ups.length===1){f=ups[0];s=downs[0]||null;}
+  else if(c.length===1){const q=c[0];if(person.hands[fh]===q)f=q;else s=q;}
+  else{f=person.hands[fh];s=person.hands[sh];}
+  person.hands={[fh]:f,[sh]:s};
+}
 /* is the support hand still on the floor?
    Edgar 14 Dec: the old check compared with where the hand was at setup, so once the child shifted, a planted hand
    looked "lifted". Now it's measured against the child's own shoulder right now: a hand on the floor sits far below
@@ -460,7 +478,7 @@ function botHand(fh,dt){
 function supportDown(h){
   const p=P.hands[h];if(!p)return true;
   if(!camOK||!person){const r=rest[h];return !(r&&r.y-p.y>ref.sw*.6);}
-  const rel=p.y-person.sh[h].y,D=P.drop;
+  const rel=p.y-person.sy,D=P.drop;
   if(D<ref.sw*.5)return rel>ref.sw*.3;
   return rel>D*.55;
 }
