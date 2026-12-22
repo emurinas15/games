@@ -287,6 +287,13 @@ addEventListener('resize',resize);resize();
 
 const SPIDER={b:{body:'#5FB7F0',leg:'#3E8CC4',hp:1},n:{body:'#6B5B95',leg:'#4A3E78',hp:1},r:{body:'#F0604D',leg:'#B83E33',hp:2},h:{body:'#F0604D',leg:'#B83E33',hp:4},M:{body:'#9C86CF',leg:'#6E5AA6',hp:1},f:{body:'#FF9A3C',leg:'#D9661E',hp:1},fc:{body:'#FFC48A',leg:'#D98A4E',hp:1}};   // f = hot spider (story): touch it before freezing = lose a heart   // M = Mama Spider (story mode)
 /* face: 'happy' | 'angry' | 'dizzy' | 'oops' */
+// 22 Dec (Edgar): Spider Party — a yellow warning sign on hot spiders so new players see at once: don't touch!
+function drawWarn(c,x,y,r,t){const k=1+.08*Math.sin(t*7),R=r*k,pts=[[0,-R],[R*.95,R*.72],[-R*.95,R*.72]];
+  c.save();c.translate(x,y);c.rotate(Math.sin(t*3.1)*.08);c.beginPath();
+  const P=pts.map((a,i)=>{const b=pts[(i+1)%3];return [(a[0]+b[0])/2,(a[1]+b[1])/2];});c.moveTo(P[2][0],P[2][1]);
+  for(let i=0;i<3;i++)c.quadraticCurveTo(pts[i][0],pts[i][1],P[i][0],P[i][1]);c.closePath();
+  c.fillStyle='#FFD23F';c.strokeStyle='#2b2118';c.lineWidth=Math.max(2,r*.16);c.lineJoin='round';c.fill();c.stroke();
+  c.fillStyle='#2b2118';c.beginPath();c.ellipse(0,-R*.12,R*.11,R*.3,0,0,Math.PI*2);c.fill();c.beginPath();c.arc(0,R*.42,R*.12,0,Math.PI*2);c.fill();c.restore();}
 function drawSpider(c,x,y,s,type,face,t,hp,legPhase=0,look=null){   // look: unit vector toward the nearest racket
   const D=SPIDER[type],lw=Math.max(2,s*.08);
   c.save();c.translate(x,y);
@@ -601,6 +608,7 @@ const H_TOP=sp=>{let top=H*(H>W?.12:.18)+sp.s*.6;for(const b of uiRects())if(b.b
 function hit(sp,rk){
   if(sp.type==='b'&&sp.evT>.05&&!sp.ice)floaters.push({x:sp.x,y:sp.y-sp.s,txt:UI[lang].tooFast,col:'#FFFFFF',life:1,fs:20});   // caught while dodging
   const dx=sp.x-rk.x,dy=sp.y-rk.y,d=Math.hypot(dx,dy)||1;
+  if(story&&sp.type==='f'&&!sp.ice&&tNow<powerUntil[0])return;   // 22 Dec (Edgar): with the big double racket, hot spiders do nothing (no heart lost)
   if(story&&sp.type==='f'&&!sp.ice){FX.knock();sp.face='angry';sp.faceT=tNow+.7;sp.sv+=Math.sign(dx||1)*4;storyStrike(sp.x,sp.y,ST[lang].hot);return;}
   if(sp.ice&&story){sp.ice=false;iceBurst(sp);sp.hp=1;}   // story mode: a frozen baby spider goes back to bed with one boop
   else if(sp.ice){sp.ice=false;iceBurst(sp);   // iced: the first hit only breaks the ice — unless it lands right in the middle
@@ -643,7 +651,8 @@ function fireSuper(kind,k){
   if(kind==='zap'){FX.zap();const ev={k,hurt:0};   // 23 Nov (Edgar): every spider and thorn ball glows electric light blue and shakes, then pops
     for(const sp of spiders){if(sp.state==='fly'||sp.state==='gone'||sp.y<0||sp.zap)continue;
       sp.zap={t:tNow+.9,t0:tNow,ev};if(sp.type!=='m'){sp.face='oops';sp.faceT=tNow+1;}if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}sp.life+=1.5;}}
-  else if(kind==='ice'){FX.ice();iceUntil[o]=tNow+(story?3:8);for(const sp of spiders)if(sp.own===o&&(sp.type!=='m'||story)&&sp.state!=='fly'&&sp.state!=='gone'){sp.ice=true;if(sp.type!=='m')sp.life+=2;if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}}}
+  else if(kind==='ice'){FX.ice();const iceLen=story?(story.L.party?6:3):8;iceUntil[o]=tNow+iceLen;   // 22 Dec (Edgar): Spider Party Ice bubble freezes for 6 s (was 3) — worth the chase + 2 s hold
+    for(const sp of spiders)if(sp.own===o&&(sp.type!=='m'||story)&&sp.state!=='fly'&&sp.state!=='gone'){sp.ice=true;if(sp.type!=='m')sp.life+=iceLen-1;if(sp.state==='dodge'){sp.state='hang';sp.y=sp.ty;}}}
   else {FX.power();powerUntil[k]=tNow+5;}   // 23 Nov: 5 s (was 6)
 }
 function zapFinish(sp){const {k,ev}=sp.zap;sp.zap=null;if(sp.state==='fly'||sp.state==='gone')return;
@@ -810,7 +819,8 @@ function frame(now){
           /* 15 Dec (Edgar: still only the second touch counted): the ball eases down for ~1.5 s and only then counted as "hanging",
              and a 1 s grace after any other hurt also skipped it. Now ANY touch near its hanging spot counts (dropping in, hanging,
              starting back up), with no grace. Frozen thorn balls (story/party Ice) are harmless: a touch just shatters them. */
-          if(sp.type==='m'){if(sp.state!=='fly'&&sp.state!=='gone'&&!sp.zap&&d<rk.r+sp.s*.92&&Math.abs(sp.y-sp.ty)<sp.s*2.5){
+          if(sp.type==='m'){if(story&&tNow<powerUntil[0]){}   // 22 Dec (Edgar): big double racket — thorn balls can't hurt, the racket just passes over them
+            else if(sp.state!=='fly'&&sp.state!=='gone'&&!sp.zap&&d<rk.r+sp.s*.92&&Math.abs(sp.y-sp.ty)<sp.s*2.5){
             if(sp.ice){sp.ice=false;iceBurst(sp);popMace(sp);}else{popMace(sp);strike(sp.own,sp.x,sp.y,true);}}}
           else if(over&&!prevHit.get(key)&&sp.state!=='fly')hit(sp,rk);
           prevHit.set(key,over);
@@ -871,6 +881,7 @@ function render(dt){
     if(sp.type==='m'){drawMace(ctx,bx,by,sp.s,tNow);if(sp.ice)drawIce(ctx,bx,by,sp.s*1.1,tNow);if(zs)drawZapSparks(ctx,bx,by,sp.s*1.3,tNow,sp.id*50);continue;}
     ctx.save();ctx.translate(bx,by);ctx.rotate(-sw*.6);drawSpider(ctx,0,0,sp.s,sp.type==='f'&&sp.ice?'fc':sp.type,sp.face,tNow,sp.hp,sp.id*10,lookAt(bx,by));ctx.restore();
     if(sp.ice)drawIce(ctx,bx,by+sp.s*.1,sp.s,tNow);
+    else if(sp.type==='f'&&story&&story.L.party&&sp.state!=='fly')drawWarn(ctx,bx+sp.s*1.05,by-sp.s*.85,Math.max(12,sp.s*.42),tNow);
     if(zs)drawZapSparks(ctx,bx,by+sp.s*.1,sp.s,tNow,sp.id*50);
     if(sp.type!=='n'&&sp.hp>0&&state==='play'){ // little hearts show the hits left
       for(let i=0;i<sp.hp;i++){ctx.save();ctx.translate(bx+(i-(sp.hp-1)/2)*sp.s*.32,by+sp.s*.85);sticker(ctx,ell(0,0,sp.s*.09,sp.s*.09),'#FFD84D',2);ctx.restore();}
@@ -1093,7 +1104,7 @@ function storyTick(dt){
   const L=story.L,u=UI[lang];
   if(L.party)partyTick(dt);
   for(const q of story.queue){if(q.done||q.t>elapsed)continue;   // at most one new spider per frame
-    if(q.pair?spawnPair(q.type):spawn(q.type)){q.done=true;if(q.intro)showLevel(q.intro==='big'?ST[lang].big:q.intro==='f'?ST[lang].hotB:u[{r:'red',h:'helmet',b:'blue'}[q.intro]],2000);}
+    if(q.pair?spawnPair(q.type):spawn(q.type)){q.done=true;if(q.rush)for(const o of spiders.slice(q.pair?-2:-1))o.life+=3;if(q.intro)showLevel(q.intro==='big'?ST[lang].big:q.intro==='f'?ST[lang].hotB:u[{r:'red',h:'helmet',b:'blue'}[q.intro]],2000);}
     break;}
   for(const q of story.thorns){if(q.done||q.t>elapsed)continue;if(spawnThorn()){q.done=true;if(q.intro)showLevel(ST[lang].thornB,2000);}break;}
   for(const [kind,at] of L.sup||[])if(elapsed>=at&&!cards.some(c=>c.kind===kind)){cards.push({kind,t0:tNow,cool:0,prog:[0,0]});showLevel(u.newSup+' '+u.sup[kind].split(' ')[0]+' '+u.supName[kind],1800);}
@@ -1235,7 +1246,14 @@ function newBubble(kind){
 }
 function partyTick(dt){
   const S=story;
-  if(!S.bub){const nb=S.bubbles.find(b=>!b.done&&elapsed>=b.t);if(nb){nb.done=true;S.bub=newBubble(nb.kind);FX.zip();if(!S.bubTold){S.bubTold=1;showLevel(ST[lang].bubB,1800);}}}
+  if(!S.bub){const nb=S.bubbles.find(b=>!b.done&&elapsed>=b.t);
+    /* 22 Dec (Edgar): the Zap bubble only comes when there are MANY spiders. At its time it calls the next few spiders in early
+       (a little crowd, each staying 3 s longer) and appears once 4–6 (random) are on the screen — or after 5 s at most. */
+    if(nb&&nb.kind==='zap'){const live=spiders.filter(o=>o.type!=='m'&&(o.state==='down'||o.state==='hang'||o.state==='dodge')).length;
+      if(!nb.need)nb.need=4+Math.floor(Math.random()*3);
+      if(!nb.rush){nb.rush=1;let k=0;for(const q of S.queue)if(!q.done&&q.type!=='f'&&k<nb.need-live+1){q.t=elapsed+.15+.45*k++;q.rush=1;}S.queue.sort((a,b)=>a.t-b.t);}
+      if(live<nb.need&&elapsed<nb.t+5)nb.wait=1;else nb.wait=0;}
+    if(nb&&!nb.wait){nb.done=true;S.bub=newBubble(nb.kind);FX.zip();if(!S.bubTold){S.bubTold=1;showLevel(ST[lang].bubB,1800);}}}
   const B=S.bub;if(!B)return;const rks=rackets();
   if(B.state==='fly'){B.age+=dt;B.x+=B.vx*dt;B.y=B.y0+Math.sin(B.age*3)*B.r*.35;
     if(B.x<-B.r*1.6||B.x>W+B.r*1.6){S.bub=null;return;}
