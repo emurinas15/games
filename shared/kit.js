@@ -439,7 +439,8 @@ function apeSyl(a, out, t, f0a, f0b, dur, va, vb, vol) {
   o.start(t); vib.start(t); o.stop(t + dur + .02); vib.stop(t + dur + .02);
 }
 function APE(t, v, bus, kind = 0, pan = 0) {
-  const a = S.AC; if (!a) return; let out = a.createGain(); out.gain.value = v;
+  const a = S.AC; if (!a) return; if (S.apeSample && S.apeSample(t, v, bus, kind, pan)) return;   // a game can bring real recordings (Banana Head, 23 Dec)
+  let out = a.createGain(); out.gain.value = v;
   const w = a.createGain(); w.gain.value = .55; out.connect(w); w.connect(S.BUS.rev);   // a little far away
   if (pan && a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = pan; out.connect(p); p.connect(bus); } else out.connect(bus);
   const p = .9 + Math.random() * .25, V = .12;
