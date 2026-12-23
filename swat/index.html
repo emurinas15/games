@@ -492,12 +492,10 @@ let spiders=[],helmets=[],pops=[],puffs=[],strands=[],floaters=[],bolts=[];
 /* 16 Nov (Edgar): 2-player battle — thorn balls + strikes, and super poses (first to hold the pose gets it). One player: none of this. */
 let bigUsed=false,hintNext=30,hintT0=-99;   // 17 Nov (Edgar): no big racket by 30 s → a 4-s reminder cartoon in the corner
 let strikes=[0,0],out=[false,false],strikeT=[-9,-9],flashT=[-9,-9],iceUntil=[0,0],powerUntil=[0,0],nextMace=[0,0],cards=[];
-const rkPrev=new Map(),rkVel={},rkStill={};let stillTold=-99,lastRks=[];   // rkStill: seconds this racket has been (almost) still
-/* 23 Dec (Edgar): a player kept his hands up and let the spiders drop onto them. A spider that lands on a hand that has been still
-   for 0.8 s is NOT booped — the hand has to move (leave and come back, or swat). New spiders also try not to land right on a still
-   hand. Hot spiders and thorn balls still hurt a parked hand. */
-const STILL_V=.35,STILL_T=.8;
-const STILL_TXT={en:'Swat them! Move your hand 👋',he:'להעיף! תזיזו את היד 👋'};   // racket speed, for the blue spiders' dodge
+const rkPrev=new Map(),rkVel={},rkStill={};let lastRks=[];   // rkStill: seconds this racket has been (almost) still
+/* 23 Dec (Edgar): a player kept his hands up and let the spiders drop onto them. New spiders avoid landing on a hand that has been
+   still for 0.8 s. Every touch still does something (Edgar: the child should feel that each touch counts) — no blocked boops. */
+const STILL_V=.35,STILL_T=.8;   // racket speed, for the blue spiders' dodge
 /* 6 Dec (Edgar): BLUE SPIDERS TRACK THE HAND. They react late (they see where the hand was a moment ago = reaction time) and they
    can move only so fast — a share of THIS child's own quick-swat speed, in arm lengths per second — so a slow reach gets dodged and a
    quick swat wins. They stay on their thread (0.9 arm from home, sliding around when cornered), inside the reach circle, and get tired after 2 s of dodging.
@@ -831,10 +829,7 @@ function frame(now){
           if(sp.type==='m'){if(story&&tNow<powerUntil[0]){}   // 22 Dec (Edgar): big double racket — thorn balls can't hurt, the racket just passes over them
             else if(sp.state!=='fly'&&sp.state!=='gone'&&!sp.zap&&d<rk.r+sp.s*.92&&Math.abs(sp.y-sp.ty)<sp.s*2.5){
             if(sp.ice){sp.ice=false;iceBurst(sp);popMace(sp);}else{popMace(sp);strike(sp.own,sp.x,sp.y,true);}}}
-          else if(over&&!prevHit.get(key)&&sp.state!=='fly'){
-            if((rkStill[rk.id]||0)>=STILL_T&&!(sp.type==='f'&&!sp.ice)){sp.face='oops';sp.faceT=tNow+.8;   // parked hand: no boop
-              if(tNow-stillTold>20){stillTold=tNow;showLevel(STILL_TXT[lang]||STILL_TXT.en,1500);}}
-            else hit(sp,rk);}
+          else if(over&&!prevHit.get(key)&&sp.state!=='fly')hit(sp,rk);
           prevHit.set(key,over);
         }
       }
