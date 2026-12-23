@@ -140,7 +140,7 @@ let goal=LS.get('bh-goal','mid');if(!GOAL.hasOwnProperty(goal))goal='mid';
 // 18 Nov (Edgar): two choices only — No tilt = 10°, With tilt = 20° (30° turned out to be a lot)
 let level=+LS.get('bh-level2','20');if(![10,20].includes(level))level=20;
 let distOn=LS.get('bh-dist','1')==='1',numsOn=LS.get('bh-nums','0')==='1';
-let climbSnd=LS.get('bh-climb','real');if(!['real','funny','leaves','off'].includes(climbSnd))climbSnd='real';
+let climbSnd=LS.get('bh-climb2','funny');if(!['real','funny','leaves','off'].includes(climbSnd))climbSnd='funny';   // 23 Dec (Edgar): Funny is the default
 let best=0;
 const bestKey=()=>'bh-best-'+goal+level;
 const loadBest=()=>{best=+LS.get(bestKey(),'0')||0;$('best').textContent=best?Math.round(best):'–';};
@@ -174,7 +174,7 @@ const bindSeg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.
 bindSeg('goal-seg',v=>{goal=v;LS.set('bh-goal',v);loadBest();});
 bindSeg('level-seg',v=>{level=+v;LS.set('bh-level2',v);loadBest();});
 bindSeg('dist-seg',v=>{distOn=v==='1';LS.set('bh-dist',v);});
-bindSeg('climb-seg',v=>{climbSnd=v;LS.set('bh-climb',v);climbDemo();});
+bindSeg('climb-seg',v=>{climbSnd=v;LS.set('bh-climb2',v);climbDemo();});
 bindSeg('nums-seg',v=>{numsOn=v==='1';LS.set('bh-nums',v);});
 
 /* ================= CANVAS ================= */
@@ -367,7 +367,7 @@ function leaf(i,on,vol=.3){const a=S.AC,L=climb.leaves[i];if(!a)return;
 function climbSound(on){const a=S.AC;if(!a||climbSnd==='off'){if(climb.key)climbStop();return;}
   const key=(on[0]?'L':'')+(on[1]?'R':''),t=a.currentTime;
   if(!key){if(climb.key)climbStop();return;}
-  const both=key==='LR',base=climbSnd==='leaves'?.55:.2;
+  const both=key==='LR',base=climbSnd==='leaves'?.55:.1;   // 23 Dec (Edgar): leaves behind the monkey voices 50% quieter (was .2)
   for(let i=0;i<2;i++)leaf(i,on[i],base*(both?1.15:1));
   if(climbSnd!=='leaves'){
     if(key!==climb.key){climb.turn=both?(climb.key==='R'?0:climb.key==='L'?1:0):on[0]?0:1;climb.next=Math.max(t,climb.lastVoice+.35);}   // answer straight away; .35 s guard = no stutter at the edge
