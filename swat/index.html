@@ -492,7 +492,12 @@ let spiders=[],helmets=[],pops=[],puffs=[],strands=[],floaters=[],bolts=[];
 /* 16 Nov (Edgar): 2-player battle — thorn balls + strikes, and super poses (first to hold the pose gets it). One player: none of this. */
 let bigUsed=false,hintNext=30,hintT0=-99;   // 17 Nov (Edgar): no big racket by 30 s → a 4-s reminder cartoon in the corner
 let strikes=[0,0],out=[false,false],strikeT=[-9,-9],flashT=[-9,-9],iceUntil=[0,0],powerUntil=[0,0],nextMace=[0,0],cards=[];
-const rkPrev=new Map(),rkVel={};   // racket speed, for the blue spiders' dodge
+const rkPrev=new Map(),rkVel={},rkStill={};let stillTold=-99,lastRks=[];   // rkStill: seconds this racket has been (almost) still
+/* 23 Dec (Edgar): a player kept his hands up and let the spiders drop onto them. A spider that lands on a hand that has been still
+   for 0.8 s is NOT booped — the hand has to move (leave and come back, or swat). New spiders also try not to land right on a still
+   hand. Hot spiders and thorn balls still hurt a parked hand. */
+const STILL_V=.35,STILL_T=.8;
+const STILL_TXT={en:'Swat them! Move your hand 👋',he:'להעיף! תזיזו את היד 👋'};   // racket speed, for the blue spiders' dodge
 /* 6 Dec (Edgar): BLUE SPIDERS TRACK THE HAND. They react late (they see where the hand was a moment ago = reaction time) and they
    can move only so fast — a share of THIS child's own quick-swat speed, in arm lengths per second — so a slow reach gets dodged and a
    quick swat wins. They stay on their thread (0.9 arm from home, sliding around when cornered), inside the reach circle, and get tired after 2 s of dodging.
@@ -544,6 +549,9 @@ function spawn(force,own=0){
   if(duo()&&!force&&thornsWanted()&&Math.random()<.5){const th=spiders.filter(o=>o.own===own&&o.type==='m'&&o.state!=='fly'&&o.state!=='gone').sort((a,b)=>a.x-b.x);
     if(th.length){let cx;if(th.length>=2){const i=Math.floor(Math.random()*(th.length-1));cx=(th[i].x+th[i+1].x)/2;}else cx=th[0].x+(Math.random()<.5?-1:1)*(th[0].s+s)*1.4;
       x=Math.max(xa,Math.min(xb,cx));y=H*(.29+Math.random()*.08);}}
+  for(const rk of lastRks)if(rk.own===own&&(rkStill[rk.id]||0)>=STILL_T){const dx=x-rk.x,dy=y-rk.y,d=Math.hypot(dx,dy),need=rk.r+s*1.8;
+    if(d<need){const ux=d>1?dx/d:(x<W/2?1:-1),uy=d>1?dy/d:0;x=Math.max(xa,Math.min(xb,rk.x+ux*need));y=Math.max(H*(H>W?.12:.2),Math.min(H*.78,rk.y+uy*need));
+      if(Math.hypot(x-rk.x,y-rk.y)<need)y=rk.y>H*.45?rk.y-need:rk.y+need;}}   // 23 Dec: don't drop onto a parked hand
   for(const b of uiRects())if(hitsRect(x,y+s*.1,s*.75,s*.6,b,8))y=b.bottom<H*.5?b.bottom+8+s*.6:b.top-8-s*.7;   // 23 Nov: never behind the time/score boxes (or the ✕ button)
   if(cards.length&&!duo()&&story&&x+s*.75>W-storyCardW()-14)return false;
   if(spiders.some(o=>o.state!=='fly'&&Math.hypot(o.x-x,o.ty-y)<s*2.2))return false;   // don't stack spiders
@@ -793,10 +801,11 @@ function frame(now){
       }
       }   // end of free play spawning
       // swats: a racket newly touching a spider counts as one hit
-      const rks=rackets();
+      const rks=rackets();lastRks=rks;
       for(const rk of rks){const p=rkPrev.get(rk.id),o=rkVel[rk.id]||{x:0,y:0},ix=p?(rk.x-p.x)/Math.max(dt,.001):0,iy=p?(rk.y-p.y)/Math.max(dt,.001):0;
         rkVel[rk.id]={x:o.x+(ix-o.x)*.3,y:o.y+(iy-o.y)*.3};rkPrev.set(rk.id,{x:rk.x,y:rk.y});
         const S=swatStat[rk.own],spd=Math.hypot(rkVel[rk.id].x,rkVel[rk.id].y)/frame0(rk.own).arm;   // swat speed in arm lengths per second
+        rkStill[rk.id]=spd<STILL_V?(rkStill[rk.id]||0)+dt:0;
         if(spd>1)S.cur=Math.max(S.cur,spd);else if(S.cur>0){S.peaks.push(S.cur);if(S.peaks.length>8)S.peaks.shift();S.cur=0;}}   // smoothed hand speed
       rkHist.push({t:tNow,h:rks.map(r=>({own:r.own,x:r.x,y:r.y,r:r.r}))});while(rkHist.length&&rkHist[0].t<tNow-1.2)rkHist.shift();
       for(const sp of spiders){
@@ -822,7 +831,10 @@ function frame(now){
           if(sp.type==='m'){if(story&&tNow<powerUntil[0]){}   // 22 Dec (Edgar): big double racket — thorn balls can't hurt, the racket just passes over them
             else if(sp.state!=='fly'&&sp.state!=='gone'&&!sp.zap&&d<rk.r+sp.s*.92&&Math.abs(sp.y-sp.ty)<sp.s*2.5){
             if(sp.ice){sp.ice=false;iceBurst(sp);popMace(sp);}else{popMace(sp);strike(sp.own,sp.x,sp.y,true);}}}
-          else if(over&&!prevHit.get(key)&&sp.state!=='fly')hit(sp,rk);
+          else if(over&&!prevHit.get(key)&&sp.state!=='fly'){
+            if((rkStill[rk.id]||0)>=STILL_T&&!(sp.type==='f'&&!sp.ice)){sp.face='oops';sp.faceT=tNow+.8;   // parked hand: no boop
+              if(tNow-stillTold>20){stillTold=tNow;showLevel(STILL_TXT[lang]||STILL_TXT.en,1500);}}
+            else hit(sp,rk);}
           prevHit.set(key,over);
         }
       }
