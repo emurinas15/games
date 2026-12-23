@@ -340,12 +340,13 @@ const CLIMB=[67,69,72,74,76,79,81,84];
 function note(i,v=.15){const m=CLIMB[Math.max(0,Math.min(7,i))];if(!playSample(S.AC,'kalimba',m,S.AC.currentTime+.01,v,S.BUS.sfx))tone({f0:440*Math.pow(2,(m-69)/12),dur:.25,type:'triangle',vol:.1});}
 
 /* ================= REAL MONKEY SOUNDS (23 Dec 2026, Edgar: natural and real, nothing computerized) =================
-   Recordings in shared/sfx/monkey: wahoo1-4 = real baboons, hoo1-3 = a person doing a funny monkey, leaves1-2 = real leaves.
+   Recordings in shared/sfx/monkey: wahoo1-4 = real baboons, hoo1-3 = a person doing a funny monkey, swish1-6 = real leaves,
+   single soft swishes that swell and fade (23 Dec, Edgar: the first looped rustle sounded like cellophane).
    While a monkey climbs the child hears it at once: ONE climbing = one voice from its side; BOTH = the two answer each other
-   and the leaves get fuller. Stopping = silence at once. The white monkey (left) has a higher voice than the black one (right). */
+   with a leaf swish now and then. Stopping = silence at once. The white monkey (left) has a higher voice than the black one (right). */
 const MSND={};let msndAsked=false;
 function loadMonkey(){const a=S.AC;if(!a||msndAsked)return;msndAsked=true;
-  for(const n of ['wahoo1','wahoo2','wahoo3','wahoo4','hoo1','hoo2','hoo3','leaves1','leaves2'])
+  for(const n of ['wahoo1','wahoo2','wahoo3','wahoo4','hoo1','hoo2','hoo3','swish1','swish2','swish3','swish4','swish5','swish6'])
     fetch('../shared/sfx/monkey/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((y,z)=>a.decodeAudioData(b,y,z))).then(d=>{MSND[n]=d;}).catch(()=>{msndAsked=false;});}
 function playM(n,{vol=.5,rate=1,pan=0,t=0,bus=null}={}){const a=S.AC,buf=MSND[n];if(!a||!buf)return null;
   const src=a.createBufferSource(),g=a.createGain();src.buffer=buf;src.playbackRate.value=rate;g.gain.value=vol;src.connect(g);
@@ -357,18 +358,25 @@ function monkeyVoice(i,vol=.5,at=0,kind=climbSnd==='real'?'wahoo':'hoo'){   // i
   const cnt=kind==='wahoo'?4:3,n=kind+(1+voiceN[i]++%cnt);
   return playM(n,{vol,rate:PITCH[kind][i]*(.96+Math.random()*.08),pan:i?.55:-.55,t:(S.AC?S.AC.currentTime:0)+at});}
 /* called every frame while playing; on = [left climbing, right climbing] */
-const climb={key:'',next:0,turn:0,leaves:[null,null],voices:[],lastVoice:-9};
-function climbStop(){for(let i=0;i<2;i++)leaf(i,false);const t=S.AC?S.AC.currentTime:0;
+const climb={key:'',next:0,turn:0,leafN:[0,0],swishes:[],voices:[],lastVoice:-9};
+function climbStop(){const t=S.AC?S.AC.currentTime:0;climb.leafN=[0,0];
+  for(const v of climb.swishes)try{v.g.gain.setTargetAtTime(0,t,.09);}catch(e){}climb.swishes=[];   // leaves settle softly
   for(const v of climb.voices)try{v.g.gain.setTargetAtTime(0,t,.04);}catch(e){}climb.voices=[];climb.key='';}
-function leaf(i,on,vol=.3){const a=S.AC,L=climb.leaves[i];if(!a)return;
-  if(on&&!L){const n=playM('leaves'+(i+1),{vol:0,pan:i?.6:-.6,rate:i?.95:1.08});if(n){n.src.loop=true;climb.leaves[i]=n;n.g.gain.setTargetAtTime(vol,a.currentTime,.03);}}
-  else if(on)L.g.gain.setTargetAtTime(vol,a.currentTime,.08);
-  else if(L){L.g.gain.setTargetAtTime(0,a.currentTime,.05);L.src.stop(a.currentTime+.4);climb.leaves[i]=null;}}
+let lastSw=0;
+function swish(i,vol){let n;do n=1+Math.floor(Math.random()*6);while(n===lastSw);lastSw=n;   // never the same one twice in a row
+  const v=playM('swish'+n,{vol:vol*(.45+Math.random()*.55),rate:.82+Math.random()*.36,pan:(i?1:-1)*(.3+Math.random()*.45)});
+  if(v){climb.swishes=climb.swishes.slice(-4);climb.swishes.push(v);}return v;}
+/* leaves move when a climbing monkey brushes them: one soft swish as it starts, then at random moments, sometimes a quick second one */
+function leaves(on,t){const only=climbSnd==='leaves';
+  for(let i=0;i<2;i++){if(!on[i]){climb.leafN[i]=0;continue;}
+    if(t<climb.leafN[i])continue;
+    if(!swish(i,only?.4:.075))continue;
+    climb.leafN[i]=t+(Math.random()<.25?.35+Math.random()*.3:only?.8+Math.random()*.9:1.3+Math.random()*2.2);}}
 function climbSound(on){const a=S.AC;if(!a||climbSnd==='off'){if(climb.key)climbStop();return;}
   const key=(on[0]?'L':'')+(on[1]?'R':''),t=a.currentTime;
   if(!key){if(climb.key)climbStop();return;}
-  const both=key==='LR',base=climbSnd==='leaves'?.55:.1;   // 23 Dec (Edgar): leaves behind the monkey voices 50% quieter (was .2)
-  for(let i=0;i<2;i++)leaf(i,on[i],base*(both?1.15:1));
+  const both=key==='LR';
+  leaves(on,t);
   if(climbSnd!=='leaves'){
     if(key!==climb.key){climb.turn=both?(climb.key==='R'?0:climb.key==='L'?1:0):on[0]?0:1;climb.next=Math.max(t,climb.lastVoice+.35);}   // answer straight away; .35 s guard = no stutter at the edge
     if(t>=climb.next){const i=both?climb.turn:on[0]?0:1,v=monkeyVoice(i,SEE.on?.3:.42);
@@ -377,9 +385,9 @@ function climbSound(on){const a=S.AC;if(!a||climbSnd==='off'){if(climb.key)climb
   climb.key=key;}
 function climbDemo(){audio();loadMonkey();   // Settings: tapping a choice plays it — one monkey, then both
   if(climbSnd==='off')return;let k=0;const go=()=>{if(state==='play')return;
-    if(climbSnd==='leaves'){leaf(0,true,.5);setTimeout(()=>leaf(1,true,.6),1000);setTimeout(climbStop,2200);}
+    if(climbSnd==='leaves'){swish(0,.4);setTimeout(()=>swish(0,.4),1100);setTimeout(()=>{swish(0,.4);swish(1,.4);},2300);}
     else{monkeyVoice(0,.42);monkeyVoice(0,.42,1.4);monkeyVoice(1,.42,2.0);}};
-  const w=()=>{if(MSND.wahoo1&&MSND.hoo1&&MSND.leaves2)go();else if(k++<20)setTimeout(w,100);};w();}
+  const w=()=>{if(MSND.wahoo1&&MSND.hoo1&&MSND.swish6)go();else if(k++<20)setTimeout(w,100);};w();}
 /* the far-away monkeys in the music and the jungle: real recordings too — and silent while playing with a monkey voice, so a call always means "climbing" */
 S.apeSample=(t,v,bus,kind,pan)=>{if(!MSND.hoo1)return !!msndAsked;
   if(state==='play'&&(climbSnd==='real'||climbSnd==='funny'))return true;
