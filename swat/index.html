@@ -1110,10 +1110,15 @@ function spawnPair(type){
 function storyTick(dt){
   const L=story.L,u=UI[lang];
   if(L.party)partyTick(dt);
-  for(const q of story.queue){if(q.done||q.t>elapsed)continue;   // at most one new spider per frame
-    if(q.pair?spawnPair(q.type):spawn(q.type)){q.done=true;if(q.rush)for(const o of spiders.slice(q.pair?-2:-1))o.life+=3;if(q.intro)showLevel(q.intro==='big'?ST[lang].big:q.intro==='f'?ST[lang].hotB:u[{r:'red',h:'helmet',b:'blue'}[q.intro]],2000);}
-    break;}
-  for(const q of story.thorns){if(q.done||q.t>elapsed)continue;if(spawnThorn()){q.done=true;if(q.intro)showLevel(ST[lang].thornB,2000);}break;}
+  /* 25 Dec (Edgar: in the party the spiders stopped coming after an Ice bubble): the queue only ever tried its FIRST due spider; when
+     that one had no free spot (e.g. a hot spider while frozen spiders filled the screen), every spider behind it waited forever.
+     Now any due spider may come (still at most one per frame), and one that can't find a spot for 3 s is dropped. */
+  for(const q of story.queue){if(q.done||q.t>elapsed)continue;
+    if(q.pair?spawnPair(q.type):spawn(q.type)){q.done=true;if(q.rush)for(const o of spiders.slice(q.pair?-2:-1))o.life+=3;if(q.intro)showLevel(q.intro==='big'?ST[lang].big:q.intro==='f'?ST[lang].hotB:u[{r:'red',h:'helmet',b:'blue'}[q.intro]],2000);break;}
+    if(elapsed-q.t>3){q.done=q.skipped=true;   // a dropped spider no longer counts toward the points on offer
+      const v=(story.L.party&&q.type==='f')?0:PTS[q.type]*(q.pair?2:1);story.total=Math.max(1,story.total-v);story.target=Math.ceil(story.total*(story.L.pass||PASS));
+      if(!ranked())$('best').textContent=score>=story.target?story.target+' ✓':story.target;}}
+  for(const q of story.thorns){if(q.done||q.t>elapsed)continue;if(spawnThorn()){q.done=true;if(q.intro)showLevel(ST[lang].thornB,2000);break;}if(elapsed-q.t>3)q.done=q.skipped=true;}
   for(const [kind,at] of L.sup||[])if(elapsed>=at&&!cards.some(c=>c.kind===kind)){cards.push({kind,t0:tNow,cool:0,prog:[0,0]});showLevel(u.newSup+' '+u.sup[kind].split(' ')[0]+' '+u.supName[kind],1800);}
   for(const c of cards){
     if(tNow<c.cool){c.prog=[0,0];continue;}
