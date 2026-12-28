@@ -127,7 +127,7 @@ const UI={
   over:"Great copying!",copied:"poses copied",again:"Play again",
   ready:"Getting ready…",arms:"Show me your arms!",back:"Move back so your arms fit on the screen",tall:"Sit up tall!",yay:"Yay!",
   nocam:"No camera here. Press and hold the screen to pretend you're holding the pose.",camhere:"Your camera picture shows here",
-  poses:{sunshine:"Sunshine",rocket:"Rocket",airplane:"Airplane",cactus:"Cactus",wings:"Wings",upoutL:"Up and out",upoutR:"Up and out",pickmeL:"Pick me!",pickmeR:"Pick me!"}},
+  poses:{sunshine:"Sunshine",rocket:"Rocket",airplane:"Airplane",cactus:"Cactus",wings:"Wings",upoutL:"Up and out",upoutR:"Up and out",pickmeL:"Pick me!",pickmeR:"Pick me!",scarecrow:"Scarecrow",robotL:"Robot",robotR:"Robot",slideL:"Slide",slideR:"Slide"}},
  he:{title:"חקו את הנבט",sub:"עשו כמו הנבט והחזיקו עד שהפרח נפתח!",play:"שחקו",
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
   g1:"הנבט מראה תנוחה כמו מראה. הילד מחקה אותה עם הידיים ומחזיק עד שהפרח על ראש הנבט נפתח. מתאים גם בישיבה על כיסא או כיסא גלגלים.",
@@ -138,7 +138,7 @@ const UI={
   over:"איזה חיקוי!",copied:"תנוחות",again:"עוד פעם",
   ready:"מתכוננים…",arms:"תראו לי את הידיים!",back:"זוזו אחורה כדי שהידיים ייכנסו למסך",tall:"שבו זקוף!",yay:"יש!",
   nocam:"אין כאן מצלמה. לחצו והחזיקו את המסך כאילו אתם מחזיקים את התנוחה.",camhere:"כאן תופיע תמונת המצלמה",
-  poses:{sunshine:"שמש",rocket:"טיל",airplane:"מטוס",cactus:"קקטוס",wings:"כנפיים",upoutL:"למעלה ולצד",upoutR:"למעלה ולצד",pickmeL:"אני! אני!",pickmeR:"אני! אני!"}}
+  poses:{sunshine:"שמש",rocket:"טיל",airplane:"מטוס",cactus:"קקטוס",wings:"כנפיים",upoutL:"למעלה ולצד",upoutR:"למעלה ולצד",pickmeL:"אני! אני!",pickmeR:"אני! אני!",scarecrow:"דחליל",robotL:"רובוט",robotR:"רובוט",slideL:"מגלשה",slideR:"מגלשה"}}
 };
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
@@ -158,7 +158,13 @@ const POSES={
   upoutL:  {L:[72,90],R:[0,0]},
   upoutR:  {L:[0,0],R:[72,90]},
   pickmeL: {L:[72,90],R:'rest'},
-  pickmeR: {L:'rest',R:[72,90]}
+  pickmeR: {L:'rest',R:[72,90]},
+  // 28 Dec (Edgar: three more)
+  scarecrow:{L:[0,-90],R:[0,-90]},
+  robotL:  {L:[0,90],R:[0,-90]},
+  robotR:  {L:[0,-90],R:[0,90]},
+  slideL:  {L:[45,45],R:[-45,-45]},
+  slideR:  {L:[-45,-45],R:[45,45]}
 };
 const TOL={easy:42,medium:30,exact:20};
 const REST_LOW={easy:15,medium:20,exact:30};   // resting arm: how far below shoulder height the elbow must be (degrees)
@@ -417,7 +423,8 @@ function showBubble(){const b=$('bubble');if(!cur||state==='menu'||state==='over
 let msgNow='';function msg(t){if(t===msgNow)return;msgNow=t;const m=$('msg');if(t){m.textContent=t;m.classList.add('on')}else m.classList.remove('on');}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pickRound(){
-  const base=shuffle(['sunshine','rocket','airplane','cactus','wings',Math.random()<.5?'upoutL':'upoutR',Math.random()<.5?'pickmeL':'pickmeR']);
+  const base=shuffle(['sunshine','rocket','airplane','cactus','wings',Math.random()<.5?'upoutL':'upoutR',Math.random()<.5?'pickmeL':'pickmeR',
+    'scarecrow',Math.random()<.5?'robotL':'robotR',Math.random()<.5?'slideL':'slideR']);
   return base.slice(0,ROUND);
 }
 function nextPose(){
@@ -441,7 +448,7 @@ function endGame(){musicStop();state='over';cur=null;showBubble();updCount();msg
 function spawnLeaf(){leaves.push({x:Math.random()*W,y:-20-Math.random()*H*.3,vx:(Math.random()-.5)*40,vy:60+Math.random()*80,r:Math.random()*6,vr:(Math.random()-.5)*4,s:10+Math.random()*10,c:Math.random()<.5?'#8BD16B':(Math.random()<.5?'#FF9FB0':'#FFD84D'),life:6});}
 
 /* menu demo: cycle poses */
-let demoI=0,demoT=0;const demoList=['sunshine','airplane','cactus','wings','rocket','upoutL','pickmeR'];
+let demoI=0,demoT=0;const demoList=['sunshine','airplane','cactus','wings','rocket','upoutL','pickmeR','scarecrow','robotL','slideR'];
 setSproutTarget(demoList[0]);
 
 let last=performance.now(),tick=0;
