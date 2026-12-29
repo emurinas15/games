@@ -495,7 +495,13 @@ let strikes=[0,0],out=[false,false],strikeT=[-9,-9],flashT=[-9,-9],iceUntil=[0,0
 const rkPrev=new Map(),rkVel={},rkStill={};let lastRks=[];   // rkStill: seconds this racket has been (almost) still
 /* 23 Dec (Edgar): a player kept his hands up and let the spiders drop onto them. New spiders avoid landing on a hand that has been
    still for 0.8 s. Every touch still does something (Edgar: the child should feel that each touch counts) — no blocked boops. */
-const STILL_V=.35,STILL_T=.8;   // racket speed, for the blue spiders' dodge
+const STILL_V=.35,STILL_T=.8;
+/* 29 Dec (Edgar): a player held still waiting for a power-up to fill and two thorn balls dropped onto his hand. A thorn ball never
+   comes down onto a still hand (still 0.8 s, or holding a power-up bubble) — and one already on its way pulls back up if a hand
+   goes still under it. Every mode. */
+function stillHandNear(x,y,pad,own){for(const rk of lastRks){if(own!=null&&rk.own!==own)continue;
+  const held=story&&story.bub&&story.bub.state==='held'&&Math.hypot(rk.x-story.bub.x,rk.y-story.bub.y)<rk.r+story.bub.r;
+  if(((rkStill[rk.id]||0)>=STILL_T||held)&&Math.hypot(rk.x-x,rk.y-y)<rk.r+pad)return true;}return false;}   // racket speed, for the blue spiders' dodge
 /* 6 Dec (Edgar): BLUE SPIDERS TRACK THE HAND. They react late (they see where the hand was a moment ago = reaction time) and they
    can move only so fast — a share of THIS child's own quick-swat speed, in arm lengths per second — so a slow reach gets dodged and a
    quick swat wins. They stay on their thread (0.9 arm from home, sliding around when cornered), inside the reach circle, and get tired after 2 s of dodging.
@@ -526,7 +532,7 @@ function spawnDuoThorn(k){
   const gap=F.sw*.75;   // room for one or two spiders between two thorn balls
   const yTop=H*.1+ms,yBot=H*.2-ms*.6;
   const hudR=[...document.querySelectorAll('#hud .pill,.topbar,.brand,.snd,.lang')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.top<yBot+ms&&r.bottom>yTop-ms);   // not hidden behind the score / time pills
-  const ok=x=>x>=x0&&x<=x1&&th.every(o=>Math.abs(o.x-x)>=gap)&&hudR.every(r=>x<r.left-ms||x>r.right+ms);
+  const ok=x=>x>=x0&&x<=x1&&!stillHandNear(x,(yTop+yBot)/2,ms*3+H*.06,k)&&th.every(o=>Math.abs(o.x-x)>=gap)&&hudR.every(r=>x<r.left-ms||x>r.right+ms);
   const cand=[];for(const o of sp.sort(()=>Math.random()-.5))for(const d of (Math.random()<.5?[-1,1]:[1,-1]))cand.push(o.x+d*(o.s*.6+ms+F.sw*.12));   // right beside a spider
   for(let i=0;i<8;i++)cand.push(x0+Math.random()*(x1-x0));
   const x=cand.find(ok);if(x===undefined)return false;
@@ -553,6 +559,7 @@ function spawn(force,own=0){
   for(const b of uiRects())if(hitsRect(x,y+s*.1,s*.75,s*.6,b,8))y=b.bottom<H*.5?b.bottom+8+s*.6:b.top-8-s*.7;   // 23 Nov: never behind the time/score boxes (or the ✕ button)
   if(cards.length&&!duo()&&story&&x+s*.75>W-storyCardW()-14)return false;
   if(spiders.some(o=>o.state!=='fly'&&Math.hypot(o.x-x,o.ty-y)<s*2.2))return false;   // don't stack spiders
+  if(force==='m'&&stillHandNear(x,y,F.sw*.42,own))return false;
   if(force==='m'){spiders.push({id:Math.random(),own,x,ty:y,y:-40,s:Math.max(16,F.sw*.14),type:'m',hp:1,state:'down',t0:tNow,life:1,hangT:0,dodgeReady:1e9,face:'happy',swing:0,sv:0,faceT:0,k:1,ice:!!story&&tNow<iceUntil[own]});FX.zip();return true;}
   let type='n';const r=Math.random();
   const P=PROG();
@@ -809,6 +816,7 @@ function frame(now){
       for(const sp of spiders){
         if(sp.state==='fly'||sp.state==='gone')continue;
         if(sp.state==='hang'&&tNow-sp.hangT>sp.life)sp.state='up';
+        if(sp.type==='m'&&sp.state==='down'&&!sp.ice&&stillHandNear(sp.x,sp.ty,sp.s*2.5,sp.own||0)){sp.state='up';sp.retreat=1;}   // 29 Dec: pull back from a still hand
         // blue spiders: a racket coming slowly toward them makes them pull up for a moment, then drop back
         const F=frame0(sp.own||0);
         if(sp.type==='n'&&!sp.ice&&sp.state==='hang'&&tNow>sp.dodgeReady)for(const rk of rks){
@@ -827,7 +835,7 @@ function frame(now){
              and a 1 s grace after any other hurt also skipped it. Now ANY touch near its hanging spot counts (dropping in, hanging,
              starting back up), with no grace. Frozen thorn balls (story/party Ice) are harmless: a touch just shatters them. */
           if(sp.type==='m'){if(story&&tNow<powerUntil[0]){}   // 22 Dec (Edgar): big double racket — thorn balls can't hurt, the racket just passes over them
-            else if(sp.state!=='fly'&&sp.state!=='gone'&&!sp.zap&&d<rk.r+sp.s*.92&&Math.abs(sp.y-sp.ty)<sp.s*2.5){
+            else if(sp.state!=='fly'&&sp.state!=='gone'&&!sp.zap&&!sp.retreat&&d<rk.r+sp.s*.92&&Math.abs(sp.y-sp.ty)<sp.s*2.5){
             if(sp.ice){sp.ice=false;iceBurst(sp);popMace(sp);}else{popMace(sp);strike(sp.own,sp.x,sp.y,true);}}}
           else if(over&&!prevHit.get(key)&&sp.state!=='fly')hit(sp,rk);
           prevHit.set(key,over);
@@ -1129,7 +1137,7 @@ function storyTick(dt){
 }
 function spawnThorn(){
   const F=frame0(0),bx=sideBox(0),ts=Math.max(22,F.sw*.2),nb=spiders.filter(o=>o.state==='hang'&&o.type!=='m');
-  const shy=Math.min(F.shL.y,F.shR.y)-F.sw*.3,nearOk=(x,y)=>x>bx.x0+ts&&x<bx.x1-ts&&y>H*.12&&y<Math.min(H*.8,shy)&&!spiders.some(o=>o.state!=='fly'&&Math.hypot(o.x-x,o.ty-y)<(o.type==='m'?ts*2.2:o.s*.55+ts*1.1));
+  const shy=Math.min(F.shL.y,F.shR.y)-F.sw*.3,nearOk=(x,y)=>x>bx.x0+ts&&x<bx.x1-ts&&y>H*.12&&y<Math.min(H*.8,shy)&&!stillHandNear(x,y,ts*3,0)&&!spiders.some(o=>o.state!=='fly'&&Math.hypot(o.x-x,o.ty-y)<(o.type==='m'?ts*2.2:o.s*.55+ts*1.1));
   let x=null,y=null;
   for(const sp of nb.sort(()=>Math.random()-.5)){   // beside or under a spider: centre the racket on the spider and you miss the thorns
     for(const a of [0,Math.PI,Math.PI/2,Math.PI*.25,Math.PI*.75].sort(()=>Math.random()-.5)){const D=sp.s*.8+F.sw*.42,px=sp.x+Math.cos(a)*D,py=sp.ty+Math.sin(a)*D;if(nearOk(px,py)){x=px;y=py;break;}}
