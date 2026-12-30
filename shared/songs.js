@@ -351,6 +351,17 @@ export const STYLES = {
     if (b8 === 62) ev.push(['~slidewhistle', 0, .5, 0, 0]);
     if (b8 === 20) ev.push(['~ape', 0, .32, 0, 0, 0, (k / 64) % 2 ? .6 : -.6]);                  // monkeys far away
     if (b8 === 44 && sec[0] === 'B') ev.push(['~ape', 2, .28, 0, 0, 0, (k / 64) % 2 ? -.6 : .6]);
+    return ev; } },
+  /* Stop That Crow! (30 Dec): a cheeky village chase — recorder tune, tuba oom-pah, guitar off-beats, sneaky pizzicato, bongos */
+  village: { bpm: 114, play(s) {
+    const { mel, ch, root, i, sec } = at(s), ev = [], b = sec[0] === 'B', k = ((s % STEPS) + STEPS) % STEPS;
+    if (mel != null) { if (b) ev.push(['xylophone', mel, .2, .3, .25]); else ev.push(['recorder', mel, .15, .26, .3]); }
+    if (i === 0) ev.push(['tuba', root - 12, .27, .24, .08]);
+    if (i === 4) ev.push(['tuba', root - 5, .22, .22, .08]);
+    if (i === 2 || i === 6) for (const n of ch) ev.push(['acoustic_guitar_nylon', n, .1, .2, .15]);
+    if (i === 7 && k % 16 === 15) ev.push(['pizzicato_strings', root + 12, .16, .2, .2]);
+    ev.push(['~shaker', 0, i % 2 ? .3 : .16, 0, 0]);
+    if (i === 3 || i === 7) ev.push(['~bongo', i === 3 ? 300 : 340, .3, 0, 0]);
     return ev; } }
 };
 export const STEPS = PLAN.length * 32;   // 256 eighth-notes = 32 bars

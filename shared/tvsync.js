@@ -33,7 +33,7 @@ const T = {
     how: ['Turn the TV sound up — use the TV’s own speakers.', 'Hold the phone and look at the TV, not the phone.', 'Listen, and tap the big drum on the phone.'],
     start: 'Start', cancel: 'Cancel',
     p1: '1 of 2 · Tap the drum as soon as you hear the bell 🔔', p2: '2 of 2 · Now tap along with the drum beat 🥁', wait: 'Listen…',
-    ok: v => 'Your TV delay: ' + v + (v === '1' ? ' second' : ' seconds'), okP: 'Saved on this phone. The bats will be fair on this TV.', done: 'Done', again: 'Measure again',
+    ok: v => 'Your TV delay: ' + v + (v === '1' ? ' second' : ' seconds'), okP: 'Saved on this phone. The game will be fair on this TV.', done: 'Done', again: 'Measure again',
     noBell: 'We didn’t get 3 taps for the bells. Is the TV sound up?',
     messy: 'The taps were a bit scattered. Let’s try again — tap steadily with the drum.',
     usual: v => 'Use the usual delay (' + v + ' s)', usualP: 'Still not working? You can use the usual delay for this kind of phone.' },
@@ -41,7 +41,7 @@ const T = {
     how: ['הגבירו את הקול בטלוויזיה — ברמקולים של הטלוויזיה עצמה.', 'החזיקו את הטלפון והסתכלו על הטלוויזיה, לא על הטלפון.', 'הקשיבו, והקישו על התוף הגדול בטלפון.'],
     start: 'מתחילים', cancel: 'ביטול',
     p1: '1 מתוך 2 · הקישו על התוף ברגע שאתם שומעים את הפעמון 🔔', p2: '2 מתוך 2 · עכשיו הקישו יחד עם קצב התוף 🥁', wait: 'מקשיבים…',
-    ok: v => 'השהיית הטלוויזיה שלכם: ' + v + ' שניות', okP: 'נשמר בטלפון הזה. העטלפים יהיו הוגנים מול הטלוויזיה הזאת.', done: 'סיום', again: 'למדוד שוב',
+    ok: v => 'השהיית הטלוויזיה שלכם: ' + v + ' שניות', okP: 'נשמר בטלפון הזה. המשחק יהיה הוגן מול הטלוויזיה הזאת.', done: 'סיום', again: 'למדוד שוב',
     noBell: 'לא קיבלנו 3 הקשות לפעמונים. הקול בטלוויזיה מוגבר?',
     messy: 'ההקשות היו קצת מפוזרות. ננסה שוב — הקישו בקצב קבוע יחד עם התוף.',
     usual: v => 'להשתמש בהשהיה הרגילה (' + v + ' שנ׳)', usualP: 'עדיין לא מצליח? אפשר להשתמש בהשהיה הרגילה לסוג הטלפון הזה.' }

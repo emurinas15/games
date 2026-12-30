@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Stop That Crow! · Bamboo Physio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;900&family=Fredoka:wght@500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+.stopx{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:7;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--ink);font:900 20px Fredoka,sans-serif;box-shadow:0 3px 0 var(--ink);display:none;cursor:pointer}
+.stopx.on{display:block}
+.snd.cast{font-size:19px}
+.lv b{display:block;font:700 16px Fredoka,sans-serif}
+.lv span{display:block;font:500 12px/1.2 Fredoka,sans-serif;opacity:.8}
+.levels.modes{margin-bottom:10px}
+.levels.modes .lv{max-width:190px}
+.levels.modes .lv canvas{width:120px;height:62px}
+.hrow{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;font:700 16px Fredoka,sans-serif;flex-wrap:wrap}
+.wt{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 8px 4px 14px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+[dir=rtl] .wt{padding:4px 14px 4px 8px}
+.wt i{position:relative;width:50px;height:28px;border-radius:999px;border:3px solid var(--ink);background:#E9E2D4;transition:background .15s}
+.wt i::after{content:"";position:absolute;top:0;left:0;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--ink);transition:left .15s}
+.wt[aria-checked=true] i{background:#7DCB6B}.wt[aria-checked=true] i::after{left:22px}
+.btn2{display:block;margin:10px auto 0;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 18px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.btn2:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.best{font:700 15px Fredoka,sans-serif;margin:0 0 4px;text-align:center}
+.best:empty{display:none}
+.sub-end{font:700 17px/1.35 Fredoka,sans-serif;margin:0 0 10px;text-align:center}
+.tvask{z-index:12;max-width:420px}.tvask p{font:600 18px Fredoka,sans-serif;margin:0 0 12px}.tvask .btn{font-size:24px}
+#sw-n{font:900 20px Grandstander,Fredoka,sans-serif;min-width:34px;text-align:center}
+#start-wave{flex:1;min-width:120px;accent-color:#5DB760}
+body.casting .toast{visibility:hidden}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted></video>
+
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 33 C 10 20, 20 9, 34 6 C 33 20, 24 31, 8 33 Z" fill="#7DCB6B" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 30 C 17 23, 23 16, 29 11" fill="none" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/></svg><span>Bamboo Physio</span></div>
+  <div class="tr"><button class="snd cast" id="cast">📺</button><button class="snd" id="snd" aria-pressed="false">🔊</button>
+  <div class="lang"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-he" aria-pressed="false">עב</button></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<button class="stopx" id="stopx" aria-label="Stop">✕</button>
+
+<div class="card home kid" id="start">
+  <h1 id="t-title"></h1>
+  <p class="sub" id="t-sub"></p>
+  <div class="levels modes" id="modes">
+    <button class="lv" data-m="game"><canvas width="240" height="124"></canvas><b id="t-game"></b><span id="t-gameS"></span></button>
+    <button class="lv" data-m="practice"><canvas width="240" height="124"></canvas><b id="t-practice"></b><span id="t-practiceS"></span></button>
+  </div>
+  <div class="hrow" id="min-row"><div class="seg" id="min-seg" dir="ltr"><button data-v="1"></button><button data-v="2"></button><button data-v="3"></button><button data-v="5"></button></div></div>
+  <div class="hrow"><button class="wt" id="weights" role="switch" aria-checked="false"><span id="t-weights"></span><i></i></button></div>
+  <button class="btn" id="play"><span id="t-play"></span></button>
+  <div class="best" id="best"></div>
+  <p class="note" id="t-screen"></p>
+  <p class="note" id="t-privacy"></p>
+  <details id="grown">
+    <summary id="t-grown"></summary>
+    <div class="g-body">
+      <div class="g-row"><span id="t-height"></span><div class="seg" id="height-seg"><button data-v="low"></button><button data-v="mix"></button><button data-v="high"></button></div></div>
+      <div class="g-row"><span id="t-side"></span><div class="seg" id="side-seg"><button data-v="l"></button><button data-v="both"></button><button data-v="r"></button></div></div>
+      <div class="g-row"><span id="t-wave0"></span><input type="range" id="start-wave" min="1" max="12" step="1"><span id="sw-n" dir="ltr"></span></div>
+      <div class="g-row"><span id="t-rise"></span><div class="seg" id="rise-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-tv"></span><div class="seg" id="tv-seg"><button data-v="0"></button><button data-v="0.5">½ s</button><button data-v="1">1 s</button><button data-v="1.5">1½ s</button></div></div>
+      <button class="btn2" id="tv-measure" style="margin:0 auto 8px"></button>
+      <div class="g-row"><span id="t-music"></span><div class="seg" id="music-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-sfx"></span><div class="seg" id="sfx-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <p id="t-g1"></p><p id="t-g2"></p><p id="t-g3"></p><p id="t-g4"></p>
+      <p class="mini" id="t-legal"></p>
+    </div>
+  </details>
+</div>
+
+<div class="card tvask" id="tvask" hidden><p id="tvq"></p><button class="btn" id="tv-yes"></button><button class="btn2" id="tv-ok"></button><button class="btn2" id="tv-no"></button></div>
+
+<div class="card kid" id="end" hidden>
+  <h1 id="t-over"></h1>
+  <div class="big-score" dir="ltr">❤️ <span id="final">0</span></div>
+  <div class="sub-end" id="endsub"></div>
+  <button class="btn" id="again"><span id="t-again"></span></button>
+  <button class="btn2" id="menu"></button>
+</div>
+
+<script type="module">
+/* Stop That Crow! — Edgar 30 Dec 2026. Long bouts of reaching (overhead, trunk extension) with a growing thinking load.
+   Crows fly by with stolen jewellery and food. Touch a thief: it drops the loot into its owner's hands and a grateful heart flies
+   to the score. Innocent birds (blue, red, crows with a halo) must be left alone. Every 20 s one new thing. Game mode: over when
+   5 crows got away. Practice mode: nothing to lose, 1–5 minutes. Weights switch: slower crows, gentler rise.
+   Test: ?fake (finger = hand) · ?bot plays itself (&miss=.3) · &speedup=4 · &lv=9 · &mode=practice · &lag=1.  Nothing is recorded or sent. */
+import {INK,$,LS,S,audio,tone,noise,SFX,bindSound,sticker,starPath,camLoad,timeoutP,fmtTime,lockOn,goFull,musicStart,musicStop} from '../shared/kit.js';
+import {setupCast} from '../shared/cast.js';
+import {openTvSync,tvDefault} from '../shared/tvsync.js';
+import {setupHowTo,ease,seg} from '../shared/howto.js';
+import {makeGuide} from '../shared/guide.js';
+import {drawReachKid,drawHandGlow} from '../notes/art.js';
+import {LOOT,PAL,drawBird,lootSpot,drawLoot,drawOwner,drawKing,drawChest,drawNest,feather,drawVillage,drawParty} from './art.js';
+
+const UI={
+ en:{title:"Stop That Crow!",sub:"The crows took everyone's things. Get them back!",play:"Play",game:"Game",gameS:"Until 5 crows get away",practice:"Practice",practiceS:"Nothing to lose",
+  weights:"🏋️ With weights",min:n=>n+" min",screen:"📺 Best on a tablet, computer or TV. On a phone: hold it upright.",privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
+  height:"How high",low:"Shoulder",mix:"Mixed",high:"Overhead",side:"Side",l:"More left",both:"Both",r:"More right",wave0:"Start at wave",rise:"Practice gets harder",on:"On",off:"Off",music:"Music",sfx:"Sound effects",mute:"Sound on or off",
+  g1:"Crows fly past with stolen things. The child touches a crow with either hand, it lets go, and the thing drops into its owner's hands. Blue birds, red birds and crows with a halo did nothing wrong: leave them alone. Every 20 seconds something new comes: first big crows that hover, then crows that cross, smaller ones, other flight paths, innocent birds, a crow whose halo slips off, and crows that jump aside. If two crows get away in one wave, it doesn't get harder.",
+  g2:"★ Game: it ends when 5 crows got away. Three touches on innocent birds count as one that got away. The Crow King (every fifth wave) comes with a treasure chest: both hands up on the chest for 2 seconds. Winning brings one thing back from the nest. Practice: 1–5 minutes and nothing can be lost.",
+  g3:"★ With weights: crows are slower, there are fewer of them, and it gets harder more slowly. Use weights strapped to the wrist, not held in the hand: the camera sees the hands better and nothing can fall. The adult decides on the weight and when to rest. Leave free space around the child.",
+  g4:"★ Set the screen about chest height. Before the game a see-through outline shows where to sit or stand (from the belt up, both hands in view). On a TV through screen mirroring, set the TV delay. A computer connected with a cable has almost no delay.",
+  legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0",
+  tv:"TV delay",tvOff:"Off",tvq:v=>"Playing on the TV? The TV shows the game a little late, so the TV delay is now on: "+v+" s, the usual for this kind of device. For a perfect match, measure your TV (20 seconds).",tvYes:"📏 Measure my TV",tvOk:"OK",tvNo:"Not on a TV",tvMeasure:"📏 Measure the TV delay",tvNow:v=>"📏 Measure the TV delay (now "+v+" s)",tvSet:v=>"TV delay: "+v+" s ✓",
+  ready:"Getting ready…",nocam:"No camera here. Use your finger.",aria:"Game area",go:"Go!",back:"Come back to the picture",
+  hey:"Hey!",hey2:"I did nothing!",phew:"Phew!",thanks:["Thank you!","My hero!","Yay!","Phew, thanks!"],notThem:"Leave this bird alone",escaped:"3 wrong birds: one crow got away",
+  king:"Both hands on the chest!",kingWin:"The treasure is back!",kingBack:"One thing came back from the nest!",wave:n=>"Wave "+n,
+  news:{1:"Touch the crows!",2:"Two at a time",3:"They fly across",4:"Not the blue and red birds!",5:"The Crow King is coming!",6:"Small crows",7:"A halo? Leave that crow alone! 😇",8:"Loops and swoops",9:"Watch the halo… it may slip off!",10:"The Crow King is back!",11:"These ones jump aside!",12:"Everything together!"},
+  over:"The crows are having a party!",overP:"Well done!",saved:n=>n===1?"1 thing saved":n+" things saved",best:n=>"Best: ❤️ "+n,newBest:"New record! ⭐",wrong:n=>"Innocent birds touched: "+n,playagain:"Play again",menu:"Back"},
+ he:{title:"עצרו את העורב!",sub:"העורבים לקחו לכולם דברים. בואו נחזיר אותם!",play:"שחקו",game:"משחק",gameS:"עד ש־5 עורבים בורחים",practice:"תרגול",practiceS:"אי אפשר להפסיד",
+  weights:"🏋️ עם משקולות",min:n=>n+" דק׳",screen:"📺 הכי טוב בטאבלט, במחשב או בטלוויזיה. בטלפון: להחזיק לאורך.",privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
+  height:"גובה",low:"כתפיים",mix:"מעורב",high:"מעל הראש",side:"צד",l:"יותר שמאל",both:"שני הצדדים",r:"יותר ימין",wave0:"להתחיל מגל",rise:"התרגול נעשה קשה יותר",on:"פועל",off:"כבוי",music:"מוזיקה",sfx:"צלילים במשחק",mute:"הפעלת או השתקת קול",
+  g1:"עורבים עפים עם דברים שלקחו. הילד נוגע בעורב באחת הידיים, העורב עוזב, והחפץ נופל לידיים של הבעלים. ציפורים כחולות, ציפורים אדומות ועורבים עם הילה לא עשו כלום: לא נוגעים בהם. כל 20 שניות מגיע משהו חדש: קודם עורבים גדולים שמרחפים במקום, אחר כך עורבים שחוצים את המסך, עורבים קטנים, מסלולי תעופה אחרים, ציפורים תמימות, עורב שההילה שלו נופלת ועורבים שקופצים הצידה. אם שני עורבים בורחים באותו גל, הקושי לא עולה.",
+  g2:"★ משחק: נגמר כש־5 עורבים ברחו. שלוש נגיעות בציפורים תמימות נחשבות כעורב אחד שברח. מלך העורבים (כל גל חמישי) מגיע עם תיבת אוצר: שתי הידיים למעלה על התיבה למשך 2 שניות. ניצחון מחזיר חפץ אחד מהקן. תרגול: 1–5 דקות, ואי אפשר להפסיד.",
+  g3:"★ עם משקולות: העורבים איטיים יותר, יש פחות מהם, והקושי עולה לאט יותר. עדיף משקולות שנקשרות לפרק היד ולא כאלה שמחזיקים: המצלמה רואה טוב יותר את הידיים ושום דבר לא נופל. המבוגר מחליט על המשקל ועל זמן המנוחה. השאירו מקום פנוי סביב הילד.",
+  g4:"★ העמידו את המסך בערך בגובה החזה. לפני המשחק צורה שקופה מראה איפה לשבת או לעמוד (מהחגורה ומעלה, שתי הידיים בתמונה). בטלוויזיה דרך שיקוף מסך, הגדירו את השהיית הטלוויזיה. במחשב שמחובר בכבל כמעט אין השהיה.",
+  legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי הכלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0",
+  tv:"השהיית טלוויזיה",tvOff:"כבוי",tvq:v=>"משחקים מול הטלוויזיה? הטלוויזיה מראה את המשחק קצת באיחור, אז השהיית הטלוויזיה פועלת עכשיו: "+v+" שנ׳, הרגיל לסוג המכשיר הזה. להתאמה מדויקת, מדדו את הטלוויזיה שלכם (20 שניות).",tvYes:"📏 למדוד את הטלוויזיה",tvOk:"אוקיי",tvNo:"לא משחקים מול טלוויזיה",tvMeasure:"📏 למדוד את השהיית הטלוויזיה",tvNow:v=>"📏 למדוד את השהיית הטלוויזיה (עכשיו "+v+" שנ׳)",tvSet:v=>"השהיית טלוויזיה: "+v+" שנ׳ ✓",
+  ready:"מתכוננים…",nocam:"אין כאן מצלמה. השתמשו באצבע.",aria:"אזור המשחק",go:"יוצאים!",back:"חזרו לתמונה",
+  hey:"היי!",hey2:"לא עשיתי כלום!",phew:"אופס!",thanks:["תודה!","איזה גיבורים!","יש!","הצלתם אותי!"],notThem:"בציפור הזאת לא נוגעים",escaped:"3 ציפורים תמימות: עורב אחד ברח",
+  king:"שתי ידיים על התיבה!",kingWin:"האוצר חזר!",kingBack:"חפץ אחד חזר מהקן!",wave:n=>"גל "+n,
+  news:{1:"געו בעורבים!",2:"שניים ביחד",3:"הם חוצים את המסך",4:"לא בציפורים הכחולות והאדומות!",5:"מלך העורבים מגיע!",6:"עורבים קטנים",7:"עורב עם הילה? לא נוגעים! 😇",8:"סיבובים וצלילות",9:"שימו לב להילה… אולי היא תיפול!",10:"מלך העורבים חזר!",11:"אלה קופצים הצידה!",12:"הכול ביחד!"},
+  over:"העורבים עושים מסיבה!",overP:"כל הכבוד!",saved:n=>n===1?"חפץ אחד ניצל":n+" חפצים ניצלו",best:n=>"שיא: ❤️ "+n,newBest:"שיא חדש! ⭐",wrong:n=>"נגיעות בציפורים תמימות: "+n,playagain:"עוד פעם",menu:"חזרה"}
+};
+
+/* ================= CHOICES ================= */
+const pick=(k,d,all)=>{const v=LS.get(k,d);return all.includes(v)?v:d;};
+let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
+let mode=pick('cr-mode','game',['game','practice']),mins=+pick('cr-min','2',['1','2','3','5']),weights=LS.get('cr-weights','0')==='1';
+let height=pick('cr-height','mix',['low','mix','high']),side=pick('cr-side','both',['l','both','r']),rise=LS.get('cr-rise','1')==='1';
+let wave0=Math.max(1,Math.min(12,+LS.get('cr-wave','1')||1)),tvLag=+LS.get('cr-tvlag','0')||0;
+const QS=new URLSearchParams(location.search),BOT=QS.has('bot'),FAKE=QS.has('fake')||BOT,SPEEDUP=+QS.get('speedup')||1,MISS=+QS.get('miss')||0;
+if(FAKE){if(QS.get('mode'))mode=QS.get('mode');if(QS.get('lv'))wave0=+QS.get('lv');if(QS.get('lag'))tvLag=+QS.get('lag');if(QS.has('weights'))weights=true;}
+S.track='village';S.amb='none';
+const syncSound=bindSound(()=>UI[lang]);
+let casting=false;
+const cast=setupCast({canvas:$('c'),button:$('cast'),lang:()=>lang,sound:()=>(audio(),S),onChange:v=>{casting=v;document.body.classList.toggle('casting',v);if(v&&!tvLag)setTv(tvDefault());}});
+/* the 📺 guide closed = probably on a TV: the usual delay goes on, and a card offers to measure it (as in Fruit Bat) */
+let askTv=false,tvHid=false;$('cast').addEventListener('click',()=>{askTv=true;});
+new MutationObserver(()=>{const sh=document.querySelector('.cast-sheet');if(sh&&sh.hidden&&askTv){askTv=false;if(!tvLag&&(state==='menu'||state==='over'))showTvAsk();}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+function setTv(v){tvLag=Math.round(v*20)/20;LS.set('cr-tvlag',String(tvLag));segs();}
+function showTvAsk(){setTv(tvDefault());const u=UI[lang];$('tvq').textContent=u.tvq(tvLag);$('tv-yes').textContent=u.tvYes;$('tv-ok').textContent=u.tvOk;$('tv-no').textContent=u.tvNo;$('tvask').hidden=false;tvHid=!$('start').hidden;$('start').hidden=true;}
+const tvClose=()=>{$('tvask').hidden=true;if(tvHid)$('start').hidden=false;tvHid=false;};
+const measureTv=()=>{audio();SFX.tink();openTvSync({lang:()=>lang,onDone:v=>{if(v!=null){setTv(v);toast(UI[lang].tvSet(tvLag));}}});};
+$('tv-yes').onclick=()=>{tvClose();measureTv();};$('tv-ok').onclick=()=>{tvClose();SFX.tink();};$('tv-no').onclick=()=>{setTv(0);tvClose();SFX.tink();};$('tv-measure').onclick=measureTv;
+
+const screenKind=()=>Math.min(innerWidth,innerHeight)<560?'phone':'big';
+const bestKey=()=>'cr-best-'+screenKind()+(weights?'-w':'')+'-'+wave0;
+function segs(){
+  const u=UI[lang],set=(id,val,txt)=>document.querySelectorAll('#'+id+' button').forEach(b=>{if(txt)b.textContent=txt(b.dataset.v);b.setAttribute('aria-pressed',b.dataset.v===String(val));});
+  set('min-seg',mins,v=>u.min(v));set('height-seg',height,v=>u[v]);set('side-seg',side,v=>u[v]);set('rise-seg',rise?'1':'0',v=>v==='1'?u.on:u.off);
+  document.querySelectorAll('#tv-seg button').forEach(b=>{if(b.dataset.v==='0')b.textContent=u.tvOff;b.setAttribute('aria-pressed',+b.dataset.v===tvLag);});
+  $('tv-measure').textContent=tvLag&&![.5,1,1.5].includes(tvLag)?u.tvNow(tvLag):u.tvMeasure;
+  document.querySelectorAll('#modes .lv').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  $('min-row').hidden=mode!=='practice';$('weights').setAttribute('aria-checked',weights);
+  $('start-wave').value=wave0;$('sw-n').textContent=wave0;
+  const b=+LS.get(bestKey(),'0')||0;$('best').textContent=mode==='game'&&b?u.best(b):'';
+}
+let lastRes=null;
+function setLang(l){
+  lang=l;LS.set('bamboo-lang',l);const u=UI[l];document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
+  for(const k of ['title','sub','play','game','gameS','practice','practiceS','weights','screen','privacy','grown','height','side','wave0','rise','music','sfx','g1','g2','g3','g4','legal','tv'])$('t-'+k).textContent=u[k];
+  $('t-again').textContent=u.playagain;$('menu').textContent=u.menu;document.title=u.title+' · Bamboo Physio';
+  $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');$('c').setAttribute('aria-label',u.aria);
+  segs();syncSound();cast.paint&&cast.paint();if(lastRes&&!$('end').hidden)fillEnd();
+}
+$('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
+const segBind=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);SFX.tink();segs();});
+segBind('min-seg',v=>{mins=+v;LS.set('cr-min',v);});segBind('height-seg',v=>{height=v;LS.set('cr-height',v);});segBind('side-seg',v=>{side=v;LS.set('cr-side',v);});
+segBind('rise-seg',v=>{rise=v==='1';LS.set('cr-rise',v);});segBind('tv-seg',v=>setTv(+v));
+$('start-wave').oninput=e=>{wave0=+e.target.value;LS.set('cr-wave',String(wave0));segs();};
+$('weights').onclick=()=>{weights=!weights;LS.set('cr-weights',weights?'1':'0');audio();SFX.tink();segs();};
+document.querySelectorAll('#modes .lv').forEach(b=>b.onclick=()=>{mode=b.dataset.m;LS.set('cr-mode',mode);audio();SFX.tink();segs();});
+
+/* ================= CANVAS ================= */
+const cv=$('c'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener('resize',()=>{resize();segs();});resize();
+function toast(t,ms=4000){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.tm);if(ms)toast.tm=setTimeout(()=>e.classList.remove('on'),ms);}
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,any=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ================= SOUNDS ================= */
+/* a crow's "kraa": a rough buzzy note through a throat-like filter */
+function caw(v=.12,p=1,at=0,dur=.24){
+  const a=S.AC;if(!a||!S.BUS.sfx)return;const t=a.currentTime+at,o=a.createOscillator(),am=a.createOscillator(),ag=a.createGain(),g=a.createGain(),f=a.createBiquadFilter(),f2=a.createBiquadFilter(),e=a.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(430*p,t);o.frequency.linearRampToValueAtTime(500*p,t+dur*.25);o.frequency.exponentialRampToValueAtTime(310*p,t+dur);
+  am.type='triangle';am.frequency.value=72;ag.gain.value=.5;g.gain.value=.6;am.connect(ag);ag.connect(g.gain);
+  f.type='bandpass';f.frequency.value=1250*p;f.Q.value=1.5;f2.type='lowpass';f2.frequency.value=2800;
+  e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v*2.4,t+.025);e.gain.setValueAtTime(v*2.4,t+dur*.6);e.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(f);f.connect(f2);f2.connect(e);e.connect(S.BUS.sfx);o.start(t);am.start(t);o.stop(t+dur+.02);am.stop(t+dur+.02);
+}
+const FX={
+  snatch(){SFX.plunk();noise({dur:.12,freq:2600,vol:.16,type:'highpass'});caw(.09,1.35,.05,.14);},
+  caught(n){const f=[784,880,988,1047,1175][n%5];tone({f0:f,dur:.16,type:'triangle',vol:.16});tone({f0:f*1.5,dur:.26,type:'sine',vol:.13,at:.08});},
+  hey(){tone({f0:900,f1:1500,dur:.1,type:'triangle',vol:.16});tone({f0:1400,f1:700,dur:.2,type:'triangle',vol:.15,at:.12});},
+  laugh(){caw(.13,.95,0,.16);caw(.13,1.05,.2,.16);caw(.14,.9,.4,.26);},
+  dodge(){tone({f0:300,f1:900,dur:.14,type:'sine',vol:.16});noise({dur:.14,freq:1400,vol:.12});},
+  slip(){tone({f0:1900,f1:500,dur:.45,type:'sine',vol:.13});},
+  king(){[262,330,392,523].forEach((f,i)=>tone({f0:f,dur:i===3?.5:.16,type:'triangle',vol:.17,at:i*.15}));caw(.13,.75,.75,.4);},
+};
+
+/* ================= CAMERA + HANDS (on device) ================= */
+const video=$('v');let tracker=null,camOK=false,lastVT=-1,person=null,camFresh=false;
+const vmap=()=>{const vw=video.videoWidth||640,vh=video.videoHeight||480,s=Math.max(W/vw,H/vh);return {vw,vh,s,ox:(W-vw*s)/2,oy:(H-vh*s)/2};};
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+  video.srcObject=stream;await video.play();
+  const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opts=(d,k)=>({baseOptions:{modelAssetPath:`https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${k}/float16/1/pose_landmarker_${k}.task`,delegate:d},
+    runningMode:'VIDEO',numPoses:4,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});
+  let err=null;
+  for(const [d,k] of [['GPU','lite'],['GPU','full'],['CPU','lite']]){try{tracker=await timeoutP(vision.PoseLandmarker.createFromOptions(files,opts(d,k)),d==='GPU'?30000:120000);break;}catch(e){err=e;}}
+  if(!tracker)throw err||new Error('model');
+  tracker=lockOn(tracker,{kind:'pose',players:()=>1});camOK=true;   // follow only the player, never a grown-up behind
+}
+function track(now){
+  if(!tracker||video.readyState<2||video.currentTime===lastVT)return false;lastVT=video.currentTime;
+  let res;try{res=tracker.detectForVideo(video,now);}catch(e){return false;}
+  const m=vmap(),all=(res.landmarks||[]).map(lm=>{const p=lm.map(q=>({x:m.ox+(1-q.x)*m.vw*m.s,y:m.oy+q.y*m.vh*m.s,v:q.visibility??1}));
+    const sw=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),cx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2,nose=p[0].v>.4?p[0]:{x:cx,y:sy-sw*.75};
+    const hands=[[15,17,19,'L',11],[16,18,20,'R',12]].map(([wi,pi,ii,id,si])=>{const w=p[wi],pk=p[pi],ix=p[ii];if(w.v<.2)return null;
+      const h={id,x:w.x*.3+pk.x*.35+ix.x*.35,y:w.y*.3+pk.y*.35+ix.y*.35};h.arm=Math.hypot(h.x-p[si].x,h.y-p[si].y);return h;}).filter(Boolean);
+    return {nose,sw,cx,sy,hands,ok:p[11].v>=.4&&p[12].v>=.4&&sw>4};}).filter(p=>p.ok);
+  person=all.length?all.reduce((a,b)=>b.sw>a.sw?b:a):null;return true;
+}
+const guide=makeGuide('reach',{},{en:{find:'Stand or sit in front of the camera'},he:{find:'עמדו או שבו מול המצלמה'}});
+
+/* the player: F = the measured frame (shoulder width, face, shoulders, arm length), hands with their speed and stillness */
+let F=null,hands=[],prevH=[],filt={},seenT=-9,cal=[],quick=2.2;   // quick = the child's own fast-hand speed, in shoulder widths per second
+const still={},spdH={};
+const handR=()=>Math.max(16,F.sw*.2);
+function defaultFrame(){const land=W>H*1.05,sw=land?H*.2:W*.27;return {sw,cx:W/2,ny:land?H*.48:H*.95-sw*2,sy:(land?H*.48:H*.95-sw*2)+sw*.75,arm:sw*1.6};}
+const touches=new Map();
+cv.addEventListener('pointerdown',e=>touches.set(e.pointerId,{x:e.clientX,y:e.clientY}));
+cv.addEventListener('pointermove',e=>{if(touches.has(e.pointerId)||e.pointerType==='mouse')touches.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerType!=='mouse')touches.delete(e.pointerId);});
+function readHands(dt){
+  prevH=hands.map(h=>({...h}));
+  if(camOK){
+    if(person){seenT=tNow;F.cx+=(person.cx-F.cx)*Math.min(1,dt*1.5);}
+    if(camFresh){const nh=[];
+      for(const h of person?person.hands:[]){F.arm=clamp(Math.max(F.arm,h.arm*.97),F.sw*1.25,F.sw*1.95);const f=filt[h.id];
+        if(!f||tNow-f.t>.3){filt[h.id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};nh.push({id:h.id,x:h.x,y:h.y});continue;}
+        const te=Math.max(1/120,tNow-f.t),al=fc=>{const r=2*Math.PI*fc*te;return r/(r+1);},ad=al(1);f.dx+=((h.x-f.x)/te-f.dx)*ad;f.dy+=((h.y-f.y)/te-f.dy)*ad;
+        const a=al(2.5+.006*Math.hypot(f.dx,f.dy));f.x+=(h.x-f.x)*a;f.y+=(h.y-f.y)*a;f.t=tNow;nh.push({id:h.id,x:f.x,y:f.y});}
+      for(const o of hands)if(!nh.some(h=>h.id===o.id)&&filt[o.id]&&tNow-filt[o.id].t<.2)nh.push(o);
+      hands=nh;}
+  } else if(BOT){botHands(dt);seenT=tNow;}
+  else{seenT=tNow;hands=[...touches.entries()].slice(0,2).map(([id,q])=>({id,...q}));}
+  for(const h of hands){const q=prevH.find(o=>o.id===h.id),v=q&&dt>0?Math.hypot(h.x-q.x,h.y-q.y)/dt/F.sw:0;spdH[h.id]=lerp(spdH[h.id]||0,v,Math.min(1,dt*9));
+    still[h.id]=spdH[h.id]<.35?(still[h.id]||0)+dt:0;if(spdH[h.id]>1.5)quick=lerp(quick,Math.min(7,spdH[h.id]),dt*1.2);}
+}
+const parked=()=>hands.filter(h=>(still[h.id]||0)>.8);
+/* ?bot: two hands that go after thieves (and miss some of them on purpose) */
+let bh=null;
+function botHands(dt){
+  if(!bh)bh=[{id:'A',x:F.cx-F.sw,y:F.sy+F.sw},{id:'B',x:F.cx+F.sw,y:F.sy+F.sw}];
+  bh.forEach((h,i)=>{const d=i?1:-1;let g={x:F.cx+d*F.sw*1.1,y:F.sy+F.sw*.9};
+    if(king&&king.st==='hold')g={x:king.x+d*F.sw*.55,y:king.y};
+    else{const c=birds.filter(b=>b.guilty&&!b.gone&&!b.skip&&reachable(b.x,b.y,b.r)&&(b.x-F.cx)*d>-F.sw*.35).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0];if(c){const p=at(c,tNow-tvLag);g={x:p.x,y:p.y};}}
+    const k=Math.min(1,dt*5);h.x+=(g.x-h.x)*k;h.y+=(g.y-h.y)*k;});
+  hands=bh.map(h=>({...h}));
+}
+/* can the child touch a bird of size r there? (distance from the nearer shoulder) */
+function reachable(x,y,r){const d=Math.min(...[-1,1].map(s=>Math.hypot(x-F.cx-s*F.sw*.5,y-F.sy)));return d<=F.arm+r*.75&&x>r*.6&&x<W-r*.6&&y>r*.9&&y<H-F.sw*.3;}
+const topY=r=>Math.max(r*1.5,F.sy-(F.arm+r*.6)*.95);
+
+/* ================= WAVES ================= */
+const WAVE=20,CALM=4;      // 20 s a wave; new crows stop 4 s before the end, so every wave ends with a breath
+/* one new thing per wave; times are seconds. every = time between thieves, hov = hover time, cross = time inside the reach zone */
+function level(n){
+  const T=[null,
+    {every:2.6,hov:4,mv:{hover:1},max:2},
+    {every:2.3,hov:3.3,mv:{hover:1},max:3,pair:.45,up:1},
+    {every:2.4,hov:3.2,cross:3.7,mv:{hover:.2,cross:.8},max:3},
+    {every:2.3,hov:3.1,cross:3.5,mv:{hover:.35,cross:.65},max:3,col:.45},
+    {every:2.3,hov:3,cross:3.4,mv:{hover:.35,cross:.65},max:3,col:.3,king:1},
+    {every:2.1,hov:2.9,cross:3.3,mv:{hover:.35,cross:.65},max:3,col:.25,small:.7},
+    {every:2.1,hov:2.8,cross:3.2,mv:{hover:.35,cross:.65},max:3,col:.1,ang:.45,small:.4},
+    {every:2,hov:2.7,cross:3.2,mv:{hover:.1,cross:.15,wave:.3,loop:.25,swoop:.2},max:4,col:.15,ang:.15,small:.4},
+    {every:2.1,hov:2.7,cross:3.1,mv:{hover:.3,cross:.3,wave:.2,swoop:.2},max:4,ang:.3,fak:.45,small:.35},
+    {every:1.95,hov:2.6,cross:3,mv:{hover:.25,cross:.3,wave:.2,loop:.1,swoop:.15},max:4,col:.2,ang:.2,fak:.15,small:.45,king:1},
+    {every:2,hov:2.7,cross:3,mv:{hover:.35,cross:.35,wave:.15,swoop:.15},max:4,col:.15,ang:.15,dod:.5,small:.35}];
+  let L;if(n<=11)L={...T[n]};else{const k=n-12,f=Math.max(.6,Math.pow(.95,k));   // from 12: everything, 5% faster each wave down to a fair limit, then a few more birds
+    L={every:Math.max(1.2,1.85*f),hov:Math.max(1.7,2.6*f),cross:Math.max(1.8,2.95*f),mv:{hover:.2,cross:.25,wave:.2,loop:.17,swoop:.18},max:n>17?5:4,pair:.15,col:.2,ang:.22,fak:.16,dod:.22,small:Math.min(.7,.45+k*.03),king:n%5===0};}
+  if(weights){L.every*=1.3;L.hov*=1.35;if(L.cross)L.cross*=1.35;L.max=Math.max(2,L.max-1);}   // weights: slower, fewer
+  return L;
+}
+const waveLen=()=>weights?30:WAVE;   // weights: the difficulty also climbs more slowly
+const weighted=o=>{let s=0;for(const k in o)s+=o[k];let r=Math.random()*s;for(const k in o)if((r-=o[k])<=0)return k;return Object.keys(o)[0];};
+
+/* ================= GAME STATE ================= */
+let state='menu',tNow=0,countT=0,lastCount=9,gT=0;   // gT = game seconds played
+let birds=[],falls=[],hearts=[],pops=[],words=[],nest=[],king=null;
+let wave=1,wEnd=0,wEsc=0,nextB=0,score=0,shown=0,saved=0,wrong=0,wrongAll=0,lastSides=[],news=null,nestWob=0,overT=0,scoreHop=0,kingDone=false,uid=0,lastLoot='';
+
+const wantSide=()=>{   // -1 left / 1 right of the child; balanced, never more than 3 in a row on one side
+  const p=side==='both'?.5:side==='r'?.72:.28;let s=Math.random()<p?1:-1;const L=lastSides.slice(-3);if(L.length===3&&L.every(v=>v===s))s=-s;lastSides.push(s);if(lastSides.length>8)lastSides.shift();return s;};
+/* a height in the band the grown-up chose (y of the bird's middle) */
+function bandY(r,up){const t=topY(r),head=F.ny-F.sw*.72;
+  if(height==='low')return rnd(F.sy-F.sw*.55,F.sy+F.sw*.25);
+  if(height==='high'||up||Math.random()<.6)return rnd(t,Math.max(t+4,Math.min(head,t+(F.sy-t)*.5)));
+  return rnd(head,F.sy+F.sw*.1);}
+/* birds keep off the child's face: near the middle they fly over the head */
+function overHead(x,y,r){const d=Math.abs(x-F.cx)/F.sw,k=clamp((1.05-d)/.5,0,1),lim=Math.max(r*1.1,F.ny-F.sw*.68-r*.9);return y>lim?lerp(y,lim,k*k*(3-2*k)):y;}
+const hudBoxes=()=>{const q=[...document.querySelectorAll('.brand,.tr')].map(e=>e.getBoundingClientRect()).map(b=>({l:b.left,r:b.right,t:b.top,b:b.bottom}));const n=nestBox();q.push({l:n.x,r:n.x+n.w,t:n.y,b:n.y+n.h},{l:W-150,r:W,t:58,b:125});return q;};
+const hitsHud=(x,y,r)=>hudBoxes().some(b=>x+r>b.l&&x-r<b.r&&y+r>b.t&&y-r<b.b);
+
+/* a smooth path through points → 90 samples with running length */
+function spline(P){const Q=[P[0],...P,P[P.length-1]],out=[];
+  for(let i=1;i<Q.length-2;i++)for(let j=0;j<16;j++){const t=j/16,a=Q[i-1],b=Q[i],c=Q[i+1],d=Q[i+2],h=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t);out.push({x:h('x'),y:h('y')});}
+  out.push({...P[P.length-1]});let L=0;out.forEach((p,i)=>{if(i)L+=Math.hypot(p.x-out[i-1].x,p.y-out[i-1].y);p.s=L;});return out;}
+function along(S0,s){let i=1;while(i<S0.length-1&&S0[i].s<s)i++;const a=S0[i-1],b=S0[i],k=clamp((s-a.s)/Math.max(.001,b.s-a.s),0,1);return {x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),dx:b.x-a.x};}
+
+function makeBird(kind,L,o={}){
+  const upright=H>W*1.05,sm=!o.big&&Math.random()<(L.small||0),r=Math.max(upright?31:28,F.sw*(sm?.33:.5)*(kind==='blue'||kind==='red'?.85:1));
+  const guilty=kind==='crow'||kind==='dodger',b={id:++uid,kind,r,guilty,faker:kind==='faker',dodger:kind==='dodger',x:-999,y:-999,dir:1,s:0,v:0,t0:tNow,hist:[],off:{x:0,y:0},rep:{x:0,y:0},rev:0,fly:Math.random()*9,wait:0};
+  b.pal=kind==='blue'?'blue':kind==='red'?'red':guilty?'crow':'angel';
+  if(guilty||b.faker){let k;do k=any(LOOT);while(k===lastLoot);lastLoot=k;b.loot=k;}
+  let mv=weighted(L.mv);if(b.faker||(kind==='dodger'&&Math.random()<.5))mv='hover';if(!guilty&&!b.faker&&mv==='hover'&&L.mv.cross)mv='cross';
+  const sd=o.side||wantSide(),dMax=x=>Math.min(F.arm+F.sw*.35,W/2-x*.7);
+  if(mv==='hover'){
+    let best=null,bs=-1e9;
+    for(let i=0;i<60;i++){const y0=bandY(r,L.up),x=F.cx+sd*rnd(height==='low'?F.sw*.95:F.sw*.15,dMax(r)),y=overHead(x,y0,r);let sc=Math.random();
+      if(!reachable(x,y,r))sc-=50;if(hitsHud(x,y,r*.8))sc-=30;if(x<r||x>W-r||y<r)sc-=30;
+      for(const q of birds)if(!q.gone){const d=Math.hypot((q.hx??q.x)-x,(q.hy??q.y)-y)-(q.r+r)*1.05;if(d<0)sc-=12;}
+      for(const h of parked())if(Math.hypot(h.x-x,h.y-y)<r+F.sw*.7)sc-=15;
+      if(sc>bs){bs=sc;best={x,y};}}
+    b.mv='hover';b.hx=best.x;b.hy=best.y;b.hov=L.hov+(b.faker?1.3:0);
+    const from=upright?{x:clamp(best.x+sd*F.sw*.9,-r*2,W+r*2),y:-r*2.2}:{x:sd>0?W+r*2.2:-r*2.2,y:best.y-F.sw*rnd(.2,.8)};
+    const to=upright?{x:best.x-sd*F.sw*.5,y:-r*2.4}:{x:sd>0?W+r*2.4:-r*2.4,y:best.y-F.sw*1.2};
+    b.inP=spline([from,{x:lerp(from.x,best.x,.55),y:lerp(from.y,best.y,.4)-F.sw*.15,},best]);b.outP=spline([best,{x:lerp(best.x,to.x,.3),y:lerp(best.y,to.y,.2)+F.sw*.1},to]);b.ph='in';
+  } else {
+    const d=dMax(r),a={x:F.cx+sd*d,y:0},z={x:F.cx-sd*d,y:0};a.y=bandY(r,L.up);z.y=bandY(r,0);
+    for(const p of [a,z]){let i=0;while(!reachable(p.x,p.y,r)&&i++<30)p.y=lerp(p.y,F.sy-F.sw*.1,.15);}
+    const midY=Math.max(topY(r),overHead(F.cx,Math.min(a.y,z.y),r)),mid={x:F.cx,y:midY};let zone;
+    if(mv==='wave'){const q=F.sw*.42,at=(k,s)=>({x:lerp(a.x,z.x,k),y:clamp(lerp(a.y,z.y,k)+s*q,topY(r),F.sy+F.sw*.2)});zone=[a,at(.2,-1),at(.38,1),at(.5,-.4),at(.64,1),at(.82,-1),z];}
+    else if(mv==='loop'){const q=F.sw*.4,lx=F.cx+sd*F.sw*.95,ly=clamp(a.y,topY(r)+q,F.sy);zone=[a,{x:lx,y:ly+q*.8},{x:lx-sd*q,y:ly},{x:lx,y:ly-q},{x:lx+sd*q,y:ly},{x:lx,y:ly+q*.8},mid,z];}
+    else if(mv==='swoop'){a.y=Math.max(topY(r),a.y-F.sw*.5);zone=[a,{x:F.cx+sd*F.sw*1.05,y:F.sy+F.sw*(height==='low'?.2:-.1)},mid,{x:F.cx-sd*F.sw*1.05,y:F.sy-F.sw*.1},{x:z.x,y:topY(r)+F.sw*.4}];}
+    else zone=[a,mid,z];
+    zone=zone.map(p=>({x:p.x,y:overHead(p.x,p.y,r)}));
+    const e0=upright?{x:clamp(a.x-sd*F.sw*.35,r,W-r),y:-r*2.2}:{x:sd>0?W+r*2.2:-r*2.2,y:a.y-F.sw*rnd(0,.5)},e1=upright?{x:z.x+sd*F.sw*.3,y:-r*2.4}:{x:sd>0?-r*2.4:W+r*2.4,y:z.y-F.sw*rnd(.1,.7)};
+    b.mv=mv;b.path=spline([e0,...zone,e1]);b.z0=b.path[16].s;b.z1=b.path[b.path.length-17].s;
+    b.vz=(b.z1-b.z0)/(L.cross*(mv==='loop'?1.5:mv==='wave'?1.25:mv==='swoop'?1.2:1));b.v=b.vz*1.7;
+  }
+  birds.push(b);return b;
+}
+/* where a bird was at time t (with a TV delay the child sees the past) */
+function at(b,t){const h=b.hist;for(let i=h.length-1;i>=0;i--)if(h[i].t<=t+1e-4)return h[i];return h[0]||{x:-999,y:-999,g:false};}
+
+function stepBird(b,dt){
+  b.fly+=dt;const seen=tNow-b.t0;
+  if(b.gone){b.gt+=dt;b.vy+=F.sw*(b.guiltyHit?-7:-4)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;return b.y>-b.r*3&&b.gt<2.5;}
+  let p;const wait=b.wait>0;if(wait)b.wait-=dt;
+  if(b.mv==='hover'){
+    if(b.ph==='in'){const L=b.inP[b.inP.length-1].s;b.k=Math.min(1,(b.k||0)+dt/1.15);const e=1-Math.pow(1-b.k,2.2);p=along(b.inP,e*L);b.dir=b.hx<b.inP[0].x?-1:1;if(b.k>=1){b.ph='hov';b.h=0;}}
+    else if(b.ph==='hov'){if(!wait)b.h+=dt;p={x:b.hx+Math.sin(b.fly*1.7)*b.r*.16,y:b.hy+Math.sin(b.fly*2.6)*b.r*.14};b.dir=b.hx>F.cx?-1:1;
+      if(b.faker&&!b.guilty&&b.h>1.3)reveal(b);
+      if(b.h>b.hov){b.ph='out';b.s=0;b.v=F.sw*.8;if(b.guilty){b.fled=true;caw(.1,rnd(.9,1.1));}}}
+    else{b.v+=F.sw*5*dt;b.s+=b.v*dt;p=along(b.outP,b.s);b.dir=b.outP[b.outP.length-1].x>b.hx?1:-1;if(b.s>=b.outP[b.outP.length-1].s)b.out=true;}
+  } else {
+    const inZ=b.s>b.z0-F.sw*.3&&b.s<b.z1,want=(inZ?b.vz:b.vz*1.7)*(wait?0:1);b.v=lerp(b.v,want,Math.min(1,dt*(wait?12:4)));b.s+=b.v*dt;p=along(b.path,b.s);if(Math.abs(p.dx)>.3)b.dir=p.dx>0?1:-1;
+    p.y=overHead(p.x,p.y,b.r)+Math.sin(b.fly*3)*b.r*.06;if(b.s>=b.path[b.path.length-1].s)b.out=true;
+  }
+  // crows that jump aside: once, then they stop to wipe their brow — that is the moment to catch them
+  if(b.dodger&&!b.dodged&&seen>.6)for(const h of hands){const d=Math.hypot(h.x-b.x,h.y-b.y);
+    if(d<b.r+F.sw*.62&&(spdH[h.id]||0)>.5&&reachable(b.x,b.y,b.r)){b.dodged=1;b.dt=0;let best=null,bs=-1e9;
+      for(let i=0;i<14;i++){const a=i/14*6.283,q=F.sw*.95,x=p.x+Math.cos(a)*q,y=p.y+Math.sin(a)*q;let sc=Math.hypot(x-h.x,y-h.y)/F.sw+Math.random()*.3;if(!reachable(x,y,b.r*.6))sc-=9;if(Math.abs(overHead(x,y,b.r)-y)>4)sc-=9;if(y<b.r)sc-=9;if(sc>bs){bs=sc;best={x:Math.cos(a)*q,y:Math.sin(a)*q};}}
+      b.jump=best;b.jd=clamp(.95/Math.max(1.6,quick)*1.1,.24,.5);b.wait=b.jd+1.5+tvLag;FX.dodge();break;}}   // the jump is never quicker than the child's own quick hand allows
+  if(b.dodged){b.dt+=dt;const k=ease(Math.min(1,b.dt/b.jd)),back=b.dt>b.jd+1.5+tvLag?ease(Math.min(1,(b.dt-b.jd-1.5-tvLag)/.8)):0;b.off.x=b.jump.x*k*(1-back);b.off.y=b.jump.y*k*(1-back);b.phew=k>=1&&!back;if(b.phew&&!b.said){b.said=1;say(UI[lang].phew,b,1.1);}}
+  // birds steer around a hand that is only parked in the air
+  let rx=0,ry=0;for(const h of parked()){const dx=p.x+b.off.x-h.x,dy=p.y+b.off.y-h.y,d=Math.hypot(dx,dy)||1,need=b.r+handR()+F.sw*.32;if(d<need){rx+=dx/d*(need-d);ry+=(dy/d||-1)*(need-d)-F.sw*.05;}}
+  const k=Math.min(1,dt*5);b.rep.x+=(rx-b.rep.x)*k;b.rep.y+=(ry-b.rep.y)*k;
+  b.x=p.x+b.off.x+b.rep.x;b.y=p.y+b.off.y+b.rep.y;
+  b.hist.push({t:tNow,x:b.x,y:b.y,g:b.guilty});while(b.hist.length>2&&b.hist[1].t<tNow-tvLag-.1)b.hist.shift();
+  if(b.out){b.outT=(b.outT||0)+dt;if(b.outT>tvLag){if(b.guilty)escaped(b.loot);return false;}}
+  return true;
+}
+function reveal(b){b.guilty=true;b.revT=tNow;b.pal='crow';FX.slip();}
+
+/* ================= TOUCHING ================= */
+const segDist=(px,py,x0,y0,x1,y1)=>{const dx=x1-x0,dy=y1-y0,L=dx*dx+dy*dy,k=L?clamp(((px-x0)*dx+(py-y0)*dy)/L,0,1):0;return Math.hypot(px-x0-dx*k,py-y0-dy*k);};
+function touchBirds(){
+  for(const h of hands){const q=prevH.find(o=>o.id===h.id),pv=q&&Math.hypot(q.x-h.x,q.y-h.y)<F.sw*2.5?q:h,moving=(spdH[h.id]||0)>.7;
+    for(const b of birds){if(b.gone||tNow-b.t0<.3)continue;const p=at(b,tNow-tvLag);
+      const near=segDist(p.x,p.y,pv.x,pv.y,h.x,h.y)<b.r*(p.g?1:.8)+handR()*.8;if(!near)continue;
+      if(p.g)snatch(b,p);
+      else if(moving&&!b.guilty&&!(b.faker&&b.ph==='hov'&&b.h>.9))oops(b);}}   // a faker about to give itself away never counts as a mistake
+}
+const PTS=b=>b.dodger?5:b.faker?5:(b.mv==='wave'||b.mv==='loop'||b.mv==='swoop'?4:b.mv==='cross'?2:1)+(b.r<F.sw*.4?1:0);
+function snatch(b,p){
+  b.gone=true;b.guiltyHit=true;b.gt=0;b.guilty=false;b.vx=(b.x>F.cx?1:-1)*F.sw*1.6;b.vy=-F.sw*.4;b.mood='shock';FX.snatch();
+  const pts=PTS(b);score+=pts;saved++;const s=lootSpot(b.x,b.y,b.r,b.dir);puff(b.x,b.y,'#4C547E',7);drop(b.loot,s.x,s.y,b.r*.62,pts);b.loot=null;
+}
+function oops(b){
+  b.gone=true;b.gt=0;b.vx=(b.x>F.cx?1:-1)*F.sw*.8;b.vy=-F.sw*.2;b.mood='shock';FX.hey();puff(b.x,b.y,PAL[b.pal].body,8);wrongAll++;
+  say(Math.random()<.5?UI[lang].hey:UI[lang].hey2,b,1.3);
+  if(mode==='game'){wrong++;if(wrong>=3){wrong=0;tell(UI[lang].escaped,3);escaped(any(LOOT));}else tell(UI[lang].notThem,2);}else tell(UI[lang].notThem,2);
+}
+function escaped(kind){
+  wEsc++;FX.laugh();if(mode!=='game'||nest.length>=5)return;nest.push(kind);nestWob=1;
+  if(nest.length>=5)finish();
+}
+/* the thing falls in a curve that keeps off the child's face, into its owner's hands */
+function drop(kind,x,y,s,pts){
+  const m=F.sw*1.0,sd=x>=F.cx?1:-1,tx=clamp(Math.abs(x-F.cx)<m?F.cx+sd*rnd(m,m*1.35):x,F.sw*.45+(sd<0?40:0),W-F.sw*.45);
+  falls.push({kind,x0:x,y0:y,tx,ty:H-F.sw*.42,s:Math.max(16,s),t:0,T:clamp(Math.sqrt(Math.max(1,H-y)/H)*1.05,.55,1),pts});
+}
+function puff(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=F.sw*rnd(.8,2.4);pops.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-F.sw*.6,life:rnd(.6,1.1),c:col,s:F.sw*rnd(.07,.12),f:1,r:a});}}
+function stars(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=F.sw*rnd(1,4);pops.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-F.sw*1.5,life:rnd(.7,1.3),c:any(['#FFD84D','#FF9FB0','#9ADB78','#8FE3FF']),s:F.sw*rnd(.07,.13)});}}
+const say=(txt,b,d)=>words.push({txt,b,t:0,d}),tell=(txt,d=3)=>{news={txt,t:0,d};};
+
+/* ================= THE CROW KING ================= */
+function kingCome(){const s=F.sw*.62;king={st:'in',t:0,s,x:F.cx,y:-s*3,ty:Math.max(s*2.1,F.ny-F.sw*(height==='low'?.98:1.12)-s*.3),fill:0};FX.king();}
+function stepKing(dt){
+  const K=king;K.t+=dt;
+  if(K.st==='in'){K.y=lerp(-K.s*3,K.ty,ease(Math.min(1,K.t/1.8)));K.x=F.cx;if(K.t>1.8){K.st='hold';K.t=0;tell(UI[lang].king,9);}}
+  else if(K.st==='hold'){K.x+=(F.cx-K.x)*Math.min(1,dt*2);
+    const on=h=>Math.abs(h.x-K.x)<K.s*1.5&&Math.abs(h.y-K.y)<K.s*1.05,both=hands.filter(on).length>=2;
+    K.fill=clamp(K.fill+(both?dt/2:-dt*.35),0,1);if(both&&Math.floor(K.t*5)!==Math.floor((K.t-dt)*5))tone({f0:420+K.fill*520,dur:.08,type:'triangle',vol:.1});
+    if(K.fill>=1){K.st='win';K.t=0;score+=10;saved++;SFX.chime();stars(K.x,K.y,26);LOOT.forEach((k,i)=>setTimeout(()=>{if(state==='play')drop(k,F.cx+(i-2)*F.sw*.45,K.y,F.sw*.3,2);},i*140/SPEEDUP));
+      if(nest.length){nest.pop();nestWob=1;tell(UI[lang].kingBack,3);}else tell(UI[lang].kingWin,3);}
+    else if(K.t>9){K.st='lose';K.t=0;news=null;FX.laugh();}}
+  else{K.y-=F.sw*(1.2+K.t*4)*dt;if(K.st==='win')K.x+=F.sw*1.2*dt;if(K.y<-K.s*4){king=null;nextB=gT+.6;}}
+}
+
+/* ================= FLOW ================= */
+async function play(){
+  goFull();audio();SFX.go();$('start').hidden=true;$('end').hidden=true;
+  if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';try{await camLoad(startCam);$('toast').classList.remove('on');}catch(e){console.warn(e);toast(UI[lang].nocam,6000);}}
+  birds=[];falls=[];hearts=[];pops=[];words=[];nest=[];king=null;hands=[];prevH=[];filt={};cal=[];bh=null;news=null;
+  wave=wave0;wEnd=waveLen();wEsc=0;nextB=.4;gT=0;score=shown=saved=wrong=wrongAll=0;lastSides=[];kingDone=false;overT=0;lastRes=null;
+  $('stopx').classList.add('on');guide.reset();musicStart();
+  if(camOK)state='setup';else{F=defaultFrame();startCount();}
+}
+function startCount(){state='count';countT=tNow;lastCount=9;}
+$('play').onclick=play;$('again').onclick=play;
+$('menu').onclick=()=>{$('end').hidden=true;$('start').hidden=false;state='menu';segs();};
+$('stopx').onclick=()=>{guide.hide();if(state==='play'&&gT>10)finish(true);else quit();};
+function quit(){state='menu';musicStop();$('toast').classList.remove('on');$('stopx').classList.remove('on');$('start').hidden=false;segs();}
+function finish(early){
+  if(state!=='play')return;state='party';overT=0;king=null;news=null;$('stopx').classList.remove('on');
+  let nb=false,b=0;if(mode==='game'){b=+LS.get(bestKey(),'0')||0;nb=score>b;if(nb){LS.set(bestKey(),String(score));}}
+  lastRes={score,saved,secs:gT,wrong:wrongAll,best:Math.max(b,score),nb:nb&&b>0,mode,party:mode==='game'&&!early,wave};
+  if(lastRes.party)FX.laugh();else SFX.chime();
+}
+function fillEnd(){const u=UI[lang],R=lastRes;$('t-over').textContent=R.party?u.over:u.overP;$('final').textContent=R.score;
+  $('endsub').innerHTML='';for(const x of [u.saved(R.saved)+' · ⏱ \u2066'+fmtTime(R.secs)+'\u2069',R.mode==='game'?(R.nb?u.newBest:u.best(R.best)):'',R.wrong?u.wrong(R.wrong):''])if(x){const d=document.createElement('div');d.textContent=x;$('endsub').appendChild(d);}}
+
+function spawn(){
+  const L=level(wave),g=birds.filter(b=>!b.gone&&(b.guilty||b.faker)).length,left=wEnd-gT;
+  if(gT<nextB||king)return;
+  if(L.king&&!kingDone){if(birds.some(b=>!b.gone))return;kingDone=true;kingCome();return;}
+  if(left<CALM&&g>0){nextB=gT+.3;return;}   // the breath at the end of a wave
+  if(g>=L.max){nextB=gT+.25;return;}
+  const thief=()=>{const f=Math.random(),k=f<(L.fak||0)?'faker':f<(L.fak||0)+(L.dod||0)?'dodger':'crow',b=makeBird(k,L);if(BOT&&Math.random()<MISS)b.skip=true;return b;};
+  const b=thief();if(L.pair&&Math.random()<L.pair&&g+1<L.max)makeBird('crow',L,{side:b.hx?(b.hx>F.cx?-1:1):0});
+  const c=Math.random();if(left>CALM){if(c<(L.col||0))makeBird(Math.random()<.5?'blue':'red',L);else if(c<(L.col||0)+(L.ang||0))makeBird('angel',L);}
+  nextB=gT+L.every*rnd(.85,1.15);
+}
+function nextWave(){
+  // two or more got away in this wave: the same difficulty again instead of a harder one
+  const hold=wEsc>=2||(mode==='practice'&&!rise);wEsc=0;wEnd=gT+waveLen();kingDone=false;if(hold)return;
+  wave++;const t=UI[lang].news[wave];if(t&&!(level(wave).king&&wave>10))tell(t,3.6);
+}
+
+let sim=null;   // tests: a pretend camera person
+let last=performance.now();
+function frame(now){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000))*SPEEDUP;last=now;tNow+=dt;camFresh=camOK&&(sim?(person=sim(),true):track(now));
+  if(state==='setup'){const p=person;if(p&&camFresh){cal.push(p);if(cal.length>20)cal.shift();}
+    if(guide.update(dt,p?{x:p.nose.x,y:p.nose.y,size:p.sw,arms:p.hands.length>=2}:null,{x:0,y:0,w:W,h:H})==='done'){
+      const av=f=>cal.reduce((a,q)=>a+f(q),0)/cal.length;F=cal.length?{sw:av(q=>q.sw),cx:av(q=>q.cx),ny:av(q=>q.nose.y),sy:av(q=>q.sy)}:defaultFrame();
+      F.arm=clamp(Math.max(F.sw*1.45,...cal.flatMap(q=>q.hands.map(h=>h.arm))),F.sw*1.45,F.sw*1.85);guide.hide();startCount();}}
+  else if(state==='count'){readHands(dt);const n=3-Math.floor(tNow-countT);if(n!==lastCount){lastCount=n;if(n>0)SFX.tick();}
+    if(tNow-countT>=3){state='play';seenT=tNow;tell(UI[lang].news[Math.min(12,wave)],3.6);}}
+  else if(state==='play'){readHands(dt);
+    if(tNow-seenT<1){gT+=dt;if(gT>=wEnd&&!king)nextWave();spawn();birds=birds.filter(b=>stepBird(b,dt));if(king)stepKing(dt);else if(state==='play')touchBirds();
+      if(mode==='practice'&&gT>=mins*60)finish();}}
+  else if(state==='party'){overT+=dt;birds=birds.filter(b=>!b.gone||stepBird(b,dt));if(overT>1.6){state='over';$('end').hidden=false;fillEnd();musicStop();}}
+  stepBits(dt);render();requestAnimationFrame(frame);
+}
+const GRAT=['❤️','🥰','😍','🤗','💛','🙏'];
+function stepBits(dt){
+  falls=falls.filter(f=>{f.t+=dt;const k=f.t/f.T;if(k>=1&&!f.got){f.got=1;FX.caught(saved);const e=any(GRAT);hearts.push({e,x:f.tx,y:f.ty-F.sw*.3,x0:f.tx,y0:f.ty-F.sw*.3,t:0,pts:f.pts});if(Math.random()<.3)words.push({txt:any(UI[lang].thanks),x:f.tx,y:f.ty-F.sw*.85,t:0,d:1.1});}return f.t<f.T+.95;});
+  hearts=hearts.filter(h=>{h.t+=dt;const b=scoreSpot(),k=clamp((h.t-.35)/.75,0,1),e=k*k*(3-2*k),sd=h.x0>F.cx?1:-1;h.x=lerp(h.x0,b.x,e)+Math.sin(e*Math.PI)*F.sw*.35*sd;h.y=lerp(h.y0,b.y,e)-Math.min(1,h.t/.35)*F.sw*.25*(1-e);if(k>=1){shown+=h.pts;scoreHop=1;return false;}return true;});
+  words=words.filter(w=>(w.t+=dt)<w.d);if(news&&(news.t+=dt)>news.d)news=null;nestWob=Math.max(0,nestWob-dt*1.2);scoreHop=Math.max(0,scoreHop-dt*4);
+  pops=pops.filter(p=>(p.life-=dt)>0);for(const p of pops){p.vy+=(F?F.sw:80)*(p.f?1.5:6)*dt;if(p.f){p.vx*=1-dt*1.5;p.vy=Math.min(p.vy,F.sw*.9);}p.x+=p.vx*dt;p.y+=p.vy*dt;}
+}
+
+/* ================= DRAWING ================= */
+function drawMirrored(){const m=vmap();ctx.save();ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(video,W-m.ox-m.vw*m.s,m.oy,m.vw*m.s,m.vh*m.s);ctx.restore();}
+function bubble(txt,x,y,fs,fill='#fff',c=ctx){
+  c.save();c.font=`700 ${fs}px Fredoka,sans-serif`;c.direction=lang==='he'?'rtl':'ltr';c.textAlign='center';c.textBaseline='middle';
+  let w=c.measureText(txt).width+fs*1.3;if(w>W-20){fs*=(W-20)/w;c.font=`700 ${fs}px Fredoka,sans-serif`;w=W-20;}const h=fs*1.8;x=clamp(x,w/2+6,W-w/2-6);y=clamp(y,h/2+4,H-h/2-6);
+  c.fillStyle=INK;c.beginPath();c.roundRect(x-w/2,y-h/2+3,w,h,h/2);c.fill();c.fillStyle=fill;c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h/2);c.fill();c.stroke();c.fillStyle=INK;c.fillText(txt,x,y+1);c.restore();
+}
+function bigText(txt,x,y,fs,col='#FFD84D',sc=1){ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.font=`900 ${fs}px Grandstander,Fredoka,sans-serif`;ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=fs*.14;ctx.strokeStyle=INK;ctx.strokeText(txt,0,fs*.05);ctx.fillStyle=col;ctx.fillText(txt,0,0);ctx.restore();}
+const nestBox=()=>{const w=clamp(W*.17,128,230);return {x:12,y:58,w,h:w*.45};};
+const scoreSpot=()=>({x:W-58,y:88});
+function birdMood(b){if(b.mood)return b.mood;if(b.phew)return 'phew';if(b.kind==='blue'||b.kind==='red')return 'happy';if(b.guilty)return b.revT&&tNow-b.revT<.35?'shock':'sly';return 'angel';}
+function paintBird(b){
+  const fall=b.revT?clamp((tNow-b.revT)/.9,0,1):0,halo=(b.kind==='angel'||b.faker)&&fall<1;
+  drawBird(ctx,b.x,b.y,b.r,{pal:b.pal,mood:birdMood(b),dir:b.dir,t:b.fly,fs:b.gone?20:b.mv==='hover'?12:10,loot:b.guilty?b.loot:null,halo:halo?1:0,haloFall:b.gone&&b.kind==='angel'?Math.min(1,b.gt):fall,crest:b.kind==='red',tilt:b.gone?Math.sin(b.gt*14)*.18:0});
+}
+function drawHud(){
+  const n=nestBox();if(mode==='game'){drawNest(ctx,n.x,n.y,n.w,nest,tNow,nestWob);for(let i=0;i<wrong;i++)feather(ctx,n.x+16+i*22,n.y+n.h+14,11,.5,'#7C86B4');}
+  const fs=clamp(W*.024,20,30),y=88,txt=String(shown);ctx.save();ctx.font=`900 ${fs*1.15}px Grandstander,Fredoka,sans-serif`;const w=ctx.measureText(txt).width+fs*2.6,h=fs*1.8,x=W-12-w;ctx.translate(x+w/2,y);const z=1+scoreHop*.14;ctx.scale(z,z);
+  ctx.fillStyle=INK;ctx.beginPath();ctx.roundRect(-w/2,-h/2+3,w,h,h/2);ctx.fill();ctx.fillStyle='#fff';ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,h/2);ctx.fill();ctx.stroke();
+  ctx.textBaseline='middle';ctx.textAlign='left';ctx.direction='ltr';ctx.fillStyle=INK;ctx.fillText(txt,-w/2+fs*1.85,2);ctx.font=`${fs}px sans-serif`;ctx.fillText('❤️',-w/2+fs*.5,1);ctx.restore();
+  const small=mode==='practice'?'⏱ '+fmtTime(mins*60-gT):UI[lang].wave(wave);bubble(small,W-12,y+fs*1.75,fs*.62,'#FFF6D6');
+}
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);const u=UI[lang],live=camOK&&video.readyState>=2;
+  if(state==='menu'||state==='loading'){drawVillage(ctx,W,H,tNow);drawDemo();return;}
+  if(state==='over'&&lastRes.party){drawParty(ctx,W,H,tNow);return;}
+  if(live){drawMirrored();}else drawVillage(ctx,W,H,tNow);
+  if(state==='setup'){guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return;}
+  if(!F)return;
+  if(!live){const l=hands[0]||{x:F.cx-F.sw,y:F.sy+F.sw},r=hands[1]||{x:F.cx+F.sw,y:F.sy+F.sw},[a,b]=l.x<r.x?[l,r]:[r,l];drawReachKid(ctx,F.cx,F.sy+F.sw*1.15,F.sw,'#BFE3FF',tNow,a,b);}
+  drawHud();
+  // the owners' hands wait under each falling thing
+  for(const f of falls){const up=f.got?1-ease((f.t-f.T-.6)/.35):ease(f.t/(f.T*.6)),joy=f.got?Math.max(0,Math.sin((f.t-f.T)*9))*Math.max(0,1-(f.t-f.T)*1.6):0,s=F.sw*.4;drawOwner(ctx,f.kind,f.tx,H-s*.5,s,clamp(up,0,1),joy);
+    if(!f.got){const k=f.t/f.T,x=lerp(f.x0,f.tx,Math.min(1,k*1.35)),y=lerp(f.y0,f.ty,k*k);drawLoot(ctx,f.kind,x,y,f.s,Math.sin(k*7)*.5);}else drawLoot(ctx,f.kind,f.tx,lerp(H+s*1.4,f.ty,clamp(up,0,1))-joy*s*.4,f.s,0);}
+  for(const b of birds)if(b.gone)paintBird(b);for(const b of birds)if(!b.gone)paintBird(b);
+  if(king){const K=king;if(K.st==='win'){drawChest(ctx,K.x,K.y,K.s,tNow,0,ease(Math.min(1,K.t*3)));}else drawKing(ctx,K.x,K.y,K.s,tNow,K.fill,K.fill>.15?'shock':K.st==='lose'?'laugh':'smug',true,1);
+    if(K.st==='hold')for(const d of [-1,1]){ctx.save();ctx.globalAlpha=.55+.25*Math.sin(tNow*4);drawHandGlow(ctx,K.x+d*K.s*.95,K.y+K.s*.12,F.sw*.16,'#7DCB6B',tNow);ctx.restore();}}
+  for(const p of pops){ctx.save();ctx.globalAlpha=Math.min(1,p.life*2);if(p.f)feather(ctx,p.x,p.y,p.s,p.r+Math.sin(p.life*7)*.6,p.c);else{ctx.translate(p.x,p.y);ctx.rotate(p.life*5);sticker(ctx,starPath(p.s),p.c,2.5);}ctx.restore();}
+  for(const h of hands)drawHandGlow(ctx,h.x,h.y,handR(),'#FFD84D',tNow,0);
+  for(const h of hearts){const z=ease(Math.min(1,h.t/.25)),fs=F.sw*.42*z;ctx.save();ctx.font=`${Math.max(8,fs)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(h.e,h.x,h.y);ctx.restore();}
+  const wf=clamp(F.sw*.15,15,28);for(const w of words){const x=w.b?w.b.x:w.x,y=w.b?w.b.y-w.b.r*1.75:w.y;ctx.save();ctx.globalAlpha=Math.min(1,(w.d-w.t)*4,w.t*10);bubble(w.txt,x,y,wf,w.b?'#FFE3E8':'#E6F7DE');ctx.restore();}
+  if(state==='count'){const n=3-Math.floor(tNow-countT),k=(tNow-countT)%1;if(n>0)bigText(String(n),W/2,Math.max(150,F.ny-F.sw*1.3),Math.min(150,H*.2),'#fff',1+.25*Math.max(0,1-k*4));}
+  const nf=clamp(W*.032,18,34);
+  if(state==='play'&&tNow-seenT>=1)bubble(u.back,W/2,H-nf*1.8,nf,'#FFF3C4');
+  else if(news){ctx.save();ctx.globalAlpha=Math.min(1,news.t*5,(news.d-news.t)*4);bubble(news.txt,W/2,H-nf*1.8,nf,'#FFF3C4');ctx.restore();}
+}
+/* the start screen: a child gets a necklace back */
+function demo(c,cx,gy,s,t,sx){   // one little loop: crow comes, hand goes up, the loot falls into the owner's hands
+  const T=4.2,k=(t%T)/T,i=Math.floor(t/T),kind=LOOT[i%5],sd=i%2?-1:1,hit=.42,bx=cx+sd*s*1.75,by=gy-s*3.1,r=s*.62;
+  const e=ease(Math.min(1,k/.34)),x=lerp(cx+sd*sx,bx,e),y=by-s*.4*(1-e)+Math.sin(t*3)*s*.05,up=k<hit?ease((k-.24)/(hit-.24)):1-ease((k-.55)/.2);
+  const rest={x:cx+sd*s*.85,y:gy-s*.35},tip={x:cx+sd*s*1.3,y:by+s*.35},h={x:lerp(rest.x,tip.x,up),y:lerp(rest.y,tip.y,up)},o={x:cx-sd*s*.85,y:gy-s*.35};
+  drawReachKid(c,cx,gy,s,'#BFE3FF',t,sd<0?h:o,sd<0?o:h);
+  if(k<hit)drawBird(c,x,y,r,{t,dir:-sd,loot:kind});else{const q=(k-hit)/.35;if(q<1)drawBird(c,bx+sd*q*s*2,by-q*q*s*5,r,{t,dir:sd,mood:'shock',fs:20});}
+  if(k>hit){const f=clamp((k-hit)/.18,0,1),ox=cx+sd*s*2.15,oy=gy+s*.1,down=ease((k-.88)/.1);drawOwner(c,kind,ox,oy,s*.5,clamp((k-hit)/.08,0,1)*(1-down),k>.62?Math.max(0,Math.sin(k*40))*.5:0);
+    if(down<.5)drawLoot(c,kind,lerp(bx-sd*r,ox,f),lerp(by+r*.4,oy-s*.32,f*f),s*.34);if(k>.62&&k<.88){c.save();c.font=`${s*.6}px sans-serif`;c.textAlign='center';c.fillText('❤️',ox,oy-s*(.7+(k-.62)*4));c.restore();}}
+  drawHandGlow(c,h.x,h.y,s*.18,'#FFD84D',t);
+}
+function drawDemo(){
+  const card=$('start').getBoundingClientRect(),sideCard=card.width&&card.left>W*.45,cw=sideCard?card.left:W,top=card.width&&!sideCard?card.top:H*.97;
+  const free=Math.max(120,(sideCard?H*.95:top-8)-54),wide=!sideCard&&W>card.width*2.1,cx=sideCard?cw/2:wide?card.left/2:W/2,gy=wide||sideCard?H*.93:top-4,s=Math.min(wide?H*.13:free/4.4,(wide?card.left:cw)/6.2);
+  demo(ctx,cx,gy,s,tNow,cw*.7);
+  if(wide){const rx=(card.right+W)/2,q=Math.min(H*.1,(W-card.right)*.17);drawBird(ctx,rx+Math.sin(tNow*.8)*q,H*.3+Math.sin(tNow*1.7)*q*.3,q,{t:tNow,pal:'angel',mood:'angel',halo:1,dir:Math.cos(tNow*.8)>0?1:-1});drawBird(ctx,rx-q*1.4,H*.6+Math.sin(tNow*2)*q*.2,q*.8,{t:tNow+1,pal:'red',mood:'happy',crest:1,dir:1});drawBird(ctx,rx+q*1.4,H*.66+Math.sin(tNow*1.8)*q*.2,q*.8,{t:tNow+2,pal:'blue',mood:'happy',dir:-1});}
+}
+function icons(){
+  const [g,p]=[...document.querySelectorAll('#modes canvas')].map(c=>c.getContext('2d'));
+  g.clearRect(0,0,240,124);drawBird(g,62,66,36,{t:.1,loot:'ring'});drawNest(g,128,28,106,['falafel','necklace'],0);
+  p.clearRect(0,0,240,124);drawReachKid(p,92,122,33,'#BFE3FF',0,{x:52,y:106},{x:134,y:44});drawBird(p,186,48,30,{t:.12,dir:-1,loot:'icecream'});
+}
+
+/* ================= HOW TO PLAY ================= */
+{
+  const kid=(c,w,h,t,hand,two)=>{const s=Math.min(w*.09,h*.16),x=w/2,gy=h*.97,o=two||{x:x-(hand.x<x?-1:1)*s*.8,y:gy-s*.35};drawReachKid(c,x,gy,s,'#BFE3FF',t,hand.x<o.x?hand:o,hand.x<o.x?o:hand);drawHandGlow(c,hand.x,hand.y,s*.2,'#FFD84D',t);if(two)drawHandGlow(c,two.x,two.y,s*.2,'#FFD84D',t);return s;};
+  const go=(w,h,k,x,y)=>{const s=Math.min(w*.09,h*.16),a={x:w/2+s*.8,y:h*.97-s*.35};return {x:lerp(a.x,x,k),y:lerp(a.y,y,k)};};
+  setupHowTo({lang:()=>lang,play:()=>play(),steps:[
+    {dur:3.6,cap:{en:'A crow took something! Touch it 🖐️',he:'עורב לקח משהו! געו בו 🖐️'},draw(c,w,h,t,k){const s=Math.min(w*.09,h*.16),bx=w*.5+s*1.75,by=h*.97-s*3.05,x=lerp(w*1.15,bx,ease(k/.4)),up=ease((k-.35)/.25);kid(c,w,h,t,go(w,h,up,bx-s*.45,by+s*.4));
+      if(k<.6)drawBird(c,x,by,s*.65,{t,dir:-1,loot:'necklace'});else{const q=(k-.6)/.4;drawBird(c,bx+q*s*3,by-q*q*s*5,s*.65,{t,mood:'shock',fs:20});drawLoot(c,'necklace',bx-s*.5,by+s*.4+q*q*s*3,s*.4,q*2);}}},
+    {dur:3.2,cap:{en:'It drops back to its owner ❤️',he:'החפץ חוזר לבעלים ❤️'},draw(c,w,h,t,k){const s=Math.min(w*.2,h*.3),f=Math.min(1,k/.4),oy=h*.78;drawOwner(c,'falafel',w/2,oy,s,ease(k/.25),k>.4?Math.max(0,Math.sin(t*9))*.5:0);drawLoot(c,'falafel',w/2,lerp(h*.1,oy-s*.6,f*f),s*.62,(1-f)*.6);if(k>.45){c.font=`${s*.7}px sans-serif`;c.textAlign='center';c.fillText('❤️',w/2+s*1.3,oy-s*.4-(k-.45)*s*1.4);}}},
+    {dur:3.8,cap:{en:'These birds did nothing. Leave them alone! 😇',he:'הציפורים האלה לא עשו כלום. לא נוגעים! 😇'},draw(c,w,h,t){const r=Math.min(w*.085,h*.15);['angel','blue','red'].forEach((p,i)=>drawBird(c,w*(.22+i*.28),h*.56+Math.sin(t*3+i)*h*.03,r,{t:t+i,pal:p,mood:i?'happy':'angel',halo:i?0:1,crest:i===2,dir:1}));}},
+    {dur:3.8,cap:{en:'The Crow King: both hands up on the chest! 👑',he:'מלך העורבים: שתי ידיים למעלה על התיבה! 👑'},draw(c,w,h,t,k){const s=Math.min(w*.09,h*.14),y=h*.97-s*3.3,u=ease((k-.15)/.25),f=clamp((k-.42)/.45,0,1),gy=h*.97;drawKing(c,w/2,y,s*.85,t,f,f>.1?'shock':'smug');const hd=d=>({x:w/2+d*lerp(s*.8,s*.95,u),y:lerp(gy-s*.35,y+s*.35,u)});kid(c,w,h,t,hd(-1),hd(1));}},
+    {dur:3.6,cap:{en:'5 crows got away? The game is over',he:'5 עורבים ברחו? המשחק נגמר'},draw(c,w,h,t,k){const n=Math.min(5,Math.floor(k*7.5)),nw=Math.min(w*.6,h*1.1);drawNest(c,w/2-nw/2,h*.4,nw,['ring','falafel','watch','necklace','icecream'].slice(0,n),t,n<5?.4:0);if(n>=5){drawBird(c,w*.12,h*.55,h*.1,{t,mood:'laugh',dir:1});drawBird(c,w*.88,h*.55,h*.1,{t,mood:'laugh',dir:-1});}}}
+  ]});
+}
+window.__C=()=>({state,gT,wave,score,shown,saved,nest,birds,king,F,hands,wrongAll,W,H});window.__bird=(k,n)=>makeBird(k,level(n));window.__reach=reachable;window.__adv=(b,dt)=>{tNow+=dt;return stepBird(b,dt);};window.__clear=()=>{birds=[];hands=[];nest=[];};window.__side=wantSide;window.__drop=drop;window.__king=()=>kingCome();window.__cam=f=>{sim=f;camOK=true;};
+setLang(lang);icons();document.fonts&&document.fonts.ready.then(icons);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
