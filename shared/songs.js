@@ -362,6 +362,15 @@ export const STYLES = {
     if (i === 7 && k % 16 === 15) ev.push(['pizzicato_strings', root + 12, .16, .2, .2]);
     ev.push(['~shaker', 0, i % 2 ? .3 : .16, 0, 0]);
     if (i === 3 || i === 7) ev.push(['~bongo', i === 3 ? 300 : 340, .3, 0, 0]);
+    return ev; } },
+  /* Finish the Picture (30 Dec): a tiptoeing art-class tune — pizzicato melody (flute in the B part), bassoon steps, soft guitar, shaker */
+  sketch: { bpm: 98, play(s) {
+    const { mel, ch, root, i, sec } = at(s), ev = [], b = sec[0] === 'B';
+    if (mel != null) ev.push(b ? ['flute', mel, .13, .5, .35] : ['pizzicato_strings', [83, 88, 93].includes(mel) ? mel - 12 : mel, .3, .35, .25]);
+    if (i === 0) ev.push(['bassoon', root, .2, .24, .12]);
+    if (i === 4) ev.push(['bassoon', root + 7, .16, .2, .12]);
+    if (i === 2 || i === 6) for (const n of ch) ev.push(['acoustic_guitar_nylon', n, .09, .3, .2]);
+    if (i % 2) ev.push(['~shaker', 0, .2, 0, 0]);
     return ev; } }
 };
 export const STEPS = PLAN.length * 32;   // 256 eighth-notes = 32 bars

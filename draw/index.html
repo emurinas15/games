@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Finish the Picture · Bamboo Physio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;900&family=Fredoka:wght@500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+.stopx{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:7;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--ink);font:900 20px Fredoka,sans-serif;box-shadow:0 3px 0 var(--ink);display:none;cursor:pointer}
+.stopx.on{display:block}
+.acts{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:7;display:flex;gap:8px;flex-direction:column;align-items:flex-end}
+.acts button{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 16px;font:700 17px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.acts button:active{transform:translateY(3px);box-shadow:none}
+.acts #done{background:var(--sun)}
+.snd.cast{font-size:19px}
+.levels.modes{margin:12px 0 10px}
+.levels.modes .lv{max-width:150px}
+.levels.modes .lv canvas{width:104px;height:70px}
+.lv b{display:block;font:700 15px Fredoka,sans-serif}
+.lv small{display:block;font:600 11.5px/1.15 Fredoka,sans-serif;opacity:.75;padding:0 4px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;font:700 15px Fredoka,sans-serif}
+.hrow .seg button{padding:5px 11px}
+.btn2{display:block;margin:10px auto 0;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 18px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+#gal{width:100%;display:block;margin:4px 0 10px;border-radius:16px}
+body.casting .toast{visibility:hidden}
+@media (max-height:520px){.card{padding:10px 14px 8px}h1{font-size:26px}.sub{display:none}.btn{font-size:24px;padding:6px 0 5px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted></video>
+
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 33 C 10 20, 20 9, 34 6 C 33 20, 24 31, 8 33 Z" fill="#7DCB6B" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 30 C 17 23, 23 16, 29 11" fill="none" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/></svg><span>Bamboo Physio</span></div>
+  <div class="tr"><button class="snd cast" id="cast">📺</button><button class="snd" id="snd" aria-pressed="false">🔊</button>
+  <div class="lang"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-he" aria-pressed="false">עב</button></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<button class="stopx" id="stopx" aria-label="Stop">✕</button>
+<div class="acts"><button id="clear" hidden></button><button id="done" hidden></button><button id="skip" hidden></button></div>
+
+<div class="card home" id="start">
+  <h1 id="t-title"></h1>
+  <p class="sub" id="t-sub"></p>
+  <button class="btn" id="play"><span id="t-play"></span></button>
+  <div class="levels modes" id="modes">
+    <button class="lv" data-m="pic"><canvas width="312" height="210"></canvas><b id="t-pic"></b><small id="t-picS"></small></button>
+    <button class="lv" data-m="doodle"><canvas width="312" height="210"></canvas><b id="t-doodle"></b><small id="t-doodleS"></small></button>
+    <button class="lv" data-m="silly"><canvas width="312" height="210"></canvas><b id="t-silly"></b><small id="t-sillyS"></small></button>
+  </div>
+  <div class="hrow" id="line-row"><span id="t-line"></span><div class="seg" id="line-seg"><button data-v="exact"></button><button data-v="auto"></button></div></div>
+  <div class="hrow" id="hand-row"><span id="t-hand"></span><div class="seg" id="hand-seg" dir="ltr"><button data-v="L"></button><button data-v="alt"></button><button data-v="R"></button></div></div>
+  <div class="hrow"><span id="t-players"></span><div class="seg" id="players-seg"><button data-v="1">1</button><button data-v="2">2</button></div></div>
+  <p class="note" id="t-privacy"></p>
+  <details id="grown">
+    <summary id="t-grown"></summary>
+    <div class="g-body">
+      <div class="g-row"><span id="t-level"></span><div class="seg" id="level-seg"><button data-v="1"></button><button data-v="2"></button><button data-v="3"></button><button data-v="all"></button></div></div>
+      <div class="g-row"><span id="t-round"></span><div class="seg" id="round-seg"><button data-v="5">5</button><button data-v="10">10</button><button data-v="20">20</button></div></div>
+      <div class="g-row"><span id="t-reach"></span><div class="seg" id="reach-seg"><button data-v="s"></button><button data-v="m"></button><button data-v="l"></button></div></div>
+      <div class="g-row"><span id="t-height"></span><div class="seg" id="height-seg"><button data-v="low"></button><button data-v="mid"></button><button data-v="high"></button></div></div>
+      <div class="g-row"><span id="t-tol"></span><div class="seg" id="tol-seg"><button data-v="wide"></button><button data-v="mid"></button><button data-v="thin"></button></div></div>
+      <div class="g-row"><span id="t-secs"></span><div class="seg" id="secs-seg"><button data-v="5"></button><button data-v="10"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-dsecs"></span><div class="seg" id="dsecs-seg"><button data-v="0"></button><button data-v="5"></button><button data-v="10"></button></div></div>
+      <div class="g-row"><span id="t-music"></span><div class="seg" id="music-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-sfx"></span><div class="seg" id="sfx-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <p id="t-g1"></p><p id="t-g2"></p><p id="t-g3"></p><p id="t-g4"></p>
+      <p class="mini" id="t-legal"></p>
+    </div>
+  </details>
+</div>
+
+<div class="card" id="end" hidden>
+  <h1 id="t-over"></h1>
+  <canvas id="gal" width="800" height="330"></canvas>
+  <button class="btn" id="again"><span id="t-again"></span></button>
+  <button class="btn2" id="menu"></button>
+  <p class="note" id="t-privacy2"></p>
+</div>
+
+<script type="module">
+/* Finish the Picture — Edgar 30 Dec 2026.
+   A picture with one big simple piece missing (a dashed "cut here" line, about half the screen). The child draws the missing
+   piece in the air with a crayon that sticks to the hand, and the picture comes alive. See-through paper, the player's
+   soft shadow behind it (no camera picture on screen).
+   Modes: Complete (20 pictures; Accurate = the crayon stops and waits off the line, Auto = the crayon stays on the line),
+   Doodle (free drawing), Silly (draw anything for 5 s, the game turns it into a funny picture — silly.js, on the device only).
+   Hands: left / right / switch after every picture. 1 or 2 players (2: each draws half of the same line; in Silly one doodle
+   becomes the body and the other the head).
+   The view is zoomed to the player: the child's own reach (shoulder widths) always covers the drawing, near or far, big or small.
+   Test: ?fake (finger = hand) · ?bot (draws by itself) · &mode=pic|doodle|silly · &two · &pic=star · &hand=alt · &line=auto · &speedup=3.  Nothing is recorded or sent. */
+import {INK,$,LS,S,audio,tone,SFX,bindSound,camLoad,timeoutP,lockOn,musicStart,musicStop,goFull,sticker,starPath} from '../shared/kit.js';
+import {setupCast} from '../shared/cast.js';
+import {setupHowTo,seg as sg} from '../shared/howto.js';
+import {makeGuide} from '../shared/guide.js';
+import {drawHandGlow,twinkle} from '../notes/art.js';
+import {F,L,O,at,crayon,ptsPath,scribble,drawCrayon,critter,clamp,lerp,ease,pop} from './pen.js';
+import {PICS} from './pics.js';
+import {makeSilly,makeDuo,bbox} from './silly.js';
+
+const UI={
+ en:{title:'Finish the Picture',sub:'Draw the missing piece in the air!',play:'Play',pic:'Complete',picS:'Draw the missing piece',doodle:'Doodle',doodleS:'Draw anything you like',silly:'Silly',sillyS:'Your doodle becomes a joke',
+  line:'The line',exact:'✏️ Accurate',auto:'✨ Auto',hand:'Hand',L:'🤚 Left',R:'Right ✋',alt:'🔄 Switch',players:'Players',privacy:'The camera is used only to play. Nothing is recorded or sent.',grown:'For grown-ups',
+  level:'Pictures',lv1:'Easy',lv2:'Medium',lv3:'Hard',all:'All',round:'Pictures in a round',reach:'Size of the movement',s:'Small',m:'Medium',l:'Big',height:'Height',low:'Low',mid:'Shoulder',high:'High',tol:'How exact (Accurate)',wide:'Easy',tmid:'Medium',thin:'Strict',secs:'Silly: drawing time',dsecs:'Doodle: time per line',sec:n=>n+' s',nolim:'No limit',music:'Music',sfx:'Sound effects',on:'On',off:'Off',mute:'Sound on or off',
+  g1:'The child puts a hand on the crayon, holds for a moment and the crayon sticks to it. Then the child follows the dashed line through the air. Accurate: off the line, the crayon stops and waits, and the child comes back to that spot and goes on. Nothing is lost. Auto: the crayon stays on the line while the hand moves roughly along it.',
+  g2:'★ Switch: the crayon changes hands after every picture. Many of the lines cross the middle of the body. Size of the movement and Height decide how far and how high the child has to reach. The drawing always fits the child’s own size, near or far from the camera.',
+  g3:'★ Doodle: hold still for a second and a half and the crayon lifts. Move to a new place and hold still again to put it down. Silly: the doodle ends after 5 seconds, or when the child stops drawing. Small shakes don’t count as drawing. For slow movers choose 10 seconds or no limit.',
+  g4:'★ 2 players: each draws half of the same line and they meet in the middle. In Silly, one doodle becomes the body and the other the head. Works sitting or standing, from the belt up.',
+  legal:'A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0',
+  ready:'Getting ready…',nocam:'No camera here. Draw with your finger.',aria:'Drawing area',find:'Sit in front of the camera',wait:'The crayon is waiting…',turn:'Turn the phone sideways for 2 players',
+  takeL:'🤚 Left hand on the crayon',takeR:'Right hand on the crayon ✋',take:'Put a hand on the crayon',back:'Back to the crayon ↩',drawIt:'Draw anything!',small:'That was tiny! Try a bigger one',think:'Hmm… what could it be?',put:'Hold still to draw here',
+  next:'Next ⏭',done:'✓ Finished',clear:'🗑 New page',over:'Look what you drew!',overS:'What a silly gallery!',overD:'A masterpiece!',again:'Play again',menu:'Back',great:['Wow!','Yes!','You did it!','Beautiful!','Ta-da!']},
+ he:{title:'השלימו את הציור',sub:'ציירו באוויר את החלק החסר!',play:'שחקו',pic:'השלמה',picS:'מציירים את החלק החסר',doodle:'קשקוש',doodleS:'מציירים מה שרוצים',silly:'מצחיק',sillyS:'הקשקוש הופך לבדיחה',
+  line:'הקו',exact:'✏️ מדויק',auto:'✨ אוטומטי',hand:'יד',L:'🤚 שמאל',R:'ימין ✋',alt:'🔄 מתחלפים',players:'שחקנים',privacy:'המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.',grown:'למבוגרים',
+  level:'ציורים',lv1:'קל',lv2:'בינוני',lv3:'קשה',all:'הכול',round:'ציורים בסיבוב',reach:'גודל התנועה',s:'קטן',m:'בינוני',l:'גדול',height:'גובה',low:'נמוך',mid:'כתפיים',high:'גבוה',tol:'כמה לדייק (מדויק)',wide:'קל',tmid:'בינוני',thin:'קפדני',secs:'מצחיק: זמן לציור',dsecs:'קשקוש: זמן לכל קו',sec:n=>n+' שנ׳',nolim:'בלי הגבלה',music:'מוזיקה',sfx:'צלילים במשחק',on:'פועל',off:'כבוי',mute:'הפעלת או השתקת קול',
+  g1:'הילד מניח יד על הצבע, מחכה רגע והצבע נדבק ליד. אחר כך עוקבים באוויר אחרי הקו המקווקו. מדויק: כשיוצאים מהקו הצבע עוצר ומחכה, והילד חוזר לאותה נקודה וממשיך. שום דבר לא הולך לאיבוד. אוטומטי: הצבע נשאר על הקו כל עוד היד זזה בערך לאורכו.',
+  g2:'★ מתחלפים: הצבע עובר יד אחרי כל ציור. הרבה מהקווים חוצים את קו האמצע של הגוף. „גודל התנועה” ו„גובה” קובעים כמה רחוק וכמה גבוה צריך להגיע. הציור תמיד מותאם לגודל של הילד, קרוב או רחוק מהמצלמה.',
+  g3:'★ קשקוש: עוצרים שנייה וחצי והצבע מתרומם. זזים למקום חדש, עוצרים שוב, והוא יורד לדף. מצחיק: הקשקוש נגמר אחרי 5 שניות, או כשהילד מפסיק לצייר. רעידות קטנות לא נחשבות לציור. למי שזז לאט אפשר לבחור 10 שניות או בלי הגבלה.',
+  g4:'★ 2 שחקנים: כל אחד מצייר חצי מאותו קו ונפגשים באמצע. במצב המצחיק קשקוש אחד הופך לגוף והשני לראש. אפשר לשחק בישיבה או בעמידה, מהחגורה ומעלה.',
+  legal:'משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי הכלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0',
+  ready:'מתכוננים…',nocam:'אין כאן מצלמה. ציירו עם האצבע.',aria:'אזור הציור',find:'שבו מול המצלמה',wait:'הצבע מחכה…',turn:'סובבו את הטלפון לרוחב בשביל 2 שחקנים',
+  takeL:'🤚 יד שמאל על הצבע',takeR:'יד ימין על הצבע ✋',take:'שימו יד על הצבע',back:'חזרה לצבע ↩',drawIt:'ציירו מה שרוצים!',small:'יצא קטנטן! נסו משהו גדול יותר',think:'הממ… מה זה יכול להיות?',put:'עצרו רגע כדי לצייר כאן',
+  next:'הבא ⏭',done:'✓ סיימתי',clear:'🗑 דף חדש',over:'תראו מה ציירתם!',overS:'איזו גלריה מצחיקה!',overD:'יצירת מופת!',again:'עוד פעם',menu:'חזרה',great:['וואו!','יש!','הצלחתם!','איזה יופי!','טא-דם!']}
+};
+const pick=(k,d,a)=>{const v=LS.get(k,d);return a.includes(v)?v:d;};
+let lang=pick('bamboo-lang','en',['en','he']);
+const O_={mode:pick('dr-mode','pic',['pic','doodle','silly']),line:pick('dr-line','exact',['exact','auto']),hand:pick('dr-hand','R',['L','alt','R']),players:pick('dr-players','1',['1','2']),level:pick('dr-level','all',['1','2','3','all']),round:pick('dr-round','5',['5','10','20']),
+  reach:pick('dr-reach','m',['s','m','l']),height:pick('dr-height','mid',['low','mid','high']),tol:pick('dr-tol','mid',['wide','mid','thin']),secs:pick('dr-secs','5',['5','10','0']),dsecs:pick('dr-dsecs','0',['0','5','10'])};
+const QS=new URLSearchParams(location.search),BOT=QS.has('bot'),FAKE=BOT||QS.has('fake'),SPEEDUP=+QS.get('speedup')||1;
+if(FAKE){for(const k of ['mode','hand','line','level','round','secs','dsecs'])if(QS.get(k))O_[k]=QS.get(k);if(QS.has('two'))O_.players='2';}
+const duo=()=>O_.players==='2',doodleLimit=()=>+O_.dsecs;
+S.track='sketch';S.amb='none';
+const syncSound=bindSound(()=>UI[lang]);
+const cast=setupCast({canvas:$('c'),button:$('cast'),lang:()=>lang,sound:()=>(audio(),S),onChange:v=>document.body.classList.toggle('casting',v)});
+
+function segs(){
+  const u=UI[lang],set=(id,val,txt)=>document.querySelectorAll('#'+id+' button').forEach(b=>{if(txt)b.textContent=txt(b.dataset.v);b.setAttribute('aria-pressed',b.dataset.v===String(val));});
+  set('line-seg',O_.line,v=>u[v]);set('hand-seg',O_.hand,v=>u[v]);set('players-seg',O_.players);set('level-seg',O_.level,v=>v==='all'?u.all:u['lv'+v]);set('round-seg',O_.round);
+  set('reach-seg',O_.reach,v=>u[v]);set('height-seg',O_.height,v=>u[v]);set('tol-seg',O_.tol,v=>v==='mid'?u.tmid:u[v]);const s=v=>v==='0'?u.nolim:u.sec(v);set('secs-seg',O_.secs,s);set('dsecs-seg',O_.dsecs,s);
+  document.querySelectorAll('#modes .lv').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===O_.mode));
+  $('line-row').hidden=O_.mode!=='pic';$('hand-row').hidden=duo();
+}
+function setLang(l){
+  lang=l;LS.set('bamboo-lang',l);const u=UI[l];document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
+  for(const k of ['title','sub','play','pic','picS','doodle','doodleS','silly','sillyS','line','hand','players','privacy','grown','level','round','reach','height','tol','secs','dsecs','music','sfx','g1','g2','g3','g4','legal'])$('t-'+k).textContent=u[k];
+  $('t-privacy2').textContent=u.privacy;$('menu').textContent=u.menu;$('t-again').textContent=u.again;$('skip').textContent=u.next;$('done').textContent=u.done;$('clear').textContent=u.clear;overTitle();
+  document.title=u.title+' · Bamboo Physio';$('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');$('c').setAttribute('aria-label',u.aria);
+  segs();syncSound();cast.paint&&cast.paint();
+}
+const overTitle=()=>{$('t-over').textContent=UI[lang][O_.mode==='silly'?'overS':O_.mode==='doodle'?'overD':'over'];};
+$('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
+for(const k of ['line','hand','players','level','round','reach','height','tol','secs','dsecs'])document.querySelectorAll('#'+k+'-seg button').forEach(b=>b.onclick=()=>{O_[k]=b.dataset.v;LS.set('dr-'+k,b.dataset.v);audio();SFX.tink();segs();});
+document.querySelectorAll('#modes .lv').forEach(b=>b.onclick=()=>{O_.mode=b.dataset.m;LS.set('dr-mode',O_.mode);audio();SFX.tink();segs();});
+
+/* ================= CANVAS + PAGE ================= */
+const cv=$('c'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener('resize',resize);resize();
+/* the 1000 x 1000 page on the screen */
+const page=()=>{const u=Math.min(W/1000,H*.9/1000);return {u,x:W/2-500*u,y:H>W*1.05?Math.max(70,H*.48-500*u):H*.012};};   // the strip under it is for messages
+const toPage=(x,y)=>{const g=page();return {x:(x-g.x)/g.u,y:(y-g.y)/g.u};},toScr=(x,y)=>{const g=page();return {x:g.x+x*g.u,y:g.y+y*g.u};};
+const BOX=560,CY=490;   // the drawing area: 560 units (about half the screen), around (500, 490)
+function toast(t,ms=4000){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.tm);if(ms)toast.tm=setTimeout(()=>e.classList.remove('on'),ms);}
+
+/* ================= CAMERA: body points + a small shadow mask of the player (both on the device) ================= */
+const video=$('v');let tracker=null,raw=null,camOK=false,lastVT=-1,people=[],camFresh=false,maskOn=true,cost=0,costN=0;
+const vmap=()=>{const vw=video.videoWidth||640,vh=video.videoHeight||480,s=Math.max(W/vw,H/vh);return {vw,vh,s,ox:(W-vw*s)/2,oy:(H-vh*s)/2};};
+const small=document.createElement('canvas'),sctx=small.getContext('2d',{willReadFrequently:false});
+const MW=176;   // the shadow is only this many dots wide: soft edges, very little work
+function shrink(m){
+  try{const w=m.width,h=m.height,a=m.getAsFloat32Array(),mh=Math.round(MW*h/w),c=document.createElement('canvas');c.width=MW;c.height=mh;const g=c.getContext('2d'),im=g.createImageData(MW,mh),d=im.data;
+    const V=new Float32Array(MW*mh);for(let y=0;y<mh;y++){const r=Math.min(h-1,Math.floor((y+.5)*h/mh))*w;for(let x=0;x<MW;x++)V[y*MW+x]=a[r+Math.min(w-1,Math.floor((x+.5)*w/MW))];}
+    for(let y=0;y<mh;y++){const fade=Math.min(1,(mh-1-y)/(mh*.14)),u=Math.max(0,y-1)*MW,m0=y*MW,b=Math.min(mh-1,y+1)*MW;for(let x=0;x<MW;x++){const l=Math.max(0,x-1),r=Math.min(MW-1,x+1),v=(V[u+l]+V[u+x]+V[u+r]+V[m0+l]+V[m0+x]*2+V[m0+r]+V[b+l]+V[b+x]+V[b+r])/10,i=(m0+x)*4;d[i]=92;d[i+1]=128;d[i+2]=158;d[i+3]=255*fade*(v<.2?0:v>.8?1:(v-.2)/.6);}}   // soft edges; fades out where the camera picture ends
+    g.putImageData(im,0,0);return c;}catch(e){return null;}
+}
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+  video.srcObject=stream;await video.play();
+  const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opts=(d,k)=>({baseOptions:{modelAssetPath:`https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${k}/float16/1/pose_landmarker_${k}.task`,delegate:d},
+    runningMode:'VIDEO',numPoses:duo()?4:3,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45,outputSegmentationMasks:true});
+  let err=null;raw=null;
+  for(const [d,k] of [['GPU','lite'],['GPU','full'],['CPU','lite']]){try{raw=await timeoutP(vision.PoseLandmarker.createFromOptions(files,opts(d,k)),d==='GPU'?30000:120000);break;}catch(e){err=e;}}
+  if(!raw)throw err||new Error('model');maskOn=true;cost=costN=0;
+  // turn every mask into a small picture right away and free the big one
+  const lite={detectForVideo(img,now){const r=raw.detectForVideo(img,now),ms=(r.segmentationMasks||[]).map(m=>{const c=shrink(m);m.close();return c;});return {landmarks:r.landmarks,worldLandmarks:r.worldLandmarks,segmentationMasks:ms.length===r.landmarks.length?ms:r.landmarks.map(()=>null)};}};
+  tracker=lockOn(lite,{kind:'pose',players:()=>duo()?2:1});camOK=true;
+}
+function track(now){
+  if(!tracker||video.readyState<2||video.currentTime===lastVT)return false;lastVT=video.currentTime;
+  const k=Math.min(1,640/(video.videoWidth||640)),w=Math.round((video.videoWidth||640)*k),h=Math.round((video.videoHeight||480)*k);if(small.width!==w||small.height!==h){small.width=w;small.height=h;}
+  sctx.drawImage(video,0,0,w,h);const t0=performance.now();let res;try{res=tracker.detectForVideo(small,now);}catch(e){return false;}
+  const dt=performance.now()-t0;costN++;if(costN>12)cost+=(dt-cost)*(costN<24?.3:.06);
+  if(maskOn&&!QS.has('keepmask')&&costN>45&&cost>50){maskOn=false;raw.setOptions({outputSegmentationMasks:false}).catch(()=>{});}   // slow phone: a drawn shadow instead, so the crayon stays quick
+  const m=vmap();
+  people=(res.landmarks||[]).map((lm,i)=>{const p=lm.map(q=>({x:m.ox+(1-q.x)*m.vw*m.s,y:m.oy+q.y*m.vh*m.s,v:q.visibility??1})),sw=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),cx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2,nose=p[0].v>.4?p[0]:{x:cx,y:sy-sw*.75};
+    const hands=[[15,17,19,'L'],[16,18,20,'R']].map(([a,b,c,id])=>p[a].v<.2?null:{id,x:p[a].x*.3+p[b].x*.35+p[c].x*.35,y:p[a].y*.3+p[b].y*.35+p[c].y*.35}).filter(Boolean);
+    return {nose,sw,cx,sy,hands,pts:p,mask:maskOn?(res.segmentationMasks||[])[i]:null,map:m,ok:p[11].v>=.4&&p[12].v>=.4&&sw>4};}).filter(p=>p.ok).sort((a,b)=>a.cx-b.cx);
+  if(!duo()&&people.length>1)people=[people.reduce((a,b)=>b.sw>a.sw?b:a)];
+  return true;
+}
+const GT={en:{find:'Sit in front of the camera'},he:{find:'שבו מול המצלמה'}};
+const guide=makeGuide('reach',{},GT),guides=[makeGuide('reachLow',{},GT),makeGuide('reachLow',{},GT)];
+const lanes=()=>duo()?[{x:0,w:W/2},{x:W/2,w:W/2}]:[{x:0,w:W}];
+function personFor(k){if(!duo())return people[0]||null;if(people.length>=2)return people[k];const p=people[0];return p&&((p.cx<W/2?0:1)===k)?p:null;}
+
+/* ================= PLAYERS: zoom so that the child's reach covers the drawing ================= */
+const REACH={s:1.2,m:1.7,l:2.25},HIGH={low:.5,mid:.05,high:-.55};   // shoulder widths: how big the drawing feels / how far below the shoulders its middle is
+let players=[];
+function makePlayer(k){return {k,ref:null,hands:[],prev:[],filt:{},seenT:-9,cal:[],bot:null,p:null};}
+const homeX=k=>!duo()?500:O_.mode==='pic'?(k?830:170):(k?750:250);
+function view(P){const g=page(),R=P.ref,z=BOX*g.u/((duo()?1.75:REACH[O_.reach])*R.sw),c=toScr(homeX(P.k),CY),cy=R.sy+HIGH[O_.height]*R.sw;return {z,f:p=>({x:c.x+(p.x-R.cx)*z,y:c.y+(p.y-cy)*z}),c,cy};}
+const touches=new Map();
+cv.addEventListener('pointerdown',e=>touches.set(e.pointerId,{x:e.clientX,y:e.clientY}));
+cv.addEventListener('pointermove',e=>{if(touches.has(e.pointerId)||e.pointerType==='mouse')touches.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')touches.delete(e.pointerId);});addEventListener('pointercancel',e=>touches.delete(e.pointerId));
+function readHands(P,dt){
+  P.prev=P.hands.map(h=>({...h}));
+  if(camOK){const p=personFor(P.k);P.p=p;if(!p){P.hands=[];return;}P.seenT=tNow;if(!camFresh)return;
+    const resting=!P.pen||P.pen.st==='pick'||P.pen.st==='done';if(resting&&P.ref){const q=Math.min(1,dt*.7);P.ref.cx+=(p.cx-P.ref.cx)*q;P.ref.sy+=(p.sy-P.ref.sy)*q;P.ref.sw+=(p.sw-P.ref.sw)*q*.6;}   // the child shifted in the chair: follow slowly, never while drawing
+    const V=view(P),nh=[];
+    for(const h0 of p.hands){const h={id:h0.id,...V.f(h0)},f=P.filt[h.id];if(!f||tNow-f.t>.3){P.filt[h.id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};nh.push(h);continue;}
+      const te=Math.max(1/120,tNow-f.t),al=q=>{const r=2*Math.PI*q*te;return r/(r+1);},ad=al(1);f.dx+=((h.x-f.x)/te-f.dx)*ad;f.dy+=((h.y-f.y)/te-f.dy)*ad;const a=al(1.7+.005*Math.hypot(f.dx,f.dy));f.x+=(h.x-f.x)*a;f.y+=(h.y-f.y)*a;f.t=tNow;nh.push({id:h.id,x:f.x,y:f.y});}
+    for(const o of P.hands)if(!nh.some(h=>h.id===o.id)&&P.filt[o.id]&&tNow-P.filt[o.id].t<.25)nh.push(o);
+    P.hands=nh;
+  }else if(BOT)botHand(P,dt);
+  else{P.seenT=tNow;const L=lanes()[P.k],need=P.pen?P.pen.need:'R',q=[...touches.values()].filter(q=>!duo()||(P.k?q.x>=W/2-40:q.x<W/2+40)).slice(0,1);P.hands=q.map(t=>({id:need||'R',...t}));}
+}
+
+/* ================= SOUND ================= */
+let scr=null;
+function scratch(v){   // the crayon's scribble: soft noise that follows the speed of the hand
+  const a=S.AC;if(!a||!S.BUS.sfx)return;
+  if(!scr){const n=a.sampleRate*1.3,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*.6+(Math.random()*2-1)*.4;d[i]=l*(.55+.45*Math.sin(i/a.sampleRate*Math.PI*2*(10/1.3*1.3)));}
+    const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=2300;f.Q.value=.8;g.gain.value=0;s.connect(f);f.connect(g);g.connect(S.BUS.sfx);s.start();scr={f,g};}
+  scr.g.gain.setTargetAtTime(Math.min(.34,v*.3),a.currentTime,.05);scr.f.frequency.setTargetAtTime(1700+Math.min(1,v)*1500,a.currentTime,.06);
+}
+const FX={grab(){tone({f0:520,f1:880,dur:.1,type:'triangle',vol:.2});SFX.tink();},off(){tone({f0:420,f1:300,dur:.14,type:'sine',vol:.13});},lift(){tone({f0:700,f1:1000,dur:.09,type:'sine',vol:.12});},down(){tone({f0:420,f1:320,dur:.08,type:'triangle',vol:.18});},
+  hmm(){[196,220,185].forEach((f,i)=>tone({f0:f,f1:f*(i===1?1.12:.94),dur:.3,type:'triangle',vol:.17,at:i*.36}));},pops(){[0,.3,.7,1.15,1.6].forEach((t,i)=>{tone({f0:380+i*90,f1:760+i*130,dur:.09,type:'sine',vol:.2,at:.6+t*.8});});tone({f0:180,f1:560,dur:.26,vol:.2,at:2.25});},
+  tada(){[523,659,784,1047].forEach((f,i)=>tone({f0:f,dur:i===3?.6:.16,type:'triangle',vol:.17,at:i*.11}));}};
+
+/* ================= THE LINE ================= */
+const NS='http://www.w3.org/2000/svg';
+function samplePath(d){const e=document.createElementNS(NS,'path');e.setAttribute('d',d);const n=e.getTotalLength(),P=[];for(let s=0;s<n;s+=4){const p=e.getPointAtLength(s);P.push({x:p.x,y:p.y});}const q=e.getPointAtLength(n);P.push({x:q.x,y:q.y});return P;}
+/* two players: the left half of the line for one, the right half for the other, meeting in the middle */
+function splitLine(P,pic){
+  if(!pic.closed){const m=Math.floor(P.length/2),A=P.slice(0,m+1),B=P.slice(m).reverse();return A[0].x<=B[0].x||pic.id==='neck'?[A,B]:[B,A];}
+  const b=bbox(P),cx=b.x+b.w/2,X=[];for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];if((P[i].x<cx)!==(q.x<cx))X.push(i);}
+  X.sort((a,b)=>P[a].y-P[b].y);const t=X[0],u=X[X.length-1],go=(i,j)=>{const o=[];for(let k=(i+1)%P.length;k!==(j+1)%P.length;k=(k+1)%P.length)o.push(P[k]);return o;};
+  const A=go(t,u),B=go(u,t).reverse(),ax=A.reduce((s,p)=>s+p.x,0)/A.length,bx=B.reduce((s,p)=>s+p.x,0)/B.length;return ax<bx?[A,B]:[B,A];
+}
+
+/* a pen = one crayon for one player. st: pick (the crayon waits) → draw → done;  doodle: pick → draw ⇄ lift */
+const TOL={wide:.115,mid:.08,thin:.052};
+const COL=['#E8596A','#4F8EF0','#3E9B4F','#F08A24','#8E5BD0'];
+function newPen(P,o){P.pen={P,st:'pick',hold:0,s:0,ink:[],off:false,offT:0,on:false,t:0,last:null,from:o.from||null,bornT:tNow,...o};return P.pen;}
+const handOf=pen=>{const H=pen.P.hands;if(!H.length)return null;if(pen.need)return H.find(h=>h.id===pen.need)||null;if(pen.hid&&pen.st!=='pick'){const h=H.find(h=>h.id===pen.hid);if(h)return h;}const c=toScr(pen.x,pen.y);return H.reduce((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)<Math.hypot(b.x-c.x,b.y-c.y)?a:b);};
+function stepPen(pen,dt){
+  const h=handOf(pen),q=h?toPage(h.x,h.y):null;pen.t+=dt;pen.hand=q;let sp=0;
+  if(pen.st==='pick'){
+    if(tNow-pen.bornT<.5)return 0;
+    const near=q&&Math.hypot(q.x-pen.x,q.y-pen.y)<BOX*.13;pen.hold=clamp(pen.hold+(near?dt/.8:-dt/.5),0,1);
+    if(pen.hold>=1){pen.st='draw';pen.hid=h.id;pen.t=0;pen.last=q;pen.anchor={...q};pen.still=0;pen.idle=0;pen.inkT=0;FX.grab();burst(pen.x,pen.y,pen.col,7);}
+    return 0;
+  }
+  if(pen.st!=='draw'&&pen.st!=='lift')return 0;
+  return pen.kind==='trace'?stepTrace(pen,q,dt):stepFree(pen,q,dt);
+}
+function stepTrace(pen,q,dt){
+  if(!q){pen.last=null;pen.on=false;pen.offT+=dt;return 0;}
+  const auto=O_.line==='auto',tol=BOX*(auto?.21:TOL[O_.tol]),win=Math.ceil(tol*(auto?1.1:1.25)/4),N=pen.line.length-1,a=pen.last||q,D=Math.hypot(q.x-a.x,q.y-a.y),n=Math.min(80,Math.max(1,Math.ceil(D/(tol*.3)))),s0=pen.s;let on=false;
+  for(let i=1;i<=n;i++){const x=lerp(a.x,q.x,i/n),y=lerp(a.y,q.y,i/n);let b=-1,bd=tol;for(let j=pen.s;j<=Math.min(N,pen.s+win);j++){const e=pen.line[j],d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=j;}}
+    on=b>=0;if(on){if(b>pen.s||!pen.ink.length)pen.ink.push(auto?{...pen.line[b]}:{x,y});pen.s=Math.max(pen.s,b);if(pen.s>=N-tol*.45/4){pen.s=N;break;}}}
+  pen.last=q;if(on){const e=auto?pen.line[pen.s]:q;pen.x=e.x;pen.y=e.y;if(!pen.on)FX.down();pen.offT=0;}else{const e=pen.line[pen.s];pen.x=e.x;pen.y=e.y;if(pen.on&&pen.s>3)FX.off();pen.offT+=dt;}pen.on=on;
+  if(pen.s>=N){pen.st='done';pen.doneT=tNow;const e=pen.line[N];pen.x=e.x;pen.y=e.y;burst(e.x,e.y,pen.col,12);SFX.star();}
+  return Math.min(1.2,(pen.s-s0)*4/Math.max(dt,.008)/600);
+}
+/* free drawing (Doodle and Silly). Small shakes don't count: nothing is drawn, and the "stopped drawing" clock runs, until the hand really moves */
+const START=BOX*.055,STILL=BOX*.05;
+function stepFree(pen,q,dt){
+  const silly=pen.kind==='silly',lim=silly?+O_.secs:doodleLimit();
+  if(!q){pen.still+=dt;pen.last=null;if(pen.st==='draw'&&pen.line_&&pen.still>1.5)return endLine(pen);return 0;}
+  if(pen.st==='lift'){pen.x=q.x;pen.y=q.y;
+    if(!pen.moved){if(Math.hypot(q.x-pen.anchor.x,q.y-pen.anchor.y)>BOX*.11){pen.moved=true;pen.anchor={...q};pen.hold=0;}return 0;}
+    if(Math.hypot(q.x-pen.anchor.x,q.y-pen.anchor.y)>STILL){pen.anchor={...q};pen.hold=0;}else pen.hold+=dt/.75;
+    if(pen.hold>=1){pen.st='draw';pen.line_=null;pen.anchor={...q};pen.last=q;pen.still=0;FX.down();}return 0;}
+  pen.x=q.x;pen.y=q.y;
+  if(!pen.line_){if(Math.hypot(q.x-pen.anchor.x,q.y-pen.anchor.y)>START){pen.line_={col:pen.col,pts:[{...pen.anchor},{...q}]};(pen.lines||(pen.lines=[])).push(pen.line_);pen.inkT=0;pen.still=0;pen.sa={...q};pen.cut=2;}pen.last=q;return 0;}
+  pen.inkT+=dt;const P=pen.line_.pts,l=P[P.length-1],d=Math.hypot(q.x-l.x,q.y-l.y);if(d>4){P.push({x:lerp(l.x,q.x,.85),y:lerp(l.y,q.y,.85)});}
+  if(Math.hypot(q.x-pen.sa.x,q.y-pen.sa.y)>STILL){pen.sa={...q};pen.still=0;pen.cut=P.length;}else pen.still+=dt;
+  if(pen.still>1.5||(lim&&pen.inkT>=lim)){if(pen.still>1.5)P.length=Math.max(2,Math.min(P.length,pen.cut+1));return endLine(pen);}
+  const v=pen.last?Math.hypot(q.x-pen.last.x,q.y-pen.last.y)/Math.max(dt,.008)/900:0;pen.last=q;return Math.min(1.2,v);
+}
+function endLine(pen){const P=pen.line_.pts,len=P.reduce((a,p,i)=>i?a+Math.hypot(p.x-P[i-1].x,p.y-P[i-1].y):0,0),b=bbox(P);
+  if(pen.kind==='silly'){if(len<BOX*.35||Math.max(b.w,b.h)<BOX*.14){pen.lines=[];pen.line_=null;pen.st='pick';pen.hold=0;const s=startSpot(pen.P);pen.x=s.x;pen.y=s.y;pen.bornT=tNow;pen.small=tNow;SFX.boing();return 0;}pen.st='done';pen.doneT=tNow;FX.lift();return 0;}
+  if(len<BOX*.05)pen.lines.pop();
+  pen.st='lift';pen.moved=false;pen.hold=0;pen.anchor={x:pen.x,y:pen.y};pen.line_=null;FX.lift();if(duo())pen.col=nextCol(pen.col);return 0;}
+const nextCol=c=>COL[(COL.indexOf(c)+2)%COL.length];
+const startSpot=P=>({x:homeX(P.k)+(duo()?(P.k?-30:30):O_.hand==='L'?-70:70),y:CY+10});
+
+/* ================= GAME ================= */
+let state='menu',tNow=0,countT=0,lastCount=9,pops=[],round=[],idx=0,cur=null,gallery=[],turnHand='R',praise='',shake=0;
+function deck(){
+  if(FAKE&&QS.get('pic'))return [PICS.find(p=>p.id===QS.get('pic'))];
+  const n=+O_.round,seen=(LS.get('dr-seen','')||'').split(',');let A=PICS.filter(p=>(O_.level==='all'||p.lv===+O_.level)&&!(duo()&&p.solo)).map(p=>({p,r:Math.random()+(seen.includes(p.id)?seen.indexOf(p.id)/20+1:0)})).sort((a,b)=>a.r-b.r).map(q=>q.p);
+  const out=[];while(out.length<n)out.push(...A);return out.slice(0,n).sort((a,b)=>O_.level==='all'&&n<=A.length?a.lv-b.lv:0);
+}
+async function play(){
+  goFull();audio();SFX.go();$('start').hidden=true;$('end').hidden=true;
+  if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';try{await camLoad(startCam);$('toast').classList.remove('on');}catch(e){console.warn(e);toast(UI[lang].nocam,6000);}}
+  players=lanes().map((_,k)=>makePlayer(k));round=O_.mode==='pic'?deck():new Array(O_.mode==='silly'?+O_.round:1).fill(0);idx=0;gallery=[];pops=[];cur=null;turnHand=O_.hand==='L'?'L':'R';$('stopx').classList.add('on');
+  guide.reset();guides.forEach(g=>g.reset());
+  if(camOK)state='setup';else{players.forEach(P=>P.ref={sw:Math.min(W,H)*.17,cx:W/2,sy:H/2,ny:H*.4});startCount();}
+}
+const hideGuides=()=>{guide.hide();guides.forEach(g=>g.hide());};
+function startCount(){state='count';countT=tNow;lastCount=9;}
+function begin(){state='play';musicStart();next(true);}
+const need=()=>duo()?null:turnHand;
+function next(first){
+  if(!first){idx++;if(O_.hand==='alt'&&!duo())turnHand=turnHand==='R'?'L':'R';}
+  if(idx>=round.length)return finish();
+  if(O_.mode==='pic'){const pic=round[idx],P=samplePath(pic.d),lines=duo()?splitLine(P,pic):[P];LS.set('dr-seen',[...(LS.get('dr-seen','')||'').split(',').filter(x=>x&&x!==pic.id),pic.id].slice(-20).join(','));
+    cur={kind:'pic',pic,t0:tNow,a0:0,line:P};players.forEach((p,k)=>newPen(p,{kind:'trace',line:lines[k],x:lines[k][0].x,y:lines[k][0].y,col:duo()?(k?'#4F8EF0':pic.col):pic.col,need:need()}));}
+  else{cur={kind:O_.mode,t0:tNow,a0:0};players.forEach((p,k)=>{const s=startSpot(p);newPen(p,{kind:O_.mode,...s,col:O_.mode==='silly'?(duo()?COL[k]:COL[(idx+(Math.random()*5|0))%5]):COL[k],need:need(),lines:[]});});}
+  buttons();
+}
+function buttons(){const p=state==='play';$('skip').hidden=!(p&&cur&&cur.kind!=='doodle');$('done').hidden=$('clear').hidden=!(p&&cur&&cur.kind==='doodle');}
+function finish(){state='over';musicStop();scratch(0);SFX.chime();cur=null;$('stopx').classList.remove('on');buttons();overTitle();$('end').hidden=false;drawGallery();for(let i=0;i<30;i++)burst(200+Math.random()*600,300,COL[i%5],1);}
+function quit(){hideGuides();musicStop();scratch(0);state='menu';cur=null;$('stopx').classList.remove('on');buttons();$('end').hidden=true;$('start').hidden=false;segs();}
+$('play').onclick=play;$('again').onclick=play;$('menu').onclick=quit;$('stopx').onclick=()=>{if(gallery.length&&state==='play')finish();else quit();};
+$('skip').onclick=()=>{if(state!=='play'||!cur)return;SFX.tink();if(cur.kind==='pic'&&!cur.a0)idxSkip();else next();};
+const idxSkip=()=>next();
+$('clear').onclick=()=>{SFX.poof();players.forEach(P=>{P.pen.lines=[];if(P.pen.st==='draw'){P.pen.line_=null;P.pen.anchor=P.pen.last?{...P.pen.last}:{x:P.pen.x,y:P.pen.y};}});};
+$('done').onclick=()=>{const lines=players.flatMap(P=>P.pen.lines||[]).filter(l=>l.pts.length>2).map(l=>({col:l.col,pts:l.pts.slice()}));if(!lines.length)return quit();gallery.push({draw:c=>lines.forEach(l=>crayon(c,ptsPath(l.pts),l.col,22))});finish();};
+
+/* the end: everything they drew hangs on the wall above the card, big and still moving */
+function drawWall(){
+  const r=$('end').getBoundingClientRect(),n=gallery.length,top=62,h=r.top-top-14,big=n&&h>150;$('gal').hidden=!!big;if(!big)return;
+  let best={z:0};for(let k=1;k<=n;k++){const z=Math.min((W-24)/k,h/Math.ceil(n/k));if(z>best.z)best={z,k};}const {z,k}=best,rows=Math.ceil(n/k),y0=top+(h-rows*z)/2,m=Math.max(4,z*.03);
+  gallery.forEach((q,i)=>{const row=Math.floor(i/k),inRow=Math.min(k,n-row*k),x=(W-inRow*z)/2+(i%k)*z,y=y0+row*z,s=z-2*m;ctx.save();ctx.translate(x+z/2,y+z/2);ctx.rotate(Math.sin(i*2.3)*.025);ctx.translate(-s/2,-s/2);const p=new Path2D();p.roundRect(0,0,s,s,s*.06);ctx.fillStyle='rgba(43,33,24,.16)';ctx.save();ctx.translate(0,s*.02);ctx.fill(p);ctx.restore();sticker(ctx,p,'#fff',3);
+    if(n>5&&!q.img){const c=document.createElement('canvas');c.width=c.height=Math.ceil(s*DPR);const g=c.getContext('2d');g.scale(s*DPR/1000,s*DPR/1000);q.draw(g);q.img=c;}
+    ctx.save();ctx.beginPath();ctx.roundRect(s*.03,s*.03,s*.94,s*.94,s*.04);ctx.fillStyle='#FFFBF0';ctx.fill();ctx.clip();if(q.img)ctx.drawImage(q.img,0,0,s,s);else{ctx.scale(s/1000,s/1000);q.draw(ctx,tNow+i*1.3);}ctx.restore();ctx.restore();});
+}
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.3,v=160+Math.random()*300;pops.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-160,life:.6+Math.random()*.5,c:i%3===1?'#FFD84D':col,s:9+Math.random()*9,st:i%2});}}
+
+/* one whole picture. a = seconds since it was finished. ink(c) draws the unfinished line */
+function drawPic(c,p,t,a,ink,line){
+  p.still&&p.still(c,t,a);c.save();const m=a&&p.mv?p.mv(t,a):{};c.translate(500+(m.x||0),500+(m.y||0));c.rotate(m.r||0);c.scale(m.sx||1,m.sy||1);c.translate(-500,-500);p.back&&p.back(c,t,a);
+  if(a){const path=line||new Path2D(p.d),k=clamp(a/.75,0,1);
+    if(p.tube){c.save();if(k<1){c.lineCap='round';c.setLineDash([2400*ease(k)+.1,5000]);}L(c,path,INK,p.tube.w+18);L(c,path,p.tube.col,p.tube.w);if(p.tube.shine){c.save();c.translate(-10,-12);L(c,path,'rgba(255,255,255,.35)',9);c.restore();}c.restore();if(k<1)crayon(c,path,p.col,22);}
+    else{const ar=p.area||(p.closed?p.d:null);if(ar){const A=new Path2D(ar);scribble(c,A,{x:180,y:180,w:640,h:640},p.fill||p.col,k);}crayon(c,path,p.col,22);}
+  }else ink&&ink(c);
+  p.front&&p.front(c,t,a);c.restore();
+}
+function cutLine(c,P,from,t){   // the dashed "cut here" line, with a gentle flow in the direction to draw
+  const p=new Path2D();for(let i=from;i<P.length;i++)i===from?p.moveTo(P[i].x,P[i].y):p.lineTo(P[i].x,P[i].y);
+  c.save();c.lineCap=c.lineJoin='round';c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=30;c.stroke(p);c.setLineDash([26,25]);c.lineDashOffset=-t*26;c.strokeStyle=INK;c.lineWidth=9;c.stroke(p);c.restore();
+}
+function drawGallery(){
+  const c=$('gal'),n=gallery.length||1,cols=n===1?1:n<=5?Math.min(5,n):5,rows=Math.ceil(n/cols),z=Math.min(800/cols,n===1?420:260);c.width=800;c.height=rows*z;const g=c.getContext('2d');g.fillStyle='#FFFDF6';g.fillRect(0,0,800,c.height);
+  gallery.forEach((q,i)=>{g.save();g.translate((800-cols*z)/2+(i%cols)*z,Math.floor(i/cols)*z);g.beginPath();g.roundRect(6,6,z-12,z-12,16);g.fillStyle='#FFFBF0';g.fill();g.save();g.clip();g.scale(z/1000,z/1000);q.draw(g);g.restore();g.lineWidth=4;g.strokeStyle=INK;g.beginPath();g.roundRect(6,6,z-12,z-12,16);g.stroke();g.restore();});
+}
+
+let last=performance.now();
+const portraitDuo=()=>duo()&&H>W*1.05&&['setup','count','play'].includes(state);
+function frame(now){
+  const dt=clamp((now-last)/1000,0,.05)*SPEEDUP;last=now;tNow+=dt;camFresh=camOK&&track(now);
+  if(!portraitDuo())step(dt);else scratch(0);
+  render(dt);requestAnimationFrame(frame);
+}
+function step(dt){
+  if(state==='setup'){
+    const ob=p=>p?{x:p.nose.x,y:p.nose.y,size:p.sw,arms:p.hands.length>=2}:null;
+    players.forEach(P=>{const p=personFor(P.k);if(p){P.cal.push(p);if(P.cal.length>20)P.cal.shift();}});
+    const ok=duo()?guides.map((g,k)=>g.update(dt,ob(personFor(k)),{...lanes()[k],y:0,h:H})==='done').every(Boolean):guide.update(dt,ob(personFor(0)),{x:0,y:0,w:W,h:H})==='done';
+    if(ok){players.forEach((P,k)=>{const c=P.cal,av=f=>c.reduce((a,p)=>a+f(p),0)/c.length;P.ref=c.length?{sw:av(p=>p.sw),cx:av(p=>p.cx),sy:av(p=>p.sy)}:{sw:Math.min(W,H)*.2,cx:lanes()[k].x+lanes()[k].w/2,sy:H*.55};P.cal=[];});hideGuides();startCount();}
+  }else if(state==='count'){const n=3-Math.floor(tNow-countT);if(n!==lastCount){lastCount=n;if(n>0)SFX.tick();}players.forEach(P=>readHands(P,dt));if(tNow-countT>=3)begin();}
+  else if(state==='play'&&cur){
+    players.forEach(P=>readHands(P,dt));let v=0;
+    if(!cur.a0){players.forEach(P=>{if(cur.kind==='doodle')paletteStep(P,dt);v=Math.max(v,stepPen(P.pen,dt)||0);});
+      if(cur.kind!=='doodle'&&players.every(P=>P.pen.st==='done')){cur.a0=tNow;praise=UI[lang].great[idx%5];
+        if(cur.kind==='pic'){FX.tada();gallery.push({draw:(p=>(c,t)=>drawPic(c,p,t||1.7,t?2.7+t%60:2.7))(cur.pic)});}
+        else{const L=players.map(P=>P.pen.lines[0].pts),s=duo()?makeDuo(L[0],L[1],players[0].pen.col,players[1].pen.col):makeSilly(L[0],players[0].pen.col);cur.silly=s;gallery.push({draw:(c,t)=>s.draw(c,3.1+(t||0)%60)});FX.hmm();cur.popped=false;}}}
+    else{const a=tNow-cur.a0;if(cur.kind==='silly'){if(!cur.popped&&a>THINK){cur.popped=true;FX.pops();}if(a>THINK+8)next();}else if(a>5.4)next();}
+    scratch(v);
+  }
+}
+const THINK=1.5;
+/* doodle colours: five crayons at the top of the page. With the crayon lifted, hold it over a colour */
+const pots=()=>COL.map((c,i)=>({c,x:500+(i-2)*118,y:112}));
+function paletteStep(P,dt){if(duo())return;const pen=P.pen;if(pen.st!=='lift'||!pen.hand){P.potT=0;return;}const h=pots().find(q=>Math.hypot(q.x-pen.hand.x,q.y-pen.hand.y)<54);if(!h||h.c===pen.col){P.potT=0;return;}if(P.pot!==h.c){P.pot=h.c;P.potT=0;}P.potT+=dt;pen.hold=0;if(P.potT>.45){pen.col=h.c;pen.moved=false;pen.anchor={x:pen.x,y:pen.y};P.potT=0;FX.grab();burst(h.x,h.y,h.c,8);}}
+
+/* ?bot — a pretend hand that draws */
+function botHand(P,dt){
+  P.seenT=tNow;const pen=P.pen,g=page();if(!P.b)P.b={x:homeX(P.k),y:800,s:0,plan:null,w:0};const b=P.b;let tx=homeX(P.k)+120,ty=760;
+  if(pen&&!cur?.a0){if(pen.st==='pick'){tx=pen.x;ty=pen.y;b.s=0;b.plan=null;}
+    else if(pen.kind==='trace'&&pen.st==='draw'){const e=pen.line[Math.min(pen.line.length-1,pen.s+9)];const w=QS.has('wob')&&(tNow*0.7%1)<.25?120:9;tx=e.x+Math.sin(tNow*7)*w;ty=e.y+Math.cos(tNow*5)*w*.8;}
+    else if(pen.st==='draw'||pen.st==='lift'){if(!b.plan){const k=Math.random()*6|0,c={x:pen.x,y:pen.y},T=Math.PI*2;b.plan=Array.from({length:90},(_,i)=>{const u=i/89;return k===0?{x:c.x+130*Math.cos(u*T)-130,y:c.y+130*Math.sin(u*T)}:k===1?{x:c.x-240+u*430,y:c.y+(Math.abs((u*4)%2-1)-.5)*190}:k===2?{x:c.x-u*330,y:c.y-190*Math.sin(u*Math.PI)}:k===3?{x:c.x+(20+150*u)*Math.cos(u*T*2.4)-90,y:c.y+(20+150*u)*Math.sin(u*T*2.4)}:k===4?{x:c.x-90+90*Math.cos(u*T)*(1+.3*Math.sin(u*T*5)),y:c.y+130*Math.sin(u*T)}:{x:c.x+20*Math.sin(u*9),y:c.y-u*300};});b.s=0;}
+      b.s=Math.min(b.plan.length-1,b.s+dt*26);const e=b.plan[Math.floor(b.s)];tx=e.x;ty=e.y;if(pen.st==='lift'&&b.s>=b.plan.length-1&&pen.moved===false){tx=homeX(P.k)-150+Math.random()*2;ty=620;if(Math.hypot(b.x-tx,b.y-ty)<20)b.plan=null;}}}
+  const k=Math.min(1,dt*11);b.x+=(tx-b.x)*k;b.y+=(ty-b.y)*k;P.hands=[{id:pen?pen.need||'R':'R',x:g.x+b.x*g.u,y:g.y+b.y*g.u}];
+}
+
+/* ================= DRAWING ================= */
+let paperC=null;
+function paper(alpha=1){   // see-through paper with a few soft fibres
+  if(!paperC||paperC.w!==W||paperC.h!==H){const c=document.createElement('canvas');c.width=Math.ceil(W);c.height=Math.ceil(H);const g=c.getContext('2d');g.fillStyle='#FFFAEE';g.fillRect(0,0,W,H);let s=11;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+    for(let i=0;i<W*H/2600;i++){g.strokeStyle=`rgba(${R()>.5?'196,170,120':'255,255,255'},${.1+R()*.22})`;g.lineWidth=.6+R();const x=R()*W,y=R()*H,a=R()*6;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*7,y+Math.sin(a)*7,x+Math.cos(a+.6)*15,y+Math.sin(a+.6)*15);g.stroke();}
+    const v=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'rgba(226,196,140,0)');v.addColorStop(1,'rgba(226,196,140,.3)');g.fillStyle=v;g.fillRect(0,0,W,H);paperC=c;c.w=W;c.h=H;paperC.w=W;paperC.h=H;}
+  ctx.globalAlpha=alpha;ctx.drawImage(paperC,0,0,W,H);ctx.globalAlpha=1;
+}
+/* a simple soft figure from the body points: finger play, the setup-free test, and slow phones */
+function figure(c,J,col){const {head,l,r,le,re,lh,rh,hl,hr,sw}=J;c.save();c.fillStyle=c.strokeStyle=col;c.lineCap=c.lineJoin='round';c.beginPath();c.ellipse(head.x,head.y-sw*.06,sw*.31,sw*.39,0,0,7);c.fill();{const m={x:(l.x+r.x)/2,y:(l.y+r.y)/2};c.beginPath();c.moveTo(m.x-sw*.13,m.y-sw*.3);c.quadraticCurveTo(m.x-sw*.14,m.y-sw*.13,l.x-sw*.06*Math.sign(r.x-l.x||1),l.y+sw*.0);c.lineTo(r.x+sw*.06*Math.sign(r.x-l.x||1),r.y);c.quadraticCurveTo(m.x+sw*.14,m.y-sw*.13,m.x+sw*.13,m.y-sw*.3);c.fill();c.lineWidth=sw*.1;c.stroke();}c.lineWidth=sw*.24;c.beginPath();c.moveTo(head.x,head.y);c.lineTo((l.x+r.x)/2,(l.y+r.y)/2);c.stroke();
+  c.lineWidth=sw*.26;c.beginPath();c.moveTo(lerp(l.x,r.x,.06),l.y+sw*.13);c.lineTo(lerp(r.x,l.x,.06),r.y+sw*.13);c.lineTo(hr.x,hr.y);c.lineTo(hl.x,hl.y);c.closePath();c.stroke();c.fill();for(const [a,b,d] of [[l,le,lh],[r,re,rh]]){c.lineWidth=sw*.23;c.beginPath();c.moveTo(a.x,a.y+sw*.11);c.quadraticCurveTo(b.x,b.y,lerp(b.x,d.x,.5),lerp(b.y,d.y,.5));c.lineTo(d.x,d.y);c.stroke();c.beginPath();c.arc(d.x,d.y,sw*.15,0,7);c.fill();}c.restore();}
+const shadowC=document.createElement('canvas'),shx=shadowC.getContext('2d');
+function drawShadows(){
+  if(shadowC.width!==Math.ceil(W/2)||shadowC.height!==Math.ceil(H/2)){shadowC.width=Math.ceil(W/2);shadowC.height=Math.ceil(H/2);}
+  shx.setTransform(1,0,0,1,0,0);shx.clearRect(0,0,shadowC.width,shadowC.height);shx.setTransform(.5,0,0,.5,0,0);shx.imageSmoothingQuality='high';
+  players.forEach(P=>{if(!P.ref)return;const p=camOK?personFor(P.k)||(tNow-P.seenT<.5?P.p:null):null;
+    if(camOK&&p){const V=view(P);if(p.mask){const m=p.map,a=V.f({x:m.ox,y:m.oy}),w=m.vw*m.s*V.z,h=m.vh*m.s*V.z;shx.save();shx.translate(a.x+w,a.y);shx.scale(-1,1);shx.drawImage(p.mask,0,0,w,h);shx.restore();}
+      else{const q=i=>V.f(p.pts[i]),n=V.f(p.nose),sw=P.ref.sw*V.z,l=q(11),r=q(12),hip=(i,s)=>p.pts[i].v>.35?q(i):{x:s.x,y:s.y+sw*1.6};figure(shx,{head:n,l,r,le:q(13),re:q(14),lh:P.hands.find(h=>h.id==='L')||q(15),rh:P.hands.find(h=>h.id==='R')||q(16),hl:hip(23,l),hr:hip(24,r),sw},'#5C809E');}}
+    else if(!camOK){const g=page(),sw=BOX*g.u/(duo()?1.75:REACH[O_.reach]),c=toScr(homeX(P.k),CY),sy=c.y-HIGH[O_.height]*sw,id=P.pen?P.pen.need||'R':'R',h=P.hands[0],rest=d=>({x:c.x+d*sw*.95,y:sy+sw*1.35}),el=(s,d)=>({x:(s.x+d.x)/2+(s.x<c.x?-1:1)*sw*.16,y:(s.y+d.y)/2+sw*.22}),l={x:c.x-sw*.5,y:sy},r={x:c.x+sw*.5,y:sy},lh=h&&id==='L'?h:rest(-1),rh=h&&id==='R'?h:rest(1);
+      figure(shx,{head:{x:c.x,y:sy-sw*.62},l,r,le:el(l,lh),re:el(r,rh),lh,rh,hl:{x:c.x-sw*.4,y:sy+sw*1.7},hr:{x:c.x+sw*.4,y:sy+sw*1.7},sw},'#5C809E');}
+  });
+  ctx.globalAlpha=.3;ctx.drawImage(shadowC,0,0,W,H);ctx.globalAlpha=1;
+}
+function bubble(txt,x,y,fs,fill='#fff'){
+  ctx.save();ctx.font=`700 ${fs}px Fredoka,sans-serif`;ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';
+  let tw=ctx.measureText(txt).width;const mx=W-24-fs*1.4;let L=[txt];if(tw>mx){const w=txt.split(' '),m=Math.ceil(w.length/2);L=[w.slice(0,m).join(' '),w.slice(m).join(' ')];tw=Math.max(...L.map(q=>ctx.measureText(q).width));if(tw>mx){fs*=mx/tw;tw=mx;ctx.font=`700 ${fs}px Fredoka,sans-serif`;}}
+  const w=tw+fs*1.4,h=fs*(.65+1.25*L.length);x=clamp(x,w/2+6,W-w/2-6);y=clamp(y,h/2+4,H-h/2-8);ctx.fillStyle=INK;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2+4,w,h,Math.min(h/2,fs));ctx.fill();ctx.fillStyle=fill;ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,Math.min(h/2,fs));ctx.fill();ctx.stroke();
+  ctx.fillStyle=INK;L.forEach((q,i)=>ctx.fillText(q,x,y+1+(i-(L.length-1)/2)*fs*1.25));ctx.restore();
+}
+function bigText(txt,x,y,fs,col='#FFD84D',sc=1){ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.font=`900 ${fs}px Grandstander,Fredoka,sans-serif`;ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=fs*.14;ctx.strokeStyle=INK;ctx.fillStyle=INK;ctx.fillText(txt,0,fs*.08);ctx.strokeText(txt,0,0);ctx.fillStyle=col;ctx.fillText(txt,0,0);ctx.restore();}
+const fsz=()=>clamp(Math.min(W*.03,H*.04),16,30);
+const msgY=()=>W<760?H-104:H-Math.max(34,fsz()*1.35);
+function onPage(fn){const g=page();ctx.save();ctx.translate(g.x,g.y);ctx.scale(g.u,g.u);fn(ctx);ctx.restore();}
+function drawPen(c,pen){
+  if(pen.st==='done'&&cur.a0)return;const silly=pen.kind==='silly',lim=silly?+O_.secs:doodleLimit(),left=pen.kind!=='trace'&&lim&&pen.line_?1-pen.inkT/lim:1;let x=pen.x,y=pen.y,lift=0;
+  if(pen.st==='pick'){const k=ease((tNow-pen.bornT)/.5);y=lerp(-120,y,k);const w=1+.07*Math.sin(tNow*5);O(c,x,y,48*w,48*w,'rgba(255,255,255,.65)',0);c.save();c.setLineDash([12,13]);c.lineCap='round';c.lineWidth=7;c.strokeStyle=pen.col;c.beginPath();c.arc(x,y,54*w,tNow*.6,tNow*.6+7);c.stroke();c.restore();if(pen.hold>0){c.lineCap='round';c.lineWidth=14;c.strokeStyle='#5DB760';c.beginPath();c.arc(x,y,54*w,-Math.PI/2,-Math.PI/2+pen.hold*Math.PI*2);c.stroke();}lift=10+6*Math.sin(tNow*4);}
+  else if(pen.kind==='trace'&&!pen.on&&pen.st==='draw'){const w=1+.12*Math.sin(tNow*7);c.lineWidth=8;c.strokeStyle='#5DB760';c.beginPath();c.arc(x,y,50*w,0,7);c.stroke();lift=8;x+=Math.sin(tNow*16)*(pen.offT%1.6<.4?5:0);}
+  else if(pen.st==='lift'){lift=36;if(pen.moved){c.lineCap='round';c.lineWidth=12;c.strokeStyle='#5DB760';c.beginPath();c.arc(x,y,44,-Math.PI/2,-Math.PI/2+Math.min(1,pen.hold)*Math.PI*2);c.stroke();}}
+  const flip=(pen.hid||pen.need)==='L'?-1:1;drawCrayon(c,x,y,64,pen.col,left,lift,.62*flip);
+}
+function penInk(c,pen,w=22){if(pen.kind==='trace'){if(pen.st==='done')crayon(c,ptsPath(pen.line),pen.col,w);else if(pen.ink.length>1)crayon(c,ptsPath(pen.ink),pen.col,w);}else (pen.lines||[]).forEach(l=>crayon(c,ptsPath(l.pts),l.col,w));}
+
+function render(dt){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(state==='menu'||state==='loading'||state==='over'){paper();if(state!=='over')drawDemo();else drawWall();drawPops(dt);return;}
+  if(portraitDuo()){paper();turnPhone();return;}
+  if(state==='setup'){const live=camOK&&video.readyState>=2;if(live){const m=vmap();ctx.save();ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(video,W-m.ox-m.vw*m.s,m.oy,m.vw*m.s,m.vh*m.s);ctx.restore();}else paper();if(duo())guides.forEach((g,k)=>g.draw(ctx,{...lanes()[k],y:0,h:H},lang));else guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return;}
+  paper();drawShadows();const u=UI[lang],fs=fsz();
+  if(state==='count'){const n=3-Math.floor(tNow-countT),k=(tNow-countT)%1;if(n>0)bigText(String(n),W/2,H*.42,Math.min(150,H*.22),'#fff',1+.25*Math.max(0,1-k*4));return;}
+  if(!cur)return;const a=cur.a0?Math.max(.001,tNow-cur.a0):0;let msg='',mc='#fff';
+  onPage(c=>{
+    if(cur.kind==='pic'){const k=pop((tNow-cur.t0)/.4);c.save();c.translate(500,500);c.scale(k,k);c.translate(-500,-500);
+      drawPic(c,cur.pic,tNow,a,c=>{});
+      if(!a){players.forEach(P=>cutLine(c,P.pen.line,P.pen.s,tNow));players.forEach(P=>penInk(c,P.pen));}
+      c.restore();}
+    else if(cur.kind==='silly'&&a>THINK)cur.silly.draw(c,a-THINK);
+    else{if(cur.kind==='doodle'&&!duo())pots().forEach(q=>{const on=q.c===players[0].pen.col;O(c,q.x,q.y+34,on?46:38,on?20:16,'rgba(43,33,24,.12)',0);drawCrayon(c,q.x-(on?14:10),q.y+(on?44:38),on?62:50,q.c,.25,0,.25);});
+      const w=a?Math.sin(a*22)*7*(a/THINK):0;c.save();c.translate(w,0);players.forEach(P=>penInk(c,P.pen));c.restore();
+      if(a&&cur.kind==='silly')for(let i=0;i<3;i++){const y=130-Math.max(0,Math.sin(a*7-i*.8))*36;O(c,430+i*70,y,20,20,COL[i],7);}}
+    if(!a)players.forEach(P=>drawPen(c,P.pen));
+  });
+  if(!a)players.forEach(P=>{const pen=P.pen,wait=pen.st==='pick'||(pen.kind==='trace'&&!pen.on);P.hands.forEach(h=>{if(pen.need&&h.id!==pen.need)return;if(wait||pen.st==='lift')drawHandGlow(ctx,h.x,h.y,clamp(BOX*page().u*.05,12,34),duo()?(P.k?'#5FB7F0':'#FF9FC6'):'#FFD84D',tNow,0);});});
+  // messages: always at the bottom
+  const lost=camOK&&players.some(P=>tNow-P.seenT>1);
+  if(lost){msg=u.find;mc='#FFF3C4';}
+  else if(a){if(cur.kind==='pic'){msg=a>.9?cur.pic[lang]:'';mc='#FFF3C4';if(a<1.3)bigText(praise,W/2,H*.16,Math.min(84,H*.12,W*.13),'#FFD84D',pop(a/.3)*(1+.03*Math.sin(a*9)));}else if(cur.kind==='silly'){msg=a>THINK+1.9?cur.silly.cap[lang]:a<THINK?u.think:'';mc=a>THINK?'#FFF3C4':'#fff';}}
+  else{const P=players.find(P=>P.pen.st==='pick')||players.find(P=>P.pen.st!=='done')||players[0],pen=P.pen;
+    if(pen.small&&tNow-pen.small<2.6){msg=u.small;mc='#FFE3E8';}else if(pen.st==='pick'){msg=duo()?u.take:u['take'+pen.need];mc=pen.need==='L'?'#DDF3FF':'#FFF3C4';}
+    else if(pen.kind==='trace'){if(!pen.on&&pen.offT>.9){msg=u.back;mc='#E6F7DE';}}else if(pen.st==='draw'&&!pen.line_&&!(pen.lines||[]).length)msg=u.drawIt;else if(pen.st==='lift'&&!duo())msg=u.put;}
+  if(msg)bubble(msg,W/2,msgY(),fs,mc);
+  if(cur.kind!=='doodle'&&round.length>1){const t=(idx+1)+' / '+round.length;ctx.save();ctx.direction='ltr';const l=lang;lang='en';bubble(t,54,H-88,Math.max(14,fs*.75),'#fff');lang=l;ctx.restore();}
+  drawPops(dt);
+}
+function drawPops(dt){pops=pops.filter(p=>(p.life-=dt)>0);if(!pops.length)return;onPage(c=>pops.forEach(p=>{p.vy+=700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;c.save();c.globalAlpha=Math.min(1,p.life*2);if(p.st){c.translate(p.x,p.y);c.rotate(p.life*5);sticker(c,starPath(p.s*1.3),p.c,4);}else O(c,p.x,p.y,p.s*.8,p.s*.6,p.c,0,p.life*4);c.restore();}));}
+function turnPhone(){const cx=W/2,cy=H*.42,s=Math.min(W,H)*.22,k=(tNow%2.4)/2.4,r=-Math.PI/2*clamp((k-.3)*3,0,1);ctx.save();ctx.translate(cx,cy);ctx.rotate(r);const p=new Path2D();p.roundRect(-s*.32,-s*.58,s*.64,s*1.16,s*.12);sticker(ctx,p,'#fff',5);ctx.fillStyle='#DDF3FF';ctx.fillRect(-s*.24,-s*.46,s*.48,s*.92);ctx.restore();bubble(UI[lang].turn,W/2,H*.72,fsz());}
+
+/* the crayon draws a picture by itself: menu + how to play. k 0..1 = how much of the line, a = seconds alive */
+const lineOf=(m=>p=>m.get(p.id)||(m.set(p.id,samplePath(p.d)),m.get(p.id)))(new Map());
+function autoPic(c,p,t,k,a,hand=true){const P=lineOf(p),n=Math.floor(clamp(k,0,1)*(P.length-1));drawPic(c,p,t,a);if(!a){cutLine(c,P,n,t);if(n>0)crayon(c,ptsPath(P.slice(0,n+1)),p.col,22);const e=P[n];drawCrayon(c,e.x,e.y,66,p.col,1,k<=0?14:0);if(hand)drawHandGlow(c,e.x,e.y,28,'#FFD84D',t);}}
+const DEMO=['roof','neck','sun','present','heart','umbrella'];
+function drawDemo(){
+  const r=$('start').getBoundingClientRect(),T=7.4,i=Math.floor(tNow/T)%DEMO.length,q=tNow%T,k=ease((q-.4)/2.8),a=q>3.3?q-3.3:0,side=r.width&&W>r.width*1.9,box=side?[{x:12,y:64,w:r.left-24,h:H-80},{x:r.right+12,y:64,w:W-r.right-24,h:H-80}]:[{x:0,y:56,w:W,h:Math.max(90,(r.top||H)-62)}];
+  const put=(b,fn)=>{const z=Math.min(b.w,b.h)/1000;ctx.save();ctx.translate(b.x+b.w/2-500*z,b.y+b.h/2-500*z);ctx.scale(z,z);fn(ctx);ctx.restore();};
+  put(box[0],c=>autoPic(c,PICS.find(p=>p.id===DEMO[i]),tNow,k,a));
+  if(box[1]){const j=Math.floor(tNow/6.2);if(demoS.j!==j){demoS={j,s:makeSilly(DS[j%DS.length](),COL[j%5])};}put(box[1],c=>demoS.s.draw(c,tNow%6.2));}
+}
+let demoS={j:-1};const TT=Math.PI*2,arr=f=>Array.from({length:90},(_,i)=>{const p=f(i/89);return {x:p[0],y:p[1]};});
+const DS=[()=>arr(k=>[500+150*Math.cos(k*TT)+14*Math.sin(k*31),500+140*Math.sin(k*TT)+10*Math.cos(k*27)]),()=>arr(k=>[300+400*k,600-230*Math.sin(k*Math.PI)+8*Math.sin(k*40)]),()=>arr(k=>[250+500*k,500+(Math.abs((k*5)%2-1)-.5)*190]),()=>arr(k=>{const q=20+170*k;return [500+q*Math.cos(k*TT*2.6),500+q*Math.sin(k*TT*2.6)];}),()=>arr(k=>[500+190*Math.sin(k*TT*3.1+.4),500+150*Math.sin(k*TT*4.3)])];
+function icons(){
+  const C=[...document.querySelectorAll('#modes canvas')].map(c=>c.getContext('2d')),go=(c,x,y,z,fn)=>{c.save();c.translate(x,y);c.scale(z,z);fn(c);c.restore();};C.forEach(c=>c.clearRect(0,0,312,210));
+  go(C[0],50,-6,.225,c=>{const p=PICS.find(p=>p.id==='roof');autoPic(c,p,.5,.62,0,false);});
+  go(C[1],46,0,.21,c=>{const f=(P,q)=>crayon(c,ptsPath(P),q,34);f(arr(k=>[330+170*Math.cos(k*TT),420+170*Math.sin(k*TT)]),'#F08A24');f(arr(k=>[560+430*k,700+60*Math.sin(k*TT*2)]),'#4F8EF0');f(arr(k=>[720+90*Math.sin(k*TT*2),200+330*k]),'#3E9B4F');drawCrayon(c,720,530,100,'#8E5BD0');});
+  go(C[2],50,-10,.225,c=>makeSilly(DS[0](),'#4F8EF0',Math.random,{body:'cow',acc:'cowboy',act:'sing'}).draw(c,3));
+}
+
+/* ================= HOW TO PLAY ================= */
+{
+  const on=(c,w,h,fn)=>{const z=Math.min(w,h*.86)/1000;c.fillStyle='#FFFAEE';c.fillRect(0,0,w,h);c.save();c.translate(w/2-500*z,h-1000*z);c.scale(z,z);fn(c);c.restore();},P=id=>PICS.find(p=>p.id===id);let hs=null;
+  const kid=(c,hx,hy,left)=>{c.save();c.globalAlpha=.26;const sw=330,cx=500,sy=470,l={x:cx-165,y:sy},r={x:cx+165,y:sy},hd={x:hx,y:hy},rest=d=>({x:cx+d*300,y:sy+440}),el=(s,d)=>({x:(s.x+d.x)/2+(s.x<cx?-50:50),y:(s.y+d.y)/2+70});const lh=left?hd:rest(-1),rh=left?rest(1):hd;const k=document.createElement('canvas');k.width=k.height=500;const g=k.getContext('2d');g.scale(.5,.5);figure(g,{head:{x:cx,y:sy-205},l,r,le:el(l,lh),re:el(r,rh),lh,rh,hl:{x:cx-130,y:1020},hr:{x:cx+130,y:1020},sw},'#5C809E');c.drawImage(k,0,0,1000,1000);c.restore();};
+  setupHowTo({lang:()=>lang,play:()=>play(),steps:[
+    {dur:3.2,cap:{en:'Put your hand on the crayon and hold 🖐️',he:'שימו יד על הצבע וחכו רגע 🖐️'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('roof'),e=lineOf(p)[0],q=sg(k,0,.4),x=lerp(800,e.x,q),y=lerp(880,e.y,q);kid(c,x,y);autoPic(c,p,t,0,0,false);c.lineWidth=16;c.lineCap='round';c.strokeStyle='#5DB760';c.beginPath();c.arc(e.x,e.y,58,-Math.PI/2,-Math.PI/2+sg(k,.42,.9)*Math.PI*2);c.stroke();drawHandGlow(c,x,y,34,'#FFD84D',t);});}},
+    {dur:4.6,cap:{en:'Follow the dashed line ✏️',he:'עקבו אחרי הקו המקווקו ✏️'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('roof'),L=lineOf(p),q=sg(k,0,.72),e=L[Math.floor(q*(L.length-1))];if(k<.74)kid(c,e.x,e.y);autoPic(c,p,t,q,k>.74?(k-.74)*4.6+.2:0);});}},
+    {dur:3.8,cap:{en:'Off the line? The crayon waits for you',he:'יצאתם מהקו? הצבע מחכה לכם'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('sun'),L=lineOf(p),q=k<.35?.22*k/.35:k<.75?.22:.22+.2*(k-.75)/.25,e=L[Math.floor(q*(L.length-1))],o=k<.35||k>.75?0:Math.sin((k-.35)/.4*Math.PI);kid(c,e.x+o*170,e.y-o*90);autoPic(c,p,t,q,0,false);if(o){c.lineWidth=9;c.strokeStyle='#5DB760';c.beginPath();c.arc(e.x,e.y,56,0,7);c.stroke();}drawHandGlow(c,e.x+o*170,e.y-o*90,34,'#FFD84D',t);});}},
+    {dur:5.4,cap:{en:'Silly: draw anything and see what happens! 😂',he:'מצחיק: ציירו משהו ותראו מה קורה! 😂'},draw(c,w,h,t,k){on(c,w,h,c=>{const D=DS[0]();if(k<.32){const n=Math.floor(k/.32*88)+2,e=D[Math.min(89,n)];kid(c,e.x,e.y);crayon(c,ptsPath(D.slice(0,n)),'#4F8EF0',22);drawCrayon(c,e.x,e.y,66,'#4F8EF0',1-k*2);}else{hs=hs||makeSilly(D,'#4F8EF0',Math.random,{body:'sheep',acc:'boots',act:'sing'});hs.draw(c,(k-.32)*5.4);}});}},
+    {dur:3.8,cap:{en:'2 players: meet in the middle 🤝',he:'2 שחקנים: נפגשים באמצע 🤝'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('rainbow'),[A,B]=splitLine(lineOf(p),p),q=sg(k,.05,.65),n=Math.floor(q*(A.length-1)),m=Math.floor(q*(B.length-1));if(k>.68)return drawPic(c,p,t,(k-.68)*3.8+.1);drawPic(c,p,t,0);cutLine(c,A,n,t);cutLine(c,B,m,t);crayon(c,ptsPath(A.slice(0,n+2)),p.col,22);crayon(c,ptsPath(B.slice(0,m+2)),'#4F8EF0',22);drawCrayon(c,A[n].x,A[n].y,66,p.col,1,0,-.6);drawCrayon(c,B[m].x,B[m].y,66,'#4F8EF0');});}}
+  ]});
+}
+window.__D=()=>({state,idx,n:round.length,kind:cur&&cur.kind,pic:cur&&cur.pic&&cur.pic.id,a:cur&&cur.a0?tNow-cur.a0:0,cap:cur&&cur.silly&&cur.silly.cap,fam:cur&&cur.silly&&cur.silly.fam,pens:players.map(P=>P.pen&&{st:P.pen.st,s:P.pen.s,N:P.pen.line&&P.pen.line.length,on:P.pen.on,need:P.pen.need,x:P.pen.x,y:P.pen.y,lines:(P.pen.lines||[]).map(l=>l.pts.length),inkT:P.pen.inkT,still:P.pen.still}),cam:camOK,people:people.length,maskOn,cost,mask:!!(people[0]&&people[0].mask),gal:gallery.length});
+window.__scr=toScr;window.__line=k=>players[k].pen.line;window.__cam=(fn)=>{camOK=true;tracker={detectForVideo:fn};};
+setLang(lang);icons();document.fonts&&document.fonts.ready.then(icons);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
