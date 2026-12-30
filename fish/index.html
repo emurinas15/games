@@ -399,7 +399,7 @@ async function play(){goFull();
   if(!camTried&&!BOT){
     camTried=true;msg('ready');state='ready';
     try{tracker=await camLoad(()=>startFaceTracker(video));camOK=true;mode='camera';}
-    catch(e){mode='finger';msg('');const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000);}
+    catch(e){camTried=false;mode='finger';msg('');const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000);}
   } else mode=camOK&&!BOT?'camera':'finger';
   guide.reset();
   if(mode==='finger'){state='count';countT=tNow;} else {state='ready';msg('');}

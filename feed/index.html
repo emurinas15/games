@@ -126,6 +126,7 @@ body.casting .toast{visibility:hidden}
    animals in the corners) · 5–8 moving animals: up and down, side to side, wavy, anywhere in the top third.
    Pose tracking sees only the upper body (from the front the knees and feet are hidden), so the game doesn't check
    kneeling vs. bear stance — the grown-up decides. Nothing is recorded or sent. */
+import {openCam,makeTracker} from '../shared/device.js';
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,camLoad,timeoutP,fmtTime,lockOn} from '../shared/kit.js';
 import {goFull} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
@@ -291,16 +292,14 @@ const video=$('v');
 let tracker=null,camOK=false,lastVT=-1,person=null,camFresh=false;
 const vmap=()=>{const vw=video.videoWidth||640,vh=video.videoHeight||480,s=Math.max(W/vw,H/vh);return {vw,vh,s,ox:(W-vw*s)/2,oy:(H-vh*s)/2};};
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
-  video.srcObject=stream;await video.play();
+  await openCam(video,{w:1280,h:720});
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const opts=(d,k)=>({baseOptions:{modelAssetPath:`https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${k}/float16/1/pose_landmarker_${k}.task`,delegate:d},
     runningMode:'VIDEO',numPoses:3,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});
   let err=null;
   for(const [d,k] of [['GPU','full'],['GPU','lite'],['CPU','lite']])   // full first: an unusual pose (on all fours) needs the better model
-  {try{tracker=await timeoutP(vision.PoseLandmarker.createFromOptions(files,opts(d,k)),d==='GPU'?30000:120000);break;}catch(e){err=e;}}
+  {try{tracker=await makeTracker(vision.PoseLandmarker,files,opts(d,k));break;}catch(e){err=e;}}
   if(!tracker)throw err||new Error('model');
   tracker=lockOn(tracker,{kind:'pose',players:()=>1});   // follow only the child, never a grown-up behind
   camOK=true;

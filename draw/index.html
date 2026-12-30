@@ -93,6 +93,7 @@ body.casting .toast{visibility:hidden}
    becomes the body and the other the head).
    The view is zoomed to the player: the child's own reach (shoulder widths) always covers the drawing, near or far, big or small.
    Test: ?fake (finger = hand) · ?bot (draws by itself) · &mode=pic|doodle|silly · &two · &pic=star · &hand=alt · &line=auto · &speedup=3.  Nothing is recorded or sent. */
+import {openCam,makeTracker} from '../shared/device.js';
 import {INK,$,LS,S,audio,tone,SFX,bindSound,camLoad,timeoutP,lockOn,musicStart,musicStop,goFull,sticker,starPath} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,seg as sg} from '../shared/howto.js';
@@ -178,15 +179,13 @@ function shrink(m){
     g.putImageData(im,0,0);return c;}catch(e){return null;}
 }
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
-  video.srcObject=stream;await video.play();
+  await openCam(video,{w:1280,h:720});
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const opts=(d,k)=>({baseOptions:{modelAssetPath:`https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${k}/float16/1/pose_landmarker_${k}.task`,delegate:d},
     runningMode:'VIDEO',numPoses:duo()?4:3,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45,outputSegmentationMasks:true});
   let err=null;raw=null;
-  for(const [d,k] of [['GPU','lite'],['GPU','full'],['CPU','lite']]){try{raw=await timeoutP(vision.PoseLandmarker.createFromOptions(files,opts(d,k)),d==='GPU'?30000:120000);break;}catch(e){err=e;}}
+  for(const [d,k] of [['GPU','lite'],['GPU','full'],['CPU','lite']]){try{raw=await makeTracker(vision.PoseLandmarker,files,opts(d,k));break;}catch(e){err=e;}}
   if(!raw)throw err||new Error('model');maskOn=true;cost=costN=0;
   // turn every mask into a small picture right away and free the big one
   const lite={detectForVideo(img,now){const r=raw.detectForVideo(img,now),ms=(r.segmentationMasks||[]).map(m=>{const c=shrink(m);m.close();return c;});return {landmarks:r.landmarks,worldLandmarks:r.worldLandmarks,segmentationMasks:ms.length===r.landmarks.length?ms:r.landmarks.map(()=>null)};}};

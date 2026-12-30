@@ -109,6 +109,7 @@ body.casting .toast{visibility:hidden}
    to the score. Innocent birds (blue, red, crows with a halo) must be left alone. Every 20 s one new thing. Game mode: over when
    5 crows got away. Practice mode: nothing to lose, 1–5 minutes. Weights switch: slower crows, gentler rise.
    Test: ?fake (finger = hand) · ?bot plays itself (&miss=.3) · &speedup=4 · &lv=9 · &mode=practice · &lag=1.  Nothing is recorded or sent. */
+import {openCam,makeTracker} from '../shared/device.js';
 import {INK,$,LS,S,audio,tone,noise,SFX,bindSound,sticker,starPath,camLoad,timeoutP,fmtTime,lockOn,goFull,musicStart,musicStop} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {openTvSync,tvDefault} from '../shared/tvsync.js';
@@ -242,15 +243,13 @@ const FX={
 const video=$('v');let tracker=null,camOK=false,lastVT=-1,person=null,camFresh=false;
 const vmap=()=>{const vw=video.videoWidth||640,vh=video.videoHeight||480,s=Math.max(W/vw,H/vh);return {vw,vh,s,ox:(W-vw*s)/2,oy:(H-vh*s)/2};};
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
-  video.srcObject=stream;await video.play();
+  await openCam(video,{w:1280,h:720});
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const opts=(d,k)=>({baseOptions:{modelAssetPath:`https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${k}/float16/1/pose_landmarker_${k}.task`,delegate:d},
     runningMode:'VIDEO',numPoses:4,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});
   let err=null;
-  for(const [d,k] of [['GPU','lite'],['GPU','full'],['CPU','lite']]){try{tracker=await timeoutP(vision.PoseLandmarker.createFromOptions(files,opts(d,k)),d==='GPU'?30000:120000);break;}catch(e){err=e;}}
+  for(const [d,k] of [['GPU','lite'],['GPU','full'],['CPU','lite']]){try{tracker=await makeTracker(vision.PoseLandmarker,files,opts(d,k));break;}catch(e){err=e;}}
   if(!tracker)throw err||new Error('model');
   tracker=lockOn(tracker,{kind:'pose',players:()=>1});camOK=true;   // follow only the player, never a grown-up behind
 }

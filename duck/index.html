@@ -147,6 +147,7 @@ details[open] summary::after{content:" ▴"}
 </div>
 
 <script type="module">
+import {openCam,makeTracker,guardAudio} from '../shared/device.js';
 import {loadSamples,playSample,SONG_NOTES} from '../shared/kit.js';
 import {goFull} from '../shared/kit.js';
 import {lockOn,camLoad,timeoutP} from '../shared/kit.js';
@@ -225,7 +226,7 @@ document.querySelectorAll('#tilt-seg button').forEach(b=>b.onclick=()=>{tiltSize
 let AC=null;
 let SPLASH_BUF=null;
 function loadSplash(a){fetch('../shared/sfx/splash.mp3').then(r=>r.arrayBuffer()).then(b=>a.decodeAudioData(b)).then(d=>{SPLASH_BUF=d;}).catch(()=>{});}
-function audio(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(AC&&!BUS.master){makeBuses(AC);loadSamples(AC,SONG_NOTES.pond);loadSplash(AC);} if(AC&&AC.state==='suspended')AC.resume(); return AC;}
+function audio(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(AC&&!BUS.master){makeBuses(AC);loadSamples(AC,SONG_NOTES.pond);loadSplash(AC);} if(AC){guardAudio(AC);if(AC.state!=='running')AC.resume().catch(()=>{});} return AC;}
 /* 2 Dec (Edgar): the first tap anywhere unlocks the sound (phones block sound that starts after the camera loads) */
 {const evs=['pointerdown','touchend','keydown','click'],go=()=>{const a=audio();if(!a)return;try{const b=a.createBuffer(1,1,22050),src=a.createBufferSource();src.buffer=b;src.connect(a.destination);src.start(0);}catch(e){}
   const done=()=>{if(a.state==='running')evs.forEach(e=>document.removeEventListener(e,go,true));};if(a.state==='running')done();else a.resume().then(done).catch(()=>{});};
@@ -359,7 +360,6 @@ function pondAmb(a,B){
 }
 function pondStart(){MU.nat={stop:pondAmb(AC,BUS.pond)};}
 function pondStop(){MU.nat.stop();MU.nat=null;}
-document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(MU.on)AC.resume();});
 
 /* sound controls (speaker button + grown-ups settings), remembered on this device */
 function segSet(id,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(val)));}
@@ -580,14 +580,12 @@ let rawRoll=0;
 
 async function startCamera(){
   camTried=true;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
-  video.srcObject=stream;await video.play();
+  await openCam(video,{w:640,h:480});
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const opts=(delegate)=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate},runningMode:'VIDEO',numFaces:3});
-  try{tracker=await timeoutP(vision.FaceLandmarker.createFromOptions(files,opts('GPU')),30000);}
-  catch(e){tracker=await vision.FaceLandmarker.createFromOptions(files,opts('CPU'));}
+  try{tracker=await makeTracker(vision.FaceLandmarker,files,opts('GPU'));}
+  catch(e){tracker=await makeTracker(vision.FaceLandmarker,files,opts('CPU'));}
   tracker=lockOn(tracker,{kind:'face',players:1});   // 23 Nov: follow only the child's face, never a grown-up behind
   camOK=true;
 }
@@ -678,7 +676,7 @@ async function play(){goFull();
   if(!camTried){
     msg(UI[lang].ready);state='ready';
     try{await camLoad(startCamera);mode='camera';}
-    catch(e){mode='finger';msg('');const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000);}
+    catch(e){camTried=false;mode='finger';msg('');const t=$('toast');t.textContent=UI[lang].nocam;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000);}
   } else mode=camOK?'camera':'finger';
   guide.reset();
   if(mode==='finger')beginCount(); else {state='ready';msg('');}

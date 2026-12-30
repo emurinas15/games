@@ -17,7 +17,8 @@
      music is quieter and the background sounds are off, so only one thing is heard at a time.
 
    API (game side)
-     import { SEE, setupSee } from '../shared/see.js';
+     import { guardAudio } from './device.js';
+import { SEE, setupSee } from '../shared/see.js';
      setupSee({ onChange })        adds the rows to Settings; onChange() after any change (re-apply sound levels)
      SEE.on, SEE.guide             booleans
      SEE.color, SEE.rgb            favourite colour '#hex' and 'r,g,b'
@@ -75,9 +76,8 @@ export const SEE = {
 /* ---------- sound: own little audio context (works next to any game's mixer) ---------- */
 const muted = () => { const b = document.getElementById('snd'); return b && b.getAttribute('aria-pressed') === 'true'; };
 let AC = null;
-function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; }
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } guardAudio(AC); if (AC.state !== 'running') AC.resume().catch(() => {}); return AC; }
 addEventListener('pointerdown', () => { if (SEE.talk) ac(); }, true);
-document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
 const B = { pan: 0, u: 0, at: -1e9, next: 0 };
 function beep(pan, u) {
   const a = ac(); if (!a) return; const t = a.currentTime + .01, f = 420 + u * 520;

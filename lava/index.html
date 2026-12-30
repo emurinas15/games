@@ -121,6 +121,7 @@ body.casting .msg,body.casting .count,body.casting .lvl,body.casting .hud{visibi
 </div>
 
 <script type="module">
+import {openCam,closeCam,makeTracker} from '../shared/device.js';
 import {INK,$,LS,S,audio,tone,noise,SFX,musicStart,musicStop,bindSound,ell,sticker,starPath,drawRoom} from '../shared/kit.js';
 import {goFull} from '../shared/kit.js';
 import {camLoad,timeoutP} from '../shared/kit.js';
@@ -381,7 +382,7 @@ function standing(p){ // -> {rock,glass,q,lava,any}
 
 /* ================= CAMERA TRACKING (on device) ================= */
 const video=$('v');
-let tracker=null,stream=null,camOK=false,lastVT=-1;
+let tracker=null,camOK=false,lastVT=-1;
 const proc=document.createElement('canvas'),pctx=proc.getContext('2d',{willReadFrequently:true});
 const cutA=document.createElement('canvas'),cutB=document.createElement('canvas'),cutC=document.createElement('canvas');
 let maskA=null,maskB=null,maskC=null,maskU=null;const mC=document.createElement('canvas');
@@ -400,10 +401,7 @@ function fakeTracker(){
     return {landmarks:L,segmentationMasks:M};}};
 }
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});}
-  catch(e){if(e&&e.name==='NotAllowedError')throw e;stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
-  video.srcObject=stream;await video.play();
+  await openCam(video,{w:1280,h:720,facing});
   if(!tracker&&/[?&]fake/.test(location.search))tracker=fakeTracker();   // test hook: two pretend children
   if(!tracker){
     let vision,files;
@@ -415,12 +413,12 @@ async function startCam(){
       runningMode:'VIDEO',numPoses:4,minPoseDetectionConfidence:.35,minPosePresenceConfidence:.35,minTrackingConfidence:.35,outputSegmentationMasks:m});
     let lastErr=null;
     for(const [d,m,k] of [['GPU',true,'full'],['GPU',true],['CPU',true],['GPU',false],['CPU',false]]){
-      try{tracker=await timeoutP(vision.PoseLandmarker.createFromOptions(files,opts(d,m,k)),d==='GPU'?30000:120000);break;}catch(e){lastErr=e;console.warn('tracker',d,m,e);}}
+      try{tracker=await makeTracker(vision.PoseLandmarker,files,opts(d,m,k));break;}catch(e){lastErr=e;console.warn('tracker',d,m,e);}}
     if(!tracker){const e=new Error('model');e.cause=lastErr;throw e;}
   }
   camOK=true;
 }
-function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}camOK=false;}
+function stopCam(){closeCam();camOK=false;}
 const DEMO_L=[[.27,.5],[.73,.5],[.95,.96],[.05,.96]],DEMO_P=[[.1,.4],[.9,.4],[1.03,.8],[-.03,.8]];
 function videoRect(){
   if(!(mode==='camera'&&camOK)&&!setupMode){vr={ox:0,oy:0,w:W,h:H,mirror:false};return;}

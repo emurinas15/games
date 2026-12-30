@@ -3,6 +3,7 @@
    playroom backgrounds and on-device face tracking. Nothing is recorded or sent. */
 
 import { STYLES, styleNotes } from './songs.js';
+import { openCam, makeTracker, guardAudio } from './device.js';   // 30 Dec: camera, tracking and sound recover by themselves
 export const INK = '#2b2118';
 export const $ = id => document.getElementById(id);
 export const LS = {
@@ -24,7 +25,7 @@ export const S = {
 export function audio() {
   if (!S.AC) { try { S.AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
   if (!S.BUS.master) { makeBuses(S.AC); loadSamples(S.AC, SONG_NOTES[S.track] || (STYLES[S.track] ? styleNotes(S.track) : {})); }
-  if (S.AC.state === 'suspended') S.AC.resume();
+  guardAudio(S.AC); if (S.AC.state !== 'running') S.AC.resume().catch(() => {});
   return S.AC;
 }
 /* 2 Dec (Edgar): games started silent — the sound engine was first made after the camera loaded (outside the tap), and phones
@@ -52,7 +53,7 @@ export function applyGains(now) {
   const set = (n, v) => { n.gain.cancelScheduledValues(t); if (now) n.gain.setValueAtTime(v, t); else n.gain.setTargetAtTime(v, t, .08); };
   set(B.master, S.soundOn ? 1 : 0); set(B.sfx, S.sfxOn ? 1 : 0); set(B.music, S.musicOn ? .205 * (S.musicVol ?? 1) * (S.musicK ?? 1) : 0); set(B.amb, S.ambOn ? .6 * (S.ambVol ?? 1) * (S.ambK ?? 1) : 0);
 }
-document.addEventListener('visibilitychange', () => { if (!S.AC) return; if (document.hidden) S.AC.suspend(); else if (S.mu.on) S.AC.resume(); });
+/* pausing in the background and waking up again: device.js */
 
 /* simple effect voice */
 export function tone({ f0 = 440, f1 = f0, dur = .15, type = 'sine', vol = .25, at = 0, filter = null, q = 1 }) {
@@ -676,14 +677,12 @@ export function lockOn(tracker, o = {}) {
 
 /* ======================= CAMERA / FACE TRACKING ======================= */
 export async function startFaceTracker(video, extra = {}) {   // extra: more FaceLandmarker options, e.g. {outputFaceBlendshapes:true} (Peekaboo Masks)
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-  video.srcObject = stream; await video.play();
+  await openCam(video, { w: 640, h: 480 });
   const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: d }, runningMode: 'VIDEO', numFaces: 3, ...extra });   // 23 Nov: look for 3 faces, lockOn keeps the player's
-  let t; try { t = await timeoutP(vision.FaceLandmarker.createFromOptions(files, opts('GPU')), 30000); }
-  catch (e) { t = await vision.FaceLandmarker.createFromOptions(files, opts('CPU')); }
+  let t; try { t = await makeTracker(vision.FaceLandmarker, files, opts('GPU')); }
+  catch (e) { t = await makeTracker(vision.FaceLandmarker, files, opts('CPU')); }
   return lockOn(t, { kind: 'face', players: 1 });
 }
 export function coverMap(video, W, H) { const vw = video.videoWidth || 640, vh = video.videoHeight || 480, s = Math.max(W / vw, H / vh); return { vw, vh, s, ox: (W - vw * s) / 2, oy: (H - vh * s) / 2 }; }
@@ -701,14 +700,12 @@ export function drawMirroredVideo(c, video, W, H) {
 
 /* ======================= CAMERA / BODY (POSE) TRACKING ======================= */
 export async function startPoseTracker(video, opt = {}) {   // opt.numPoses: 2 for side-by-side games (Spider Swat 2 players)
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-  video.srcObject = stream; await video.play();
+  await openCam(video, { w: 640, h: 480 });
   const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: d }, runningMode: 'VIDEO', numPoses: (opt.numPoses || 1) + 2 });   // 23 Nov: 2 extra, lockOn keeps the player(s)
-  let t; try { t = await timeoutP(vision.PoseLandmarker.createFromOptions(files, opts('GPU')), 30000); }
-  catch (e) { t = await vision.PoseLandmarker.createFromOptions(files, opts('CPU')); }
+  let t; try { t = await makeTracker(vision.PoseLandmarker, files, opts('GPU')); }
+  catch (e) { t = await makeTracker(vision.PoseLandmarker, files, opts('CPU')); }
   return lockOn(t, { kind: 'pose', players: opt.players || opt.numPoses || 1 });
 }
 /* every person the tracker sees -> an array of point functions like poseFrame's (null if the frame failed) */
