@@ -94,11 +94,10 @@ body.casting .toast{visibility:hidden}
    The view is zoomed to the player: the child's own reach (shoulder widths) always covers the drawing, near or far, big or small.
    Test: ?fake (finger = hand) · ?bot (draws by itself) · &mode=pic|doodle|silly · &two · &pic=star · &hand=alt · &line=auto · &speedup=3.  Nothing is recorded or sent. */
 import {openCam,makeTracker} from '../shared/device.js';
-import {INK,$,LS,S,audio,tone,SFX,bindSound,camLoad,timeoutP,lockOn,musicStart,musicStop,goFull,sticker,starPath} from '../shared/kit.js';
+import {INK,$,LS,S,audio,tone,SFX,bindSound,camLoad,timeoutP,lockOn,loadSamples,playSample,musicStart,musicStop,goFull,sticker,starPath} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,seg as sg} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
-import {drawHandGlow,twinkle} from '../notes/art.js';
 import {F,L,O,at,crayon,ptsPath,scribble,drawCrayon,critter,clamp,lerp,ease,pop} from './pen.js';
 import {PICS} from './pics.js';
 import {makeSilly,makeDuo,bbox} from './silly.js';
@@ -107,24 +106,24 @@ const UI={
  en:{title:'Finish the Picture',sub:'Draw the missing piece in the air!',play:'Play',pic:'Complete',picS:'Draw the missing piece',doodle:'Doodle',doodleS:'Draw anything you like',silly:'Silly',sillyS:'Your doodle becomes a joke',
   line:'The line',exact:'✏️ Accurate',auto:'✨ Auto',hand:'Hand',L:'🤚 Left',R:'Right ✋',alt:'🔄 Switch',players:'Players',privacy:'The camera is used only to play. Nothing is recorded or sent.',grown:'For grown-ups',
   level:'Pictures',lv1:'Easy',lv2:'Medium',lv3:'Hard',all:'All',round:'Pictures in a round',reach:'Size of the movement',s:'Small',m:'Medium',l:'Big',height:'Height',low:'Low',mid:'Shoulder',high:'High',tol:'How exact (Accurate)',wide:'Easy',tmid:'Medium',thin:'Strict',secs:'Silly: drawing time',dsecs:'Doodle: time per line',sec:n=>n+' s',nolim:'No limit',music:'Music',sfx:'Sound effects',on:'On',off:'Off',mute:'Sound on or off',
-  g1:'The child puts a hand on the crayon, holds for a moment and the crayon sticks to it. Then the child follows the dashed line through the air. Accurate: off the line, the crayon stops and waits, and the child comes back to that spot and goes on. Nothing is lost. Auto: the crayon stays on the line while the hand moves roughly along it.',
+  g1:'The crayon is always in the child’s hand. The child brings it to the circle, holds for a moment, and then follows the dashed line through the air. On the line the crayon grows and glows, and a ring around it fills up. Accurate: off the line the drawing stops, and a circle marks the spot to come back to. Nothing is lost. Auto: the line draws itself while the hand moves roughly along it.',
   g2:'★ Switch: the crayon changes hands after every picture. Many of the lines cross the middle of the body. Size of the movement and Height decide how far and how high the child has to reach. The drawing always fits the child’s own size, near or far from the camera.',
   g3:'★ Doodle: hold still for a second and a half and the crayon lifts. Move to a new place and hold still again to put it down. Silly: the doodle ends after 5 seconds, or when the child stops drawing. Small shakes don’t count as drawing. For slow movers choose 10 seconds or no limit.',
   g4:'★ 2 players: each draws half of the same line and they meet in the middle. In Silly, one doodle becomes the body and the other the head. Works sitting or standing, from the belt up.',
   legal:'A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0',
   ready:'Getting ready…',nocam:'No camera here. Draw with your finger.',aria:'Drawing area',find:'Sit in front of the camera',wait:'The crayon is waiting…',turn:'Turn the phone sideways for 2 players',
-  takeL:'🤚 Left hand on the crayon',takeR:'Right hand on the crayon ✋',take:'Put a hand on the crayon',back:'Back to the crayon ↩',drawIt:'Draw anything!',small:'That was tiny! Try a bigger one',think:'Hmm… what could it be?',put:'Hold still to draw here',
+  takeL:'🤚 Left hand: crayon to the circle',takeR:'Right hand: crayon to the circle ✋',take:'Bring the crayon to the circle',back:'Back to the circle ↩',drawIt:'Draw anything!',small:'That was tiny! Try a bigger one',think:'Hmm… what could it be?',put:'Hold still to draw here',
   next:'Next ⏭',done:'✓ Finished',clear:'🗑 New page',over:'Look what you drew!',overS:'What a silly gallery!',overD:'A masterpiece!',again:'Play again',menu:'Back',great:['Wow!','Yes!','You did it!','Beautiful!','Ta-da!']},
  he:{title:'השלימו את הציור',sub:'ציירו באוויר את החלק החסר!',play:'שחקו',pic:'השלמה',picS:'מציירים את החלק החסר',doodle:'קשקוש',doodleS:'מציירים מה שרוצים',silly:'מצחיק',sillyS:'הקשקוש הופך לבדיחה',
   line:'הקו',exact:'✏️ מדויק',auto:'✨ אוטומטי',hand:'יד',L:'🤚 שמאל',R:'ימין ✋',alt:'🔄 מתחלפים',players:'שחקנים',privacy:'המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.',grown:'למבוגרים',
   level:'ציורים',lv1:'קל',lv2:'בינוני',lv3:'קשה',all:'הכול',round:'ציורים בסיבוב',reach:'גודל התנועה',s:'קטן',m:'בינוני',l:'גדול',height:'גובה',low:'נמוך',mid:'כתפיים',high:'גבוה',tol:'כמה לדייק (מדויק)',wide:'קל',tmid:'בינוני',thin:'קפדני',secs:'מצחיק: זמן לציור',dsecs:'קשקוש: זמן לכל קו',sec:n=>n+' שנ׳',nolim:'בלי הגבלה',music:'מוזיקה',sfx:'צלילים במשחק',on:'פועל',off:'כבוי',mute:'הפעלת או השתקת קול',
-  g1:'הילד מניח יד על הצבע, מחכה רגע והצבע נדבק ליד. אחר כך עוקבים באוויר אחרי הקו המקווקו. מדויק: כשיוצאים מהקו הצבע עוצר ומחכה, והילד חוזר לאותה נקודה וממשיך. שום דבר לא הולך לאיבוד. אוטומטי: הצבע נשאר על הקו כל עוד היד זזה בערך לאורכו.',
+  g1:'הצבע תמיד ביד של הילד. מביאים אותו אל העיגול, מחכים רגע, ואז עוקבים באוויר אחרי הקו המקווקו. על הקו הצבע גדל וזוהר, וטבעת סביבו מתמלאת. מדויק: כשיוצאים מהקו הציור נעצר, ועיגול מסמן לאן לחזור. שום דבר לא הולך לאיבוד. אוטומטי: הקו מצטייר מעצמו כל עוד היד זזה בערך לאורכו.',
   g2:'★ מתחלפים: הצבע עובר יד אחרי כל ציור. הרבה מהקווים חוצים את קו האמצע של הגוף. „גודל התנועה” ו„גובה” קובעים כמה רחוק וכמה גבוה צריך להגיע. הציור תמיד מותאם לגודל של הילד, קרוב או רחוק מהמצלמה.',
   g3:'★ קשקוש: עוצרים שנייה וחצי והצבע מתרומם. זזים למקום חדש, עוצרים שוב, והוא יורד לדף. מצחיק: הקשקוש נגמר אחרי 5 שניות, או כשהילד מפסיק לצייר. רעידות קטנות לא נחשבות לציור. למי שזז לאט אפשר לבחור 10 שניות או בלי הגבלה.',
   g4:'★ 2 שחקנים: כל אחד מצייר חצי מאותו קו ונפגשים באמצע. במצב המצחיק קשקוש אחד הופך לגוף והשני לראש. אפשר לשחק בישיבה או בעמידה, מהחגורה ומעלה.',
   legal:'משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי הכלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0',
   ready:'מתכוננים…',nocam:'אין כאן מצלמה. ציירו עם האצבע.',aria:'אזור הציור',find:'שבו מול המצלמה',wait:'הצבע מחכה…',turn:'סובבו את הטלפון לרוחב בשביל 2 שחקנים',
-  takeL:'🤚 יד שמאל על הצבע',takeR:'יד ימין על הצבע ✋',take:'שימו יד על הצבע',back:'חזרה לצבע ↩',drawIt:'ציירו מה שרוצים!',small:'יצא קטנטן! נסו משהו גדול יותר',think:'הממ… מה זה יכול להיות?',put:'עצרו רגע כדי לצייר כאן',
+  takeL:'🤚 יד שמאל: הצבע אל העיגול',takeR:'יד ימין: הצבע אל העיגול ✋',take:'הביאו את הצבע אל העיגול',back:'חזרה לעיגול ↩',drawIt:'ציירו מה שרוצים!',small:'יצא קטנטן! נסו משהו גדול יותר',think:'הממ… מה זה יכול להיות?',put:'עצרו רגע כדי לצייר כאן',
   next:'הבא ⏭',done:'✓ סיימתי',clear:'🗑 דף חדש',over:'תראו מה ציירתם!',overS:'איזו גלריה מצחיקה!',overD:'יצירת מופת!',again:'עוד פעם',menu:'חזרה',great:['וואו!','יש!','הצלחתם!','איזה יופי!','טא-דם!']}
 };
 const pick=(k,d,a)=>{const v=LS.get(k,d);return a.includes(v)?v:d;};
@@ -167,40 +166,29 @@ const toPage=(x,y)=>{const g=page();return {x:(x-g.x)/g.u,y:(y-g.y)/g.u};},toScr
 const BOX=560,CY=490;   // the drawing area: 560 units (about half the screen), around (500, 490)
 function toast(t,ms=4000){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.tm);if(ms)toast.tm=setTimeout(()=>e.classList.remove('on'),ms);}
 
-/* ================= CAMERA: body points + a small shadow mask of the player (both on the device) ================= */
-const video=$('v');let tracker=null,raw=null,camOK=false,lastVT=-1,people=[],camFresh=false,maskOn=true,cost=0,costN=0;
+/* ================= CAMERA: body points only (on the device) ================= */
+const video=$('v');let tracker=null,raw=null,camOK=false,lastVT=-1,people=[],camFresh=false;
 const vmap=()=>{const vw=video.videoWidth||640,vh=video.videoHeight||480,s=Math.max(W/vw,H/vh);return {vw,vh,s,ox:(W-vw*s)/2,oy:(H-vh*s)/2};};
 const small=document.createElement('canvas'),sctx=small.getContext('2d',{willReadFrequently:false});
-const MW=176;   // the shadow is only this many dots wide: soft edges, very little work
-function shrink(m){
-  try{const w=m.width,h=m.height,a=m.getAsFloat32Array(),mh=Math.round(MW*h/w),c=document.createElement('canvas');c.width=MW;c.height=mh;const g=c.getContext('2d'),im=g.createImageData(MW,mh),d=im.data;
-    const V=new Float32Array(MW*mh);for(let y=0;y<mh;y++){const r=Math.min(h-1,Math.floor((y+.5)*h/mh))*w;for(let x=0;x<MW;x++)V[y*MW+x]=a[r+Math.min(w-1,Math.floor((x+.5)*w/MW))];}
-    for(let y=0;y<mh;y++){const fade=Math.min(1,(mh-1-y)/(mh*.14)),u=Math.max(0,y-1)*MW,m0=y*MW,b=Math.min(mh-1,y+1)*MW;for(let x=0;x<MW;x++){const l=Math.max(0,x-1),r=Math.min(MW-1,x+1),v=(V[u+l]+V[u+x]+V[u+r]+V[m0+l]+V[m0+x]*2+V[m0+r]+V[b+l]+V[b+x]+V[b+r])/10,i=(m0+x)*4;d[i]=92;d[i+1]=128;d[i+2]=158;d[i+3]=255*fade*(v<.2?0:v>.8?1:(v-.2)/.6);}}   // soft edges; fades out where the camera picture ends
-    g.putImageData(im,0,0);return c;}catch(e){return null;}
-}
 async function startCam(){
   await openCam(video,{w:1280,h:720});
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const opts=(d,k)=>({baseOptions:{modelAssetPath:`https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${k}/float16/1/pose_landmarker_${k}.task`,delegate:d},
-    runningMode:'VIDEO',numPoses:duo()?4:3,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45,outputSegmentationMasks:true});
+    runningMode:'VIDEO',numPoses:duo()?4:3,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});
   let err=null;raw=null;
   for(const [d,k] of [['GPU','lite'],['GPU','full'],['CPU','lite']]){try{raw=await makeTracker(vision.PoseLandmarker,files,opts(d,k));break;}catch(e){err=e;}}
-  if(!raw)throw err||new Error('model');maskOn=true;cost=costN=0;
-  // turn every mask into a small picture right away and free the big one
-  const lite={detectForVideo(img,now){const r=raw.detectForVideo(img,now),ms=(r.segmentationMasks||[]).map(m=>{const c=shrink(m);m.close();return c;});return {landmarks:r.landmarks,worldLandmarks:r.worldLandmarks,segmentationMasks:ms.length===r.landmarks.length?ms:r.landmarks.map(()=>null)};}};
-  tracker=lockOn(lite,{kind:'pose',players:()=>duo()?2:1});camOK=true;
+  if(!raw)throw err||new Error('model');
+  tracker=lockOn(raw,{kind:'pose',players:()=>duo()?2:1});camOK=true;
 }
 function track(now){
   if(!tracker||video.readyState<2||video.currentTime===lastVT)return false;lastVT=video.currentTime;
   const k=Math.min(1,640/(video.videoWidth||640)),w=Math.round((video.videoWidth||640)*k),h=Math.round((video.videoHeight||480)*k);if(small.width!==w||small.height!==h){small.width=w;small.height=h;}
-  sctx.drawImage(video,0,0,w,h);const t0=performance.now();let res;try{res=tracker.detectForVideo(small,now);}catch(e){return false;}
-  const dt=performance.now()-t0;costN++;if(costN>12)cost+=(dt-cost)*(costN<24?.3:.06);
-  if(maskOn&&!QS.has('keepmask')&&costN>45&&cost>50){maskOn=false;raw.setOptions({outputSegmentationMasks:false}).catch(()=>{});}   // slow phone: a drawn shadow instead, so the crayon stays quick
+  sctx.drawImage(video,0,0,w,h);let res;try{res=tracker.detectForVideo(small,now);}catch(e){return false;}
   const m=vmap();
   people=(res.landmarks||[]).map((lm,i)=>{const p=lm.map(q=>({x:m.ox+(1-q.x)*m.vw*m.s,y:m.oy+q.y*m.vh*m.s,v:q.visibility??1})),sw=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),cx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2,nose=p[0].v>.4?p[0]:{x:cx,y:sy-sw*.75};
     const hands=[[15,17,19,'L'],[16,18,20,'R']].map(([a,b,c,id])=>p[a].v<.2?null:{id,x:p[a].x*.3+p[b].x*.35+p[c].x*.35,y:p[a].y*.3+p[b].y*.35+p[c].y*.35}).filter(Boolean);
-    return {nose,sw,cx,sy,hands,pts:p,mask:maskOn?(res.segmentationMasks||[])[i]:null,map:m,ok:p[11].v>=.4&&p[12].v>=.4&&sw>4};}).filter(p=>p.ok).sort((a,b)=>a.cx-b.cx);
+    return {nose,sw,cx,sy,hands,pts:p,bottom:m.oy+m.vh*m.s,ok:p[11].v>=.4&&p[12].v>=.4&&sw>4};}).filter(p=>p.ok).sort((a,b)=>a.cx-b.cx);
   if(!duo()&&people.length>1)people=[people.reduce((a,b)=>b.sw>a.sw?b:a)];
   return true;
 }
@@ -259,13 +247,23 @@ function splitLine(P,pic){
 const TOL={wide:.115,mid:.08,thin:.052};
 const COL=['#E8596A','#4F8EF0','#3E9B4F','#F08A24','#8E5BD0'];
 function newPen(P,o){P.pen={P,st:'pick',hold:0,s:0,ink:[],off:false,offT:0,on:false,t:0,last:null,from:o.from||null,bornT:tNow,...o};return P.pen;}
-const handOf=pen=>{const H=pen.P.hands;if(!H.length)return null;if(pen.need)return H.find(h=>h.id===pen.need)||null;if(pen.hid&&pen.st!=='pick'){const h=H.find(h=>h.id===pen.hid);if(h)return h;}const c=toScr(pen.x,pen.y);return H.reduce((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)<Math.hypot(b.x-c.x,b.y-c.y)?a:b);};
+/* the crayon lives in the player's hand, always. P.cr = where it is now (page units): it glides after the hand between camera frames, and hops over when the hands switch */
+function carry(P,dt){
+  const pen=P.pen,H=P.hands,cr=P.cr||(P.cr={x:0,y:0,v:0,id:null,hop:0,sw:0,ang:0});let h=null;
+  if(pen&&pen.need)h=H.find(h=>h.id===pen.need)||null;
+  else if(H.length){const c=pen?toScr(pen.x,pen.y):{x:0,y:0},d=h=>Math.hypot(h.x-c.x,h.y-c.y);h=H.find(h=>h.id===cr.id)||null;const o=H.find(h=>h.id!==cr.id);
+    if(!h&&(!cr.id||tNow-cr.seen>.6||!pen||pen.st==='pick'))h=o;else if(h&&o&&pen&&pen.st==='pick'&&d(o)<d(h)*.6){cr.sw+=dt;if(cr.sw>.4)h=o;}else cr.sw=0;}
+  if(!h){cr.v=Math.max(0,cr.v-dt/.35);cr.on=false;return;}
+  const q=toPage(h.x,h.y);cr.seen=tNow;cr.on=true;if(cr.id!==h.id){if(cr.id&&cr.v>.3)cr.hop=1;else{cr.x=q.x;cr.y=q.y;}cr.id=h.id;cr.sw=0;}
+  cr.v=Math.min(1,cr.v+dt/.2);cr.hop=Math.max(0,cr.hop-dt/.45);const k=1-Math.exp(-dt/(cr.hop?.11:.04));cr.x+=(q.x-cr.x)*k;cr.y+=(q.y-cr.y)*k;
+}
+const handOf=pen=>{const c=pen.P.cr;return c&&c.on&&!c.hop?c:null;};
 function stepPen(pen,dt){
-  const h=handOf(pen),q=h?toPage(h.x,h.y):null;pen.t+=dt;pen.hand=q;let sp=0;
+  const h=handOf(pen),q=h?{x:h.x,y:h.y}:null;pen.t+=dt;pen.hand=q;const live=pen.st==='draw'&&(pen.kind==='trace'?pen.on:!!pen.line_&&pen.still<.35);pen.glow=clamp((pen.glow||0)+(live?dt/.18:-dt/.25),0,1);
   if(pen.st==='pick'){
     if(tNow-pen.bornT<.5)return 0;
     const near=q&&Math.hypot(q.x-pen.x,q.y-pen.y)<BOX*.13;pen.hold=clamp(pen.hold+(near?dt/.8:-dt/.5),0,1);
-    if(pen.hold>=1){pen.st='draw';pen.hid=h.id;pen.t=0;pen.last=q;pen.anchor={...q};pen.still=0;pen.idle=0;pen.inkT=0;FX.grab();burst(pen.x,pen.y,pen.col,7);}
+    if(pen.hold>=1){pen.st='draw';pen.hid=h.id;pen.t=0;pen.last=q;pen.anchor={...q};pen.still=0;pen.idle=0;pen.inkT=0;FX.grab();mark(pen,pen.x,pen.y);burst(pen.x,pen.y,pen.col,7);}
     return 0;
   }
   if(pen.st!=='draw'&&pen.st!=='lift')return 0;
@@ -276,10 +274,16 @@ function stepTrace(pen,q,dt){
   const auto=O_.line==='auto',tol=BOX*(auto?.21:TOL[O_.tol]),win=Math.ceil(tol*(auto?1.1:1.25)/4),N=pen.line.length-1,a=pen.last||q,D=Math.hypot(q.x-a.x,q.y-a.y),n=Math.min(80,Math.max(1,Math.ceil(D/(tol*.3)))),s0=pen.s;let on=false;
   for(let i=1;i<=n;i++){const x=lerp(a.x,q.x,i/n),y=lerp(a.y,q.y,i/n);let b=-1,bd=tol;for(let j=pen.s;j<=Math.min(N,pen.s+win);j++){const e=pen.line[j],d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=j;}}
     on=b>=0;if(on){if(b>pen.s||!pen.ink.length)pen.ink.push(auto?{...pen.line[b]}:{x,y});pen.s=Math.max(pen.s,b);if(pen.s>=N-tol*.45/4){pen.s=N;break;}}}
-  pen.last=q;if(on){const e=auto?pen.line[pen.s]:q;pen.x=e.x;pen.y=e.y;if(!pen.on)FX.down();pen.offT=0;}else{const e=pen.line[pen.s];pen.x=e.x;pen.y=e.y;if(pen.on&&pen.s>3)FX.off();pen.offT+=dt;}pen.on=on;
-  if(pen.s>=N){pen.st='done';pen.doneT=tNow;const e=pen.line[N];pen.x=e.x;pen.y=e.y;burst(e.x,e.y,pen.col,12);SFX.star();}
+  pen.last=q;if(on){const e=auto?pen.line[pen.s]:q;pen.x=e.x;pen.y=e.y;if(!pen.on&&pen.offT>.12){FX.grab();mark(pen,pen.x,pen.y);}pen.offT=0;stepNotes(pen,N);}else{const e=pen.line[pen.s];pen.x=e.x;pen.y=e.y;if(pen.on&&pen.s>3)FX.off();pen.offT+=dt;}pen.on=on;
+  if(pen.s>=N){pen.st='done';pen.doneT=tNow;const e=pen.line[N];pen.x=e.x;pen.y=e.y;mark(pen,e.x,e.y,1.6);burst(e.x,e.y,pen.col,14);SFX.star();}
   return Math.min(1.2,(pen.s-s0)*4/Math.max(dt,.008)/600);
 }
+/* "you're on the right track": a ring opens where the crayon hits the mark, the crayon pops bigger, and the line climbs a little xylophone scale */
+let rings=[];
+function mark(pen,x,y,s=1){pen.hitT=tNow;rings.push({x,y,t:tNow,col:pen.col,s});}
+const SCALE=[72,74,76,77,79,81,83,84];
+function stepNotes(pen,N){const n=Math.floor(pen.s/N*SCALE.length);if(n<=(pen.noteN||0))return;pen.noteN=n;const m=SCALE[Math.min(n,SCALE.length)-1];if(!(S.AC&&S.BUS.sfx&&playSample(S.AC,'xylophone',m,S.AC.currentTime+.01,.5,S.BUS.sfx,1.2)))tone({f0:440*Math.pow(2,(m-69)/12),dur:.22,type:'triangle',vol:.14});
+  for(let i=0;i<3;i++)pops.push({x:pen.x,y:pen.y,vx:(Math.random()-.5)*220,vy:-120-Math.random()*160,life:.55,c:i?pen.col:'#FFD84D',s:7+Math.random()*4,st:i===0?1:0});}
 /* free drawing (Doodle and Silly). Small shakes don't count: nothing is drawn, and the "stopped drawing" clock runs, until the hand really moves */
 const START=BOX*.055,STILL=BOX*.05;
 function stepFree(pen,q,dt){
@@ -311,9 +315,9 @@ function deck(){
   const out=[];while(out.length<n)out.push(...A);return out.slice(0,n).sort((a,b)=>O_.level==='all'&&n<=A.length?a.lv-b.lv:0);
 }
 async function play(){
-  goFull();audio();SFX.go();$('start').hidden=true;$('end').hidden=true;
+  goFull();audio();SFX.go();try{loadSamples(S.AC,{xylophone:SCALE});}catch(e){}$('start').hidden=true;$('end').hidden=true;
   if(!camOK&&!FAKE){toast(UI[lang].ready,0);state='loading';try{await camLoad(startCam);$('toast').classList.remove('on');}catch(e){console.warn(e);toast(UI[lang].nocam,6000);}}
-  players=lanes().map((_,k)=>makePlayer(k));round=O_.mode==='pic'?deck():new Array(O_.mode==='silly'?+O_.round:1).fill(0);idx=0;gallery=[];pops=[];cur=null;turnHand=O_.hand==='L'?'L':'R';$('stopx').classList.add('on');
+  players=lanes().map((_,k)=>makePlayer(k));round=O_.mode==='pic'?deck():new Array(O_.mode==='silly'?+O_.round:1).fill(0);idx=0;gallery=[];pops=[];rings=[];cur=null;turnHand=O_.hand==='L'?'L':'R';$('stopx').classList.add('on');
   guide.reset();guides.forEach(g=>g.reset());
   if(camOK)state='setup';else{players.forEach(P=>P.ref={sw:Math.min(W,H)*.17,cx:W/2,sy:H/2,ny:H*.4});startCount();}
 }
@@ -379,9 +383,9 @@ function step(dt){
     players.forEach(P=>{const p=personFor(P.k);if(p){P.cal.push(p);if(P.cal.length>20)P.cal.shift();}});
     const ok=duo()?guides.map((g,k)=>g.update(dt,ob(personFor(k)),{...lanes()[k],y:0,h:H})==='done').every(Boolean):guide.update(dt,ob(personFor(0)),{x:0,y:0,w:W,h:H})==='done';
     if(ok){players.forEach((P,k)=>{const c=P.cal,av=f=>c.reduce((a,p)=>a+f(p),0)/c.length;P.ref=c.length?{sw:av(p=>p.sw),cx:av(p=>p.cx),sy:av(p=>p.sy)}:{sw:Math.min(W,H)*.2,cx:lanes()[k].x+lanes()[k].w/2,sy:H*.55};P.cal=[];});hideGuides();startCount();}
-  }else if(state==='count'){const n=3-Math.floor(tNow-countT);if(n!==lastCount){lastCount=n;if(n>0)SFX.tick();}players.forEach(P=>readHands(P,dt));if(tNow-countT>=3)begin();}
+  }else if(state==='count'){const n=3-Math.floor(tNow-countT);if(n!==lastCount){lastCount=n;if(n>0)SFX.tick();}players.forEach(P=>{readHands(P,dt);carry(P,dt);});if(tNow-countT>=3)begin();}
   else if(state==='play'&&cur){
-    players.forEach(P=>readHands(P,dt));let v=0;
+    players.forEach(P=>{readHands(P,dt);carry(P,dt);});let v=0;
     if(!cur.a0){players.forEach(P=>{if(cur.kind==='doodle')paletteStep(P,dt);v=Math.max(v,stepPen(P.pen,dt)||0);});
       if(cur.kind!=='doodle'&&players.every(P=>P.pen.st==='done')){cur.a0=tNow;praise=UI[lang].great[idx%5];
         if(cur.kind==='pic'){FX.tada();gallery.push({draw:(p=>(c,t)=>drawPic(c,p,t||1.7,t?2.7+t%60:2.7))(cur.pic)});}
@@ -413,20 +417,44 @@ function paper(alpha=1){   // see-through paper with a few soft fibres
     const v=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'rgba(226,196,140,0)');v.addColorStop(1,'rgba(226,196,140,.3)');g.fillStyle=v;g.fillRect(0,0,W,H);paperC=c;c.w=W;c.h=H;paperC.w=W;paperC.h=H;}
   ctx.globalAlpha=alpha;ctx.drawImage(paperC,0,0,W,H);ctx.globalAlpha=1;
 }
-/* a simple soft figure from the body points: finger play, the setup-free test, and slow phones */
-function figure(c,J,col){const {head,l,r,le,re,lh,rh,hl,hr,sw}=J;c.save();c.fillStyle=c.strokeStyle=col;c.lineCap=c.lineJoin='round';c.beginPath();c.ellipse(head.x,head.y-sw*.06,sw*.31,sw*.39,0,0,7);c.fill();{const m={x:(l.x+r.x)/2,y:(l.y+r.y)/2};c.beginPath();c.moveTo(m.x-sw*.13,m.y-sw*.3);c.quadraticCurveTo(m.x-sw*.14,m.y-sw*.13,l.x-sw*.06*Math.sign(r.x-l.x||1),l.y+sw*.0);c.lineTo(r.x+sw*.06*Math.sign(r.x-l.x||1),r.y);c.quadraticCurveTo(m.x+sw*.14,m.y-sw*.13,m.x+sw*.13,m.y-sw*.3);c.fill();c.lineWidth=sw*.1;c.stroke();}c.lineWidth=sw*.24;c.beginPath();c.moveTo(head.x,head.y);c.lineTo((l.x+r.x)/2,(l.y+r.y)/2);c.stroke();
-  c.lineWidth=sw*.26;c.beginPath();c.moveTo(lerp(l.x,r.x,.06),l.y+sw*.13);c.lineTo(lerp(r.x,l.x,.06),r.y+sw*.13);c.lineTo(hr.x,hr.y);c.lineTo(hl.x,hl.y);c.closePath();c.stroke();c.fill();for(const [a,b,d] of [[l,le,lh],[r,re,rh]]){c.lineWidth=sw*.23;c.beginPath();c.moveTo(a.x,a.y+sw*.11);c.quadraticCurveTo(b.x,b.y,lerp(b.x,d.x,.5),lerp(b.y,d.y,.5));c.lineTo(d.x,d.y);c.stroke();c.beginPath();c.arc(d.x,d.y,sw*.15,0,7);c.fill();}c.restore();}
-const shadowC=document.createElement('canvas'),shx=shadowC.getContext('2d');
+/* the player's shadow: one soft figure from the body points. Every point glides (no jumps), the edges are blurred,
+   legs show only when the camera really sees them, and what isn't seen fades away instead of being cut off */
+function figure(c,J,col){
+  const {head,l,r,le,re,lh,rh,hl,hr,kl,kr,al,ar,sw}=J,w=J.w||{},m={x:(l.x+r.x)/2,y:(l.y+r.y)/2},g=Math.sign(r.x-l.x||1);c.save();c.fillStyle=c.strokeStyle=col;c.lineCap=c.lineJoin='round';
+  c.beginPath();c.ellipse(head.x,head.y-sw*.06,sw*.29,sw*.37,Math.atan2(head.x-m.x,m.y-head.y)*.6,0,7);c.fill();
+  c.lineWidth=sw*.23;c.beginPath();c.moveTo(head.x,head.y);c.lineTo(m.x,m.y);c.stroke();
+  if(kl)for(const [h,k,a] of [[hl,kl,al],[hr,kr,ar]]){c.globalAlpha=w.knee;c.lineWidth=sw*.34;c.beginPath();c.moveTo(h.x,h.y);c.lineTo(k.x,k.y);c.stroke();c.globalAlpha=w.leg;c.lineWidth=sw*.25;c.beginPath();c.moveTo(k.x,k.y);c.lineTo(a.x,a.y);c.stroke();c.lineWidth=sw*.2;c.beginPath();c.moveTo(a.x,a.y+sw*.05);c.lineTo(a.x+(h===hr?g:-g)*sw*.12,a.y+sw*.12);c.stroke();}
+  c.globalAlpha=1;c.lineWidth=sw*.2;c.beginPath();c.moveTo(m.x-g*sw*.1,m.y-sw*.24);c.quadraticCurveTo(m.x-g*sw*.16,m.y-sw*.08,l.x+g*sw*.05,l.y+sw*.05);c.quadraticCurveTo(lerp(l.x,hl.x,.5)+g*sw*.1,lerp(l.y,hl.y,.55),hl.x,hl.y);c.lineTo(hr.x,hr.y);c.quadraticCurveTo(lerp(r.x,hr.x,.5)-g*sw*.1,lerp(r.y,hr.y,.55),r.x-g*sw*.05,r.y+sw*.05);c.quadraticCurveTo(m.x+g*sw*.16,m.y-sw*.08,m.x+g*sw*.1,m.y-sw*.24);c.closePath();c.fill();c.stroke();
+  for(const [a,b,d] of [[l,le,lh],[r,re,rh]]){c.lineWidth=sw*.21;c.beginPath();c.moveTo(a.x,a.y+sw*.06);c.quadraticCurveTo(b.x,b.y,lerp(b.x,d.x,.5),lerp(b.y,d.y,.5));c.lineTo(d.x,d.y);c.stroke();c.beginPath();c.arc(d.x,d.y,sw*.13,0,7);c.fill();}
+  c.restore();
+}
+const SHC='#6B5F54';
+/* where every body point should be, on the screen */
+function shadowTarget(P){
+  const p=camOK?personFor(P.k)||(tNow-P.seenT<.6?P.p:null):null;
+  if(camOK){if(!p)return null;const V=view(P),sw=P.ref.sw*V.z,pt=p.pts,q=i=>V.f(pt[i]),see=i=>pt[i].v>.55&&pt[i].y<p.bottom-4,l=q(11),r=q(12),g=Math.sign(r.x-l.x||1),hip=see(23)&&see(24),knee=hip&&(see(25)||see(26)),leg=knee&&(see(27)||see(28));
+    const hd=pt[7].v>.4&&pt[8].v>.4?V.f({x:(pt[7].x+pt[8].x)/2,y:(pt[7].y+pt[8].y)/2}):V.f(p.nose);
+    const hand=(id,w,s,d)=>{const h=P.hands.find(h=>h.id===id);return h?{x:h.x,y:h.y}:see(w)?q(w):{x:s.x+d*sw*.4,y:s.y+sw*1.35};},lh=hand('L',15,l,-g),rh=hand('R',16,r,g),el=(i,s,h,d)=>see(i)?q(i):{x:(s.x+h.x)/2+d*sw*.14,y:(s.y+h.y)/2+sw*.16};
+    const hl=hip?q(23):{x:l.x+g*sw*.14,y:l.y+sw*1.5},hr=hip?q(24):{x:r.x-g*sw*.14,y:r.y+sw*1.5},kn=(i,h)=>see(i)?q(i):{x:h.x,y:h.y+sw*1.15},kl=kn(25,hl),kr=kn(26,hr),an=(i,k)=>see(i)?q(i):{x:k.x,y:k.y+sw*1.1};
+    return {sw,q:[hd,l,r,el(13,l,lh,-g),el(14,r,rh,g),lh,rh,hl,hr,kl,kr,an(27,kl),an(28,kr)],w:{hip:+hip,knee:+knee,leg:+leg}};}
+  const g=page(),sw=BOX*g.u/(duo()?1.75:REACH[O_.reach]),c=toScr(homeX(P.k),CY),sy=c.y-HIGH[O_.height]*sw,h=P.hands[0],l={x:c.x-sw*.5,y:sy},r={x:c.x+sw*.5,y:sy},rest=d=>({x:c.x+d*sw*.85,y:sy+sw*1.35}),lh=h&&h.id==='L'?h:rest(-1),rh=h&&h.id==='R'?h:rest(1),el=(s,d,e)=>({x:(s.x+d.x)/2+e*sw*.15,y:(s.y+d.y)/2+sw*.18}),hl={x:c.x-sw*.36,y:sy+sw*1.5},hr={x:c.x+sw*.36,y:sy+sw*1.5};
+  return {sw,q:[{x:c.x,y:sy-sw*.62},l,r,el(l,lh,-1),el(r,rh,1),lh,rh,hl,hr,hl,hr,hl,hr],w:{hip:0,knee:0,leg:0}};
+}
+const LAG=[.34,.36,.36,.24,.24,.1,.1,.42,.42,.4,.4,.36,.36];   // seconds: the body glides slowly, the hands stay close to the crayon
+function shadowStep(P,dt){
+  const T=shadowTarget(P);let s=P.sh;if(!T){if(s)s.a=Math.max(0,s.a-dt/.5);return;}
+  if(!s||s.a<=0){P.sh={a:.02,sw:T.sw,q:T.q.map(p=>({...p})),m:T.q.map(p=>({...p})),w:{...T.w}};return;}
+  s.a=Math.min(1,s.a+dt/.5);const kw=1-Math.exp(-dt/.35);for(const k in T.w)s.w[k]+=(T.w[k]-s.w[k])*kw;s.sw+=(T.sw-s.sw)*(1-Math.exp(-dt/.25));
+  T.q.forEach((p,i)=>{const e=Math.hypot(p.x-s.m[i].x,p.y-s.m[i].y)/(s.sw*.22),k=1-Math.exp(-dt*(1+e*e)/LAG[i]),a=s.m[i],b=s.q[i];a.x+=(p.x-a.x)*k;a.y+=(p.y-a.y)*k;b.x+=(a.x-b.x)*k;b.y+=(a.y-b.y)*k;});   // two gentle steps; small shakes are soaked up, a real movement is followed faster
+}
+const shA=document.createElement('canvas'),shB=document.createElement('canvas'),ax=shA.getContext('2d'),bx=shB.getContext('2d'),SR=.25;
+function blur(to,from,R){to.setTransform(1,0,0,1,0,0);to.clearRect(0,0,to.canvas.width,to.canvas.height);to.globalCompositeOperation='lighter';to.globalAlpha=1/15;for(let i=0;i<15;i++){const a=i*2.4,q=R*Math.sqrt(i/14);to.drawImage(from,Math.cos(a)*q,Math.sin(a)*q);}to.globalAlpha=1;to.globalCompositeOperation='source-over';}
 function drawShadows(){
-  if(shadowC.width!==Math.ceil(W/2)||shadowC.height!==Math.ceil(H/2)){shadowC.width=Math.ceil(W/2);shadowC.height=Math.ceil(H/2);}
-  shx.setTransform(1,0,0,1,0,0);shx.clearRect(0,0,shadowC.width,shadowC.height);shx.setTransform(.5,0,0,.5,0,0);shx.imageSmoothingQuality='high';
-  players.forEach(P=>{if(!P.ref)return;const p=camOK?personFor(P.k)||(tNow-P.seenT<.5?P.p:null):null;
-    if(camOK&&p){const V=view(P);if(p.mask){const m=p.map,a=V.f({x:m.ox,y:m.oy}),w=m.vw*m.s*V.z,h=m.vh*m.s*V.z;shx.save();shx.translate(a.x+w,a.y);shx.scale(-1,1);shx.drawImage(p.mask,0,0,w,h);shx.restore();}
-      else{const q=i=>V.f(p.pts[i]),n=V.f(p.nose),sw=P.ref.sw*V.z,l=q(11),r=q(12),hip=(i,s)=>p.pts[i].v>.35?q(i):{x:s.x,y:s.y+sw*1.6};figure(shx,{head:n,l,r,le:q(13),re:q(14),lh:P.hands.find(h=>h.id==='L')||q(15),rh:P.hands.find(h=>h.id==='R')||q(16),hl:hip(23,l),hr:hip(24,r),sw},'#5C809E');}}
-    else if(!camOK){const g=page(),sw=BOX*g.u/(duo()?1.75:REACH[O_.reach]),c=toScr(homeX(P.k),CY),sy=c.y-HIGH[O_.height]*sw,id=P.pen?P.pen.need||'R':'R',h=P.hands[0],rest=d=>({x:c.x+d*sw*.95,y:sy+sw*1.35}),el=(s,d)=>({x:(s.x+d.x)/2+(s.x<c.x?-1:1)*sw*.16,y:(s.y+d.y)/2+sw*.22}),l={x:c.x-sw*.5,y:sy},r={x:c.x+sw*.5,y:sy},lh=h&&id==='L'?h:rest(-1),rh=h&&id==='R'?h:rest(1);
-      figure(shx,{head:{x:c.x,y:sy-sw*.62},l,r,le:el(l,lh),re:el(r,rh),lh,rh,hl:{x:c.x-sw*.4,y:sy+sw*1.7},hr:{x:c.x+sw*.4,y:sy+sw*1.7},sw},'#5C809E');}
-  });
-  ctx.globalAlpha=.3;ctx.drawImage(shadowC,0,0,W,H);ctx.globalAlpha=1;
+  const w=Math.ceil(W*SR),h=Math.ceil(H*SR);for(const c of [shA,shB])if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+  players.forEach(P=>{const s=P.sh;if(!s||s.a<=0)return;const [head,l,r,le,re,lh,rh,hl,hr,kl,kr,al,ar]=s.q,sw=s.sw;ax.setTransform(1,0,0,1,0,0);ax.clearRect(0,0,w,h);ax.setTransform(SR,0,0,SR,0,0);figure(ax,{head,l,r,le,re,lh,rh,hl,hr,kl,kr,al,ar,sw,w:s.w},SHC);
+    const sy=(l.y+r.y)/2,hy=(hl.y+hr.y)/2,ky=Math.max(kl.y,kr.y),fy=Math.max(al.y,ar.y),y1=lerp(lerp(lerp(sy+sw*1.55,hy+sw*.45,s.w.hip),ky+sw*.2,s.w.knee),fy+sw*2,s.w.leg),y0=lerp(lerp(lerp(sy+sw*.45,hy-sw*.5,s.w.hip),ky-sw*.8,s.w.knee),fy+sw,s.w.leg);
+    ax.globalCompositeOperation='destination-out';const gr=ax.createLinearGradient(0,y0,0,Math.max(y0+1,y1));gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,'rgba(0,0,0,.45)');gr.addColorStop(1,'#000');ax.fillStyle=gr;ax.fillRect(-50,y0,W+100,H*3);ax.globalCompositeOperation='source-over';
+    blur(bx,shA,sw*.09*SR);blur(ax,shB,sw*.05*SR);ctx.save();ctx.globalAlpha=.2*s.a;ctx.imageSmoothingQuality='high';ctx.drawImage(shA,0,0,w,h,0,0,w/SR,h/SR);ctx.restore();});
 }
 function bubble(txt,x,y,fs,fill='#fff'){
   ctx.save();ctx.font=`700 ${fs}px Fredoka,sans-serif`;ctx.direction=lang==='he'?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -438,13 +466,32 @@ function bigText(txt,x,y,fs,col='#FFD84D',sc=1){ctx.save();ctx.translate(x,y);ct
 const fsz=()=>clamp(Math.min(W*.03,H*.04),16,30);
 const msgY=()=>W<760?H-104:H-Math.max(34,fsz()*1.35);
 function onPage(fn){const g=page();ctx.save();ctx.translate(g.x,g.y);ctx.scale(g.u,g.u);fn(ctx);ctx.restore();}
-function drawPen(c,pen){
-  if(pen.st==='done'&&cur.a0)return;const silly=pen.kind==='silly',lim=silly?+O_.secs:doodleLimit(),left=pen.kind!=='trace'&&lim&&pen.line_?1-pen.inkT/lim:1;let x=pen.x,y=pen.y,lift=0;
-  if(pen.st==='pick'){const k=ease((tNow-pen.bornT)/.5);y=lerp(-120,y,k);const w=1+.07*Math.sin(tNow*5);O(c,x,y,48*w,48*w,'rgba(255,255,255,.65)',0);c.save();c.setLineDash([12,13]);c.lineCap='round';c.lineWidth=7;c.strokeStyle=pen.col;c.beginPath();c.arc(x,y,54*w,tNow*.6,tNow*.6+7);c.stroke();c.restore();if(pen.hold>0){c.lineCap='round';c.lineWidth=14;c.strokeStyle='#5DB760';c.beginPath();c.arc(x,y,54*w,-Math.PI/2,-Math.PI/2+pen.hold*Math.PI*2);c.stroke();}lift=10+6*Math.sin(tNow*4);}
-  else if(pen.kind==='trace'&&!pen.on&&pen.st==='draw'){const w=1+.12*Math.sin(tNow*7);c.lineWidth=8;c.strokeStyle='#5DB760';c.beginPath();c.arc(x,y,50*w,0,7);c.stroke();lift=8;x+=Math.sin(tNow*16)*(pen.offT%1.6<.4?5:0);}
-  else if(pen.st==='lift'){lift=36;if(pen.moved){c.lineCap='round';c.lineWidth=12;c.strokeStyle='#5DB760';c.beginPath();c.arc(x,y,44,-Math.PI/2,-Math.PI/2+Math.min(1,pen.hold)*Math.PI*2);c.stroke();}}
-  const flip=(pen.hid||pen.need)==='L'?-1:1;drawCrayon(c,x,y,64,pen.col,left,lift,.62*flip);
+/* the crayon in the hand: big, white edge, warm light around it, a glint. g = 0..1 "on the right track" */
+function heldCrayon(c,x,y,col,o={}){
+  const {len=1,lift=0,flip=1,g=0,pulse=0,t=tNow,a=1,size=88}=o,s=size*(1+.2*g+.3*pulse),R=s*(1.15+.12*Math.sin(t*4)*g);c.save();c.globalAlpha*=a;
+  const h=c.createRadialGradient(x,y,2,x,y,R);h.addColorStop(0,`rgba(255,216,77,${.3+.22*g})`);h.addColorStop(.55,`rgba(255,216,77,${.16+.2*g})`);h.addColorStop(1,'rgba(255,216,77,0)');c.fillStyle=h;c.beginPath();c.arc(x,y,R,0,7);c.fill();if(o.ring!=null)progRing(c,o.rx??x,o.ry??y,o.ring,g);
+  const rot=(.62+.05*Math.sin(t*3))*flip,hh=s*(.75+1.55*len);at(c,x,y-lift,1,rot,()=>{c.lineJoin='round';c.strokeStyle='#fff';c.lineWidth=s*.27;const w=s*.3;c.stroke(new Path2D(`M0 0 L${-w} ${-s*.53} L${-w} ${-hh} Q0 ${-hh-s*.16} ${w} ${-hh} L${w} ${-s*.53}Z`));});
+  drawCrayon(c,x,y,s,col,len,lift,rot);
+  at(c,x,y-lift,1,rot,()=>{for(let i=0;i<2;i++){const k=(t*.55+i*.5)%1,z=Math.sin(k*Math.PI)*s*.2,gy=-lerp(s*.6,hh*.92,(i*.6+.2)),gx=(i?.2:-.14)*s;c.fillStyle='#fff';c.beginPath();for(let j=0;j<8;j++){const q=j*Math.PI/4,e=j%2?z*.2:z;c.lineTo(gx+Math.cos(q)*e,gy+Math.sin(q)*e);}c.fill();}});c.restore();
 }
+/* the mark = where to bring the crayon: a soft circle; prog fills a ring around it */
+function drawMark(c,x,y,col,prog,t,near=0){
+  const w=1+.09*Math.sin(t*5);c.save();c.lineCap='round';O(c,x,y,56*w,56*w,'rgba(255,255,255,.8)',0);O(c,x,y,17+10*near,17+10*near,col,0);c.lineWidth=9;c.strokeStyle=col;c.setLineDash([15,16]);c.beginPath();c.arc(x,y,56*w,t*.7,t*.7+6.28);c.stroke();c.setLineDash([]);
+  if(prog>0){c.lineWidth=15;c.strokeStyle='#5DB760';c.beginPath();c.arc(x,y,56*w,-Math.PI/2,-Math.PI/2+Math.min(1,prog)*Math.PI*2);c.stroke();}c.restore();
+}
+function progRing(c,x,y,k,g){if(g<=0)return;c.save();c.globalAlpha*=g;c.lineCap='round';c.lineWidth=16;c.strokeStyle='rgba(255,255,255,.9)';c.beginPath();c.arc(x,y,50,0,7);c.stroke();c.lineWidth=11;c.strokeStyle='#5DB760';c.beginPath();c.arc(x,y,50,-Math.PI/2,-Math.PI/2+Math.max(.02,k)*Math.PI*2);c.stroke();c.restore();}
+function drawPen(c,pen){
+  const P=pen.P,cr=P.cr,over=!!cur.a0,silly=pen.kind==='silly',lim=silly?+O_.secs:doodleLimit(),left=pen.kind!=='trace'&&lim&&pen.line_&&pen.st==='draw'?1-pen.inkT/lim:1,trace=pen.kind==='trace',off=trace&&pen.st==='draw'&&!pen.on;let lift=0;
+  if(!over){
+    if(pen.st==='pick'){const k=pop((tNow-pen.bornT)/.4);at(c,pen.x,pen.y,Math.max(.01,k),0,()=>drawMark(c,0,0,pen.col,pen.hold,tNow,pen.hold));lift=10;}
+    else if(off&&pen.offT>.12){drawMark(c,pen.x,pen.y,pen.col,0,tNow);lift=16;}
+    else if(pen.st==='lift'){lift=30;if(pen.moved){c.lineCap='round';c.lineWidth=13;c.strokeStyle='#5DB760';c.beginPath();c.arc(pen.x,pen.y,50,-Math.PI/2,-Math.PI/2+Math.min(1,pen.hold)*Math.PI*2);c.stroke();}}
+    if((pen.st==='pick'||off)&&cr&&cr.on){const dx=pen.x-cr.x,dy=pen.y-cr.y,d=Math.hypot(dx,dy);if(d>120)for(let q=70+(tNow*60)%34;q<d-62;q+=34)O(c,cr.x+dx*q/d,cr.y+dy*q/d,6,6,pen.col,0);}   // little dots lead from the crayon to the mark
+  }
+  if(cr&&cr.v>0)heldCrayon(c,cr.x,cr.y-Math.sin(cr.hop*Math.PI)*90,pen.col,{len:left,lift,flip:cr.id==='L'?-1:1,g:over?0:pen.glow||0,ring:!over&&trace&&pen.st==='draw'?pen.s/(pen.line.length-1):null,rx:pen.x,ry:pen.y,pulse:Math.max(0,1-(tNow-(pen.hitT??-9))/.45),a:cr.v*(over?.85:1),size:over?66:88});
+  if(!over&&pen.st==='pick'&&(!cr||cr.v<1))heldCrayon(c,pen.x,pen.y,pen.col,{lift:26+8*Math.sin(tNow*3),flip:pen.need==='L'?-1:1,a:(1-(cr?cr.v:0))*.75});   // no hand in the picture yet: the crayon waits at the mark
+}
+function drawRings(c){rings=rings.filter(q=>tNow-q.t<.6);rings.forEach(q=>{const k=(tNow-q.t)/.6,e=1-Math.pow(1-k,3);c.save();c.globalAlpha=1-k;c.lineWidth=20*(1-k)+3;c.strokeStyle='#FFD84D';c.beginPath();c.arc(q.x,q.y,(46+90*e)*q.s,0,7);c.stroke();c.lineWidth=9*(1-k)+2;c.strokeStyle=q.col;c.beginPath();c.arc(q.x,q.y,(34+64*e)*q.s,0,7);c.stroke();c.restore();});}
 function penInk(c,pen,w=22){if(pen.kind==='trace'){if(pen.st==='done')crayon(c,ptsPath(pen.line),pen.col,w);else if(pen.ink.length>1)crayon(c,ptsPath(pen.ink),pen.col,w);}else (pen.lines||[]).forEach(l=>crayon(c,ptsPath(l.pts),l.col,w));}
 
 function render(dt){
@@ -452,7 +499,7 @@ function render(dt){
   if(state==='menu'||state==='loading'||state==='over'){paper();if(state!=='over')drawDemo();else drawWall();drawPops(dt);return;}
   if(portraitDuo()){paper();turnPhone();return;}
   if(state==='setup'){const live=camOK&&video.readyState>=2;if(live){const m=vmap();ctx.save();ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(video,W-m.ox-m.vw*m.s,m.oy,m.vw*m.s,m.vh*m.s);ctx.restore();}else paper();if(duo())guides.forEach((g,k)=>g.draw(ctx,{...lanes()[k],y:0,h:H},lang));else guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return;}
-  paper();drawShadows();const u=UI[lang],fs=fsz();
+  paper();players.forEach(P=>P.ref&&shadowStep(P,dt));drawShadows();const u=UI[lang],fs=fsz();
   if(state==='count'){const n=3-Math.floor(tNow-countT),k=(tNow-countT)%1;if(n>0)bigText(String(n),W/2,H*.42,Math.min(150,H*.22),'#fff',1+.25*Math.max(0,1-k*4));return;}
   if(!cur)return;const a=cur.a0?Math.max(.001,tNow-cur.a0):0;let msg='',mc='#fff';
   onPage(c=>{
@@ -464,9 +511,8 @@ function render(dt){
     else{if(cur.kind==='doodle'&&!duo())pots().forEach(q=>{const on=q.c===players[0].pen.col;O(c,q.x,q.y+34,on?46:38,on?20:16,'rgba(43,33,24,.12)',0);drawCrayon(c,q.x-(on?14:10),q.y+(on?44:38),on?62:50,q.c,.25,0,.25);});
       const w=a?Math.sin(a*22)*7*(a/THINK):0;c.save();c.translate(w,0);players.forEach(P=>penInk(c,P.pen));c.restore();
       if(a&&cur.kind==='silly')for(let i=0;i<3;i++){const y=130-Math.max(0,Math.sin(a*7-i*.8))*36;O(c,430+i*70,y,20,20,COL[i],7);}}
-    if(!a)players.forEach(P=>drawPen(c,P.pen));
+    drawRings(c);players.forEach(P=>drawPen(c,P.pen));
   });
-  if(!a)players.forEach(P=>{const pen=P.pen,wait=pen.st==='pick'||(pen.kind==='trace'&&!pen.on);P.hands.forEach(h=>{if(pen.need&&h.id!==pen.need)return;if(wait||pen.st==='lift')drawHandGlow(ctx,h.x,h.y,clamp(BOX*page().u*.05,12,34),duo()?(P.k?'#5FB7F0':'#FF9FC6'):'#FFD84D',tNow,0);});});
   // messages: always at the bottom
   const lost=camOK&&players.some(P=>tNow-P.seenT>1);
   if(lost){msg=u.find;mc='#FFF3C4';}
@@ -483,7 +529,7 @@ function turnPhone(){const cx=W/2,cy=H*.42,s=Math.min(W,H)*.22,k=(tNow%2.4)/2.4,
 
 /* the crayon draws a picture by itself: menu + how to play. k 0..1 = how much of the line, a = seconds alive */
 const lineOf=(m=>p=>m.get(p.id)||(m.set(p.id,samplePath(p.d)),m.get(p.id)))(new Map());
-function autoPic(c,p,t,k,a,hand=true){const P=lineOf(p),n=Math.floor(clamp(k,0,1)*(P.length-1));drawPic(c,p,t,a);if(!a){cutLine(c,P,n,t);if(n>0)crayon(c,ptsPath(P.slice(0,n+1)),p.col,22);const e=P[n];drawCrayon(c,e.x,e.y,66,p.col,1,k<=0?14:0);if(hand)drawHandGlow(c,e.x,e.y,28,'#FFD84D',t);}}
+function autoPic(c,p,t,k,a,hand=true){const P=lineOf(p),n=Math.floor(clamp(k,0,1)*(P.length-1));drawPic(c,p,t,a);if(!a){cutLine(c,P,n,t);if(n>0)crayon(c,ptsPath(P.slice(0,n+1)),p.col,22);const e=P[n];if(hand){heldCrayon(c,e.x,e.y,p.col,{ring:k>0&&k<1?k:null,lift:k<=0?14:0,g:k>0&&k<1?1:0,t});}}}
 const DEMO=['roof','neck','sun','present','heart','umbrella'];
 function drawDemo(){
   const r=$('start').getBoundingClientRect(),T=7.4,i=Math.floor(tNow/T)%DEMO.length,q=tNow%T,k=ease((q-.4)/2.8),a=q>3.3?q-3.3:0,side=r.width&&W>r.width*1.9,box=side?[{x:12,y:64,w:r.left-24,h:H-80},{x:r.right+12,y:64,w:W-r.right-24,h:H-80}]:[{x:0,y:56,w:W,h:Math.max(90,(r.top||H)-62)}];
@@ -503,17 +549,17 @@ function icons(){
 /* ================= HOW TO PLAY ================= */
 {
   const on=(c,w,h,fn)=>{const z=Math.min(w,h*.86)/1000;c.fillStyle='#FFFAEE';c.fillRect(0,0,w,h);c.save();c.translate(w/2-500*z,h-1000*z);c.scale(z,z);fn(c);c.restore();},P=id=>PICS.find(p=>p.id===id);let hs=null;
-  const kid=(c,hx,hy,left)=>{c.save();c.globalAlpha=.26;const sw=330,cx=500,sy=470,l={x:cx-165,y:sy},r={x:cx+165,y:sy},hd={x:hx,y:hy},rest=d=>({x:cx+d*300,y:sy+440}),el=(s,d)=>({x:(s.x+d.x)/2+(s.x<cx?-50:50),y:(s.y+d.y)/2+70});const lh=left?hd:rest(-1),rh=left?rest(1):hd;const k=document.createElement('canvas');k.width=k.height=500;const g=k.getContext('2d');g.scale(.5,.5);figure(g,{head:{x:cx,y:sy-205},l,r,le:el(l,lh),re:el(r,rh),lh,rh,hl:{x:cx-130,y:1020},hr:{x:cx+130,y:1020},sw},'#5C809E');c.drawImage(k,0,0,1000,1000);c.restore();};
+  const kid=(c,hx,hy,left)=>{c.save();c.globalAlpha=.17;const sw=330,cx=500,sy=470,l={x:cx-165,y:sy},r={x:cx+165,y:sy},hd={x:hx,y:hy},rest=d=>({x:cx+d*300,y:sy+440}),el=(s,d)=>({x:(s.x+d.x)/2+(s.x<cx?-50:50),y:(s.y+d.y)/2+70});const lh=left?hd:rest(-1),rh=left?rest(1):hd;const k=document.createElement('canvas');k.width=k.height=500;const g=k.getContext('2d');g.scale(.5,.5);figure(g,{head:{x:cx,y:sy-205},l,r,le:el(l,lh),re:el(r,rh),lh,rh,hl:{x:cx-118,y:1010},hr:{x:cx+118,y:1010},sw},SHC);c.drawImage(k,0,0,1000,1000);c.restore();};
   setupHowTo({lang:()=>lang,play:()=>play(),steps:[
-    {dur:3.2,cap:{en:'Put your hand on the crayon and hold 🖐️',he:'שימו יד על הצבע וחכו רגע 🖐️'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('roof'),e=lineOf(p)[0],q=sg(k,0,.4),x=lerp(800,e.x,q),y=lerp(880,e.y,q);kid(c,x,y);autoPic(c,p,t,0,0,false);c.lineWidth=16;c.lineCap='round';c.strokeStyle='#5DB760';c.beginPath();c.arc(e.x,e.y,58,-Math.PI/2,-Math.PI/2+sg(k,.42,.9)*Math.PI*2);c.stroke();drawHandGlow(c,x,y,34,'#FFD84D',t);});}},
+    {dur:3.4,cap:{en:'The crayon is in your hand. Bring it to the circle!',he:'הצבע ביד שלכם. הביאו אותו אל העיגול!'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('roof'),e=lineOf(p)[0],q=sg(k,0,.45),x=lerp(830,e.x,q),y=lerp(860,e.y,q),d=sg(k,.47,.86);kid(c,x,y);autoPic(c,p,t,0,0,false);if(d<1)drawMark(c,e.x,e.y,p.col,d,t,d);else{const z=clamp((k-.86)/.14,0,1);c.save();c.globalAlpha=1-z;c.lineWidth=14;c.strokeStyle='#FFD84D';c.beginPath();c.arc(e.x,e.y,50+90*z,0,7);c.stroke();c.restore();}heldCrayon(c,x,y,p.col,{lift:d<1?10:0,g:d>=1?1:0,t});});}},
     {dur:4.6,cap:{en:'Follow the dashed line ✏️',he:'עקבו אחרי הקו המקווקו ✏️'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('roof'),L=lineOf(p),q=sg(k,0,.72),e=L[Math.floor(q*(L.length-1))];if(k<.74)kid(c,e.x,e.y);autoPic(c,p,t,q,k>.74?(k-.74)*4.6+.2:0);});}},
-    {dur:3.8,cap:{en:'Off the line? The crayon waits for you',he:'יצאתם מהקו? הצבע מחכה לכם'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('sun'),L=lineOf(p),q=k<.35?.22*k/.35:k<.75?.22:.22+.2*(k-.75)/.25,e=L[Math.floor(q*(L.length-1))],o=k<.35||k>.75?0:Math.sin((k-.35)/.4*Math.PI);kid(c,e.x+o*170,e.y-o*90);autoPic(c,p,t,q,0,false);if(o){c.lineWidth=9;c.strokeStyle='#5DB760';c.beginPath();c.arc(e.x,e.y,56,0,7);c.stroke();}drawHandGlow(c,e.x+o*170,e.y-o*90,34,'#FFD84D',t);});}},
-    {dur:5.4,cap:{en:'Silly: draw anything and see what happens! 😂',he:'מצחיק: ציירו משהו ותראו מה קורה! 😂'},draw(c,w,h,t,k){on(c,w,h,c=>{const D=DS[0]();if(k<.32){const n=Math.floor(k/.32*88)+2,e=D[Math.min(89,n)];kid(c,e.x,e.y);crayon(c,ptsPath(D.slice(0,n)),'#4F8EF0',22);drawCrayon(c,e.x,e.y,66,'#4F8EF0',1-k*2);}else{hs=hs||makeSilly(D,'#4F8EF0',Math.random,{body:'sheep',acc:'boots',act:'sing'});hs.draw(c,(k-.32)*5.4);}});}},
-    {dur:3.8,cap:{en:'2 players: meet in the middle 🤝',he:'2 שחקנים: נפגשים באמצע 🤝'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('rainbow'),[A,B]=splitLine(lineOf(p),p),q=sg(k,.05,.65),n=Math.floor(q*(A.length-1)),m=Math.floor(q*(B.length-1));if(k>.68)return drawPic(c,p,t,(k-.68)*3.8+.1);drawPic(c,p,t,0);cutLine(c,A,n,t);cutLine(c,B,m,t);crayon(c,ptsPath(A.slice(0,n+2)),p.col,22);crayon(c,ptsPath(B.slice(0,m+2)),'#4F8EF0',22);drawCrayon(c,A[n].x,A[n].y,66,p.col,1,0,-.6);drawCrayon(c,B[m].x,B[m].y,66,'#4F8EF0');});}}
+    {dur:3.8,cap:{en:'Off the line? Come back to the circle',he:'יצאתם מהקו? חזרו אל העיגול'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('sun'),L=lineOf(p),q=k<.35?.22*k/.35:k<.75?.22:.22+.2*(k-.75)/.25,e=L[Math.floor(q*(L.length-1))],o=k<.35||k>.75?0:Math.sin((k-.35)/.4*Math.PI),x=e.x+o*170,y=e.y-o*90;kid(c,x,y);autoPic(c,p,t,q,0,false);if(o>.1)drawMark(c,e.x,e.y,p.col,0,t);heldCrayon(c,x,y,p.col,{ring:o>.1?null:q,g:o>.1?0:1,lift:o>.1?14:0,t});});}},
+    {dur:5.4,cap:{en:'Silly: draw anything and see what happens! 😂',he:'מצחיק: ציירו משהו ותראו מה קורה! 😂'},draw(c,w,h,t,k){on(c,w,h,c=>{const D=DS[0]();if(k<.32){const n=Math.floor(k/.32*88)+2,e=D[Math.min(89,n)];kid(c,e.x,e.y);crayon(c,ptsPath(D.slice(0,n)),'#4F8EF0',22);heldCrayon(c,e.x,e.y,'#4F8EF0',{len:1-k*2,g:1,t});}else{hs=hs||makeSilly(D,'#4F8EF0',Math.random,{body:'sheep',acc:'boots',act:'sing'});hs.draw(c,(k-.32)*5.4);}});}},
+    {dur:3.8,cap:{en:'2 players: meet in the middle 🤝',he:'2 שחקנים: נפגשים באמצע 🤝'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('rainbow'),[A,B]=splitLine(lineOf(p),p),q=sg(k,.05,.65),n=Math.floor(q*(A.length-1)),m=Math.floor(q*(B.length-1));if(k>.68)return drawPic(c,p,t,(k-.68)*3.8+.1);drawPic(c,p,t,0);cutLine(c,A,n,t);cutLine(c,B,m,t);crayon(c,ptsPath(A.slice(0,n+2)),p.col,22);crayon(c,ptsPath(B.slice(0,m+2)),'#4F8EF0',22);heldCrayon(c,A[n].x,A[n].y,p.col,{flip:-1,g:1,t});heldCrayon(c,B[m].x,B[m].y,'#4F8EF0',{g:1,t});});}}
   ]});
 }
-window.__D=()=>({state,idx,n:round.length,kind:cur&&cur.kind,pic:cur&&cur.pic&&cur.pic.id,a:cur&&cur.a0?tNow-cur.a0:0,cap:cur&&cur.silly&&cur.silly.cap,fam:cur&&cur.silly&&cur.silly.fam,pens:players.map(P=>P.pen&&{st:P.pen.st,s:P.pen.s,N:P.pen.line&&P.pen.line.length,on:P.pen.on,need:P.pen.need,x:P.pen.x,y:P.pen.y,lines:(P.pen.lines||[]).map(l=>l.pts.length),inkT:P.pen.inkT,still:P.pen.still}),cam:camOK,people:people.length,maskOn,cost,mask:!!(people[0]&&people[0].mask),gal:gallery.length});
-window.__scr=toScr;window.__line=k=>players[k].pen.line;window.__cam=(fn)=>{camOK=true;tracker={detectForVideo:fn};};
+window.__D=()=>({state,idx,n:round.length,kind:cur&&cur.kind,pic:cur&&cur.pic&&cur.pic.id,a:cur&&cur.a0?tNow-cur.a0:0,cap:cur&&cur.silly&&cur.silly.cap,fam:cur&&cur.silly&&cur.silly.fam,pens:players.map(P=>P.pen&&{st:P.pen.st,s:P.pen.s,N:P.pen.line&&P.pen.line.length,on:P.pen.on,need:P.pen.need,x:P.pen.x,y:P.pen.y,lines:(P.pen.lines||[]).map(l=>l.pts.length),inkT:P.pen.inkT,still:P.pen.still}),cam:camOK,people:people.length,cray:players.map(P=>P.cr&&{x:P.cr.x,y:P.cr.y,v:P.cr.v,id:P.cr.id}),sh:players.map(P=>P.sh&&{h:P.sh.q[0],leg:P.sh.w.leg,knee:P.sh.w.knee}),gal:gallery.length});
+window.__scr=toScr;window.__ref=k=>{const P=players[k];if(!P||!P.ref)return null;const V=view(P);return {cx:P.ref.cx,cy:V.cy,c:V.c,z:V.z,m:vmap()};};window.__raw=k=>{const P=players[k];return P&&P.p&&P.ref?view(P).f(P.p.nose):{x:0,y:0};};window.__line=k=>players[k].pen.line;window.__cam=(fn)=>{camOK=true;tracker={detectForVideo:fn};};
 setLang(lang);icons();document.fonts&&document.fonts.ready.then(icons);requestAnimationFrame(frame);
 </script>
 </body>
