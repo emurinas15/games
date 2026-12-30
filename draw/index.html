@@ -186,9 +186,9 @@ function track(now){
   const k=Math.min(1,640/(video.videoWidth||640)),w=Math.round((video.videoWidth||640)*k),h=Math.round((video.videoHeight||480)*k);if(small.width!==w||small.height!==h){small.width=w;small.height=h;}
   sctx.drawImage(video,0,0,w,h);let res;try{res=tracker.detectForVideo(small,now);}catch(e){return false;}
   const m=vmap();
-  people=(res.landmarks||[]).map((lm,i)=>{const p=lm.map(q=>({x:m.ox+(1-q.x)*m.vw*m.s,y:m.oy+q.y*m.vh*m.s,v:q.visibility??1})),sw=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),cx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2,nose=p[0].v>.4?p[0]:{x:cx,y:sy-sw*.75};
+  people=(res.landmarks||[]).map((lm,i)=>{const p=lm.map(q=>({x:m.ox+(1-q.x)*m.vw*m.s,y:m.oy+q.y*m.vh*m.s,v:q.visibility??1})),sw=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y),cx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2,nose=p[0].v>.4?p[0]:{x:cx,y:sy-sw*.75},hs=p[7].v>.4&&p[8].v>.4?sy-(p[7].y+p[8].y)/2:0;
     const hands=[[15,17,19,'L'],[16,18,20,'R']].map(([a,b,c,id])=>p[a].v<.2?null:{id,x:p[a].x*.3+p[b].x*.35+p[c].x*.35,y:p[a].y*.3+p[b].y*.35+p[c].y*.35}).filter(Boolean);
-    return {nose,sw,cx,sy,hands,pts:p,bottom:m.oy+m.vh*m.s,ok:p[11].v>=.4&&p[12].v>=.4&&sw>4};}).filter(p=>p.ok).sort((a,b)=>a.cx-b.cx);
+    return {nose,sw,cx,sy,hs,hands,pts:p,bottom:m.oy+m.vh*m.s,ok:p[11].v>=.4&&p[12].v>=.4&&sw>4};}).filter(p=>p.ok).sort((a,b)=>a.cx-b.cx);
   if(!duo()&&people.length>1)people=[people.reduce((a,b)=>b.sw>a.sw?b:a)];
   return true;
 }
@@ -207,12 +207,36 @@ const touches=new Map();
 cv.addEventListener('pointerdown',e=>touches.set(e.pointerId,{x:e.clientX,y:e.clientY}));
 cv.addEventListener('pointermove',e=>{if(touches.has(e.pointerId)||e.pointerType==='mouse')touches.set(e.pointerId,{x:e.clientX,y:e.clientY});});
 addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')touches.delete(e.pointerId);});addEventListener('pointercancel',e=>touches.delete(e.pointerId));
+/* The view stays still while the child reaches or turns. It only moves when the child really changed place:
+   the middle of the body moved, or BOTH shoulder width and neck height say nearer/farther (turning narrows only the shoulders) */
+function followBody(P,p,dt){
+  const R=P.ref,rest=!P.pen||P.pen.st==='pick'||P.pen.st==='done';if(!R||!rest){if(R)R.t=0;return;}
+  const dx=Math.abs(p.cx-R.cx)/R.sw,dy=Math.abs(p.sy-R.sy)/R.sw,a=p.sw/R.sw,b=R.hs&&p.hs?p.hs/R.hs:1,size=(a>1.22&&b>1.22)||(a<.8&&b<.8);
+  if(dx>.6||dy>.5||size)R.t=(R.t||0)+dt;else if(!R.go)R.t=0;if(R.t>1.2)R.go=1;
+  if(R.go){const q=1-Math.exp(-dt*2),k=size?1+(Math.min(Math.abs(a-1),Math.abs(b-1))*Math.sign(a-1))*q:1;R.cx+=(p.cx-R.cx)*q;R.sy+=(p.sy-R.sy)*q;R.sw*=k;R.hs*=k;if(dx<.08&&dy<.08&&!size){R.go=0;R.t=0;}}
+}
+/* Which hand is which. When an arm crosses the body, the tracker sometimes swaps left and right, puts both hands on one spot, or loses one for a moment.
+   Every hand keeps its own path: a swap is swapped back, a sudden jump is ignored until it proves to be real */
+function tidyHands(P,p){
+  const S=P.ref.sw,H=P.ht||(P.ht={}),c={L:p.hands.find(h=>h.id==='L'),R:p.hands.find(h=>h.id==='R')},D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),fresh=h=>h&&tNow-h.t<.9,
+    pred=h=>{const d=Math.min(.1,tNow-h.t);return {x:h.x+h.vx*d,y:h.y+h.vy*d};},out=[];
+  if(c.L&&c.R&&fresh(H.L)&&fresh(H.R)){const l=pred(H.L),r=pred(H.R),same=D(c.L,l)+D(c.R,r),swap=D(c.L,r)+D(c.R,l);
+    if(swap<same*.7&&same-swap>S*.3){H.sw=H.sw||tNow;if(tNow-H.sw>1.3&&D(c.L,c.R)>S*.8){H.sw=0;H.L=H.R=null;}else{const q=c.L;c.L=c.R;c.R=q;}}else H.sw=0;}
+  for(const id of ['L','R']){const q=c[id],o=c[id==='L'?'R':'L'],h=H[id];
+    if(!q){if(h&&tNow-h.t<.6)out.push({id,x:h.x,y:h.y});continue;}
+    if(!fresh(h)){H[id]={x:q.x,y:q.y,vx:0,vy:0,t:tNow,bad:0};out.push({id,x:q.x,y:q.y});continue;}
+    const dt=Math.max(.01,tNow-h.t),e=pred(h),d=D(q,e),stuck=o&&D(q,o)<S*.24&&d>S*.38,jump=stuck||d>S*(.4+7*Math.min(dt,.12));
+    if(jump){if(!h.bad||Math.hypot(q.x-h.bx,q.y-h.by)>S*.5)h.bad=tNow;h.bx=q.x;h.by=q.y;if(tNow-h.bad<(stuck?.8:.17)){out.push({id,x:h.x,y:h.y});continue;}h.vx=h.vy=0;}
+    else{h.vx=h.vx*.5+(q.x-h.x)/dt*.5;h.vy=h.vy*.5+(q.y-h.y)/dt*.5;}
+    h.x=q.x;h.y=q.y;h.t=tNow;h.bad=0;out.push({id,x:q.x,y:q.y});}
+  return out;
+}
 function readHands(P,dt){
   P.prev=P.hands.map(h=>({...h}));
   if(camOK){const p=personFor(P.k);P.p=p;if(!p){P.hands=[];return;}P.seenT=tNow;if(!camFresh)return;
-    const resting=!P.pen||P.pen.st==='pick'||P.pen.st==='done';if(resting&&P.ref){const q=Math.min(1,dt*.7);P.ref.cx+=(p.cx-P.ref.cx)*q;P.ref.sy+=(p.sy-P.ref.sy)*q;P.ref.sw+=(p.sw-P.ref.sw)*q*.6;}   // the child shifted in the chair: follow slowly, never while drawing
+    followBody(P,p,dt);
     const V=view(P),nh=[];
-    for(const h0 of p.hands){const h={id:h0.id,...V.f(h0)},f=P.filt[h.id];if(!f||tNow-f.t>.3){P.filt[h.id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};nh.push(h);continue;}
+    for(const h0 of tidyHands(P,p)){const h={id:h0.id,...V.f(h0)},f=P.filt[h.id];if(!f||tNow-f.t>.3){P.filt[h.id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};nh.push(h);continue;}
       const te=Math.max(1/120,tNow-f.t),al=q=>{const r=2*Math.PI*q*te;return r/(r+1);},ad=al(1);f.dx+=((h.x-f.x)/te-f.dx)*ad;f.dy+=((h.y-f.y)/te-f.dy)*ad;const a=al(1.7+.005*Math.hypot(f.dx,f.dy));f.x+=(h.x-f.x)*a;f.y+=(h.y-f.y)*a;f.t=tNow;nh.push({id:h.id,x:f.x,y:f.y});}
     for(const o of P.hands)if(!nh.some(h=>h.id===o.id)&&P.filt[o.id]&&tNow-P.filt[o.id].t<.25)nh.push(o);
     P.hands=nh;
@@ -243,6 +267,7 @@ function splitLine(P,pic){
   const A=go(t,u),B=go(u,t).reverse(),ax=A.reduce((s,p)=>s+p.x,0)/A.length,bx=B.reduce((s,p)=>s+p.x,0)/B.length;return ax<bx?[A,B]:[B,A];
 }
 
+const HOLD=1;   // seconds on the circle before the drawing starts
 /* a pen = one crayon for one player. st: pick (the crayon waits) → draw → done;  doodle: pick → draw ⇄ lift */
 const TOL={wide:.115,mid:.08,thin:.052};
 const COL=['#E8596A','#4F8EF0','#3E9B4F','#F08A24','#8E5BD0'];
@@ -252,7 +277,7 @@ function carry(P,dt){
   const pen=P.pen,H=P.hands,cr=P.cr||(P.cr={x:0,y:0,v:0,id:null,hop:0,sw:0,ang:0});let h=null;
   if(pen&&pen.need)h=H.find(h=>h.id===pen.need)||null;
   else if(H.length){const c=pen?toScr(pen.x,pen.y):{x:0,y:0},d=h=>Math.hypot(h.x-c.x,h.y-c.y);h=H.find(h=>h.id===cr.id)||null;const o=H.find(h=>h.id!==cr.id);
-    if(!h&&(!cr.id||tNow-cr.seen>.6||!pen||pen.st==='pick'))h=o;else if(h&&o&&pen&&pen.st==='pick'&&d(o)<d(h)*.6){cr.sw+=dt;if(cr.sw>.4)h=o;}else cr.sw=0;}
+    if(!h&&(!cr.id||tNow-cr.seen>.6||!pen||pen.st==='pick'))h=o;else if(h&&o&&pen&&pen.st==='pick'&&d(o)<d(h)*.5&&d(h)>BOX*page().u*.25){cr.sw+=dt;if(cr.sw>.7)h=o;}else cr.sw=0;}
   if(!h){cr.v=Math.max(0,cr.v-dt/.35);cr.on=false;return;}
   const q=toPage(h.x,h.y);cr.seen=tNow;cr.on=true;if(cr.id!==h.id){if(cr.id&&cr.v>.3)cr.hop=1;else{cr.x=q.x;cr.y=q.y;}cr.id=h.id;cr.sw=0;}
   cr.v=Math.min(1,cr.v+dt/.2);cr.hop=Math.max(0,cr.hop-dt/.45);const k=1-Math.exp(-dt/(cr.hop?.11:.04));cr.x+=(q.x-cr.x)*k;cr.y+=(q.y-cr.y)*k;
@@ -261,8 +286,7 @@ const handOf=pen=>{const c=pen.P.cr;return c&&c.on&&!c.hop?c:null;};
 function stepPen(pen,dt){
   const h=handOf(pen),q=h?{x:h.x,y:h.y}:null;pen.t+=dt;pen.hand=q;const live=pen.st==='draw'&&(pen.kind==='trace'?pen.on:!!pen.line_&&pen.still<.35);pen.glow=clamp((pen.glow||0)+(live?dt/.18:-dt/.25),0,1);
   if(pen.st==='pick'){
-    if(tNow-pen.bornT<.5)return 0;
-    const near=q&&Math.hypot(q.x-pen.x,q.y-pen.y)<BOX*.13;pen.hold=clamp(pen.hold+(near?dt/.8:-dt/.5),0,1);
+    const near=q&&Math.hypot(q.x-pen.x,q.y-pen.y)<BOX*(pen.hold>0?.17:.14);if(near){pen.nearT=tNow;pen.hold=Math.min(1,pen.hold+dt/HOLD);}else if(tNow-(pen.nearT??-9)>.35)pen.hold=Math.max(0,pen.hold-dt/.5);
     if(pen.hold>=1){pen.st='draw';pen.hid=h.id;pen.t=0;pen.last=q;pen.anchor={...q};pen.still=0;pen.idle=0;pen.inkT=0;FX.grab();mark(pen,pen.x,pen.y);burst(pen.x,pen.y,pen.col,7);}
     return 0;
   }
@@ -373,7 +397,7 @@ function drawGallery(){
 let last=performance.now();
 const portraitDuo=()=>duo()&&H>W*1.05&&['setup','count','play'].includes(state);
 function frame(now){
-  const dt=clamp((now-last)/1000,0,.05)*SPEEDUP;last=now;tNow+=dt;camFresh=camOK&&track(now);
+  const dt=clamp((now-last)/1000,0,.2)*SPEEDUP;last=now;tNow+=dt;camFresh=camOK&&track(now);
   if(!portraitDuo())step(dt);else scratch(0);
   render(dt);requestAnimationFrame(frame);
 }
@@ -382,7 +406,7 @@ function step(dt){
     const ob=p=>p?{x:p.nose.x,y:p.nose.y,size:p.sw,arms:p.hands.length>=2}:null;
     players.forEach(P=>{const p=personFor(P.k);if(p){P.cal.push(p);if(P.cal.length>20)P.cal.shift();}});
     const ok=duo()?guides.map((g,k)=>g.update(dt,ob(personFor(k)),{...lanes()[k],y:0,h:H})==='done').every(Boolean):guide.update(dt,ob(personFor(0)),{x:0,y:0,w:W,h:H})==='done';
-    if(ok){players.forEach((P,k)=>{const c=P.cal,av=f=>c.reduce((a,p)=>a+f(p),0)/c.length;P.ref=c.length?{sw:av(p=>p.sw),cx:av(p=>p.cx),sy:av(p=>p.sy)}:{sw:Math.min(W,H)*.2,cx:lanes()[k].x+lanes()[k].w/2,sy:H*.55};P.cal=[];});hideGuides();startCount();}
+    if(ok){players.forEach((P,k)=>{const c=P.cal,av=f=>c.reduce((a,p)=>a+f(p),0)/c.length;P.ref=c.length?{sw:av(p=>p.sw),cx:av(p=>p.cx),sy:av(p=>p.sy),hs:av(p=>p.hs)}:{sw:Math.min(W,H)*.2,cx:lanes()[k].x+lanes()[k].w/2,sy:H*.55};P.cal=[];});hideGuides();startCount();}
   }else if(state==='count'){const n=3-Math.floor(tNow-countT);if(n!==lastCount){lastCount=n;if(n>0)SFX.tick();}players.forEach(P=>{readHands(P,dt);carry(P,dt);});if(tNow-countT>=3)begin();}
   else if(state==='play'&&cur){
     players.forEach(P=>{readHands(P,dt);carry(P,dt);});let v=0;
@@ -559,7 +583,7 @@ function icons(){
     {dur:3.8,cap:{en:'2 players: meet in the middle 🤝',he:'2 שחקנים: נפגשים באמצע 🤝'},draw(c,w,h,t,k){on(c,w,h,c=>{const p=P('rainbow'),[A,B]=splitLine(lineOf(p),p),q=sg(k,.05,.65),n=Math.floor(q*(A.length-1)),m=Math.floor(q*(B.length-1));if(k>.68)return drawPic(c,p,t,(k-.68)*3.8+.1);drawPic(c,p,t,0);cutLine(c,A,n,t);cutLine(c,B,m,t);crayon(c,ptsPath(A.slice(0,n+2)),p.col,22);crayon(c,ptsPath(B.slice(0,m+2)),'#4F8EF0',22);heldCrayon(c,A[n].x,A[n].y,p.col,{flip:-1,g:1,t});heldCrayon(c,B[m].x,B[m].y,'#4F8EF0',{g:1,t});});}}
   ]});
 }
-window.__D=()=>({state,idx,n:round.length,kind:cur&&cur.kind,pic:cur&&cur.pic&&cur.pic.id,a:cur&&cur.a0?tNow-cur.a0:0,cap:cur&&cur.silly&&cur.silly.cap,fam:cur&&cur.silly&&cur.silly.fam,pens:players.map(P=>P.pen&&{st:P.pen.st,s:P.pen.s,N:P.pen.line&&P.pen.line.length,on:P.pen.on,need:P.pen.need,x:P.pen.x,y:P.pen.y,lines:(P.pen.lines||[]).map(l=>l.pts.length),inkT:P.pen.inkT,still:P.pen.still}),cam:camOK,people:people.length,cray:players.map(P=>P.cr&&{x:P.cr.x,y:P.cr.y,v:P.cr.v,id:P.cr.id}),sh:players.map(P=>P.sh&&{h:P.sh.q[0],leg:P.sh.w.leg,knee:P.sh.w.knee}),gal:gallery.length});
+window.__D=()=>({state,idx,n:round.length,kind:cur&&cur.kind,pic:cur&&cur.pic&&cur.pic.id,a:cur&&cur.a0?tNow-cur.a0:0,cap:cur&&cur.silly&&cur.silly.cap,fam:cur&&cur.silly&&cur.silly.fam,pens:players.map(P=>P.pen&&{st:P.pen.st,s:P.pen.s,N:P.pen.line&&P.pen.line.length,on:P.pen.on,need:P.pen.need,x:P.pen.x,y:P.pen.y,lines:(P.pen.lines||[]).map(l=>l.pts.length),inkT:P.pen.inkT,hold:P.pen.hold,still:P.pen.still}),cam:camOK,people:people.length,cray:players.map(P=>P.cr&&{x:P.cr.x,y:P.cr.y,v:P.cr.v,id:P.cr.id}),sh:players.map(P=>P.sh&&{h:P.sh.q[0],leg:P.sh.w.leg,knee:P.sh.w.knee}),gal:gallery.length});
 window.__scr=toScr;window.__ref=k=>{const P=players[k];if(!P||!P.ref)return null;const V=view(P);return {cx:P.ref.cx,cy:V.cy,c:V.c,z:V.z,m:vmap()};};window.__raw=k=>{const P=players[k];return P&&P.p&&P.ref?view(P).f(P.p.nose):{x:0,y:0};};window.__line=k=>players[k].pen.line;window.__cam=(fn)=>{camOK=true;tracker={detectForVideo:fn};};
 setLang(lang);icons();document.fonts&&document.fonts.ready.then(icons);requestAnimationFrame(frame);
 </script>
