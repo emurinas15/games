@@ -92,7 +92,9 @@ summary::after{content:" ▾"}details[open] summary::after{content:" ▴"}
       <div class="g-row"><span id="t-hold"></span><div class="seg" id="seg-hold"><button data-v="5"></button><button data-v="10"></button></div></div>
       <div class="g-row"><span id="t-exact"></span><div class="seg" id="seg-exact"><button data-v="easy"></button><button data-v="medium"></button><button data-v="exact"></button></div></div>
       <div class="g-row"><span id="t-upright"></span><div class="seg" id="seg-up"><button data-v="on"></button><button data-v="off"></button></div></div>
+      <div class="g-row"><span id="t-help"></span><div class="seg" id="seg-help"><button data-v="on"></button><button data-v="off"></button></div></div>
       <p id="t-g2"></p>
+      <p id="t-g3"></p>
       <div class="g-row"><span id="t-music">Music</span><div class="seg" id="music-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-amb">Garden sounds</span><div class="seg" id="amb-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
       <div class="g-row"><span id="t-sfx">Sound effects</span><div class="seg" id="sfx-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
@@ -128,7 +130,8 @@ const UI={
   privacy:"The camera is used only to play. Nothing is recorded or sent.",grown:"For grown-ups",
   g1:"The sprout shows a pose like a mirror. The child copies it with the arms and holds it until the flower on the sprout's head opens. Works sitting in a chair or wheelchair.",
   hold:"Hold for",s5:"5 sec",s10:"10 sec",exact:"How exact",easy:"Easy",medium:"Medium",exactv:"Exact",
-  upright:"Back upright check",on:"On",off:"Off",
+  upright:"Back upright check",help:"Helping animations",
+  g3:"★ Helping animations: if the child can't hold a pose for even 1 second, after 10 seconds a see-through figure shows where the arms go. After 10 more seconds it also shows the movement, one joint at a time.",on:"On",off:"Off",
   g2:"★ Place the phone about 1.5–2 m away, so the head and both hands fit even with the arms stretched out to the sides. The upright check stops leaning from counting.",
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0",
   over:"Great copying!",copied:"poses copied",skip:"Skip",again:"Play again",
@@ -139,7 +142,8 @@ const UI={
   privacy:"המצלמה משמשת רק למשחק. שום דבר לא מוקלט ולא נשלח.",grown:"למבוגרים",
   g1:"הנבט מראה תנוחה כמו מראה. הילד מחקה אותה עם הידיים ומחזיק עד שהפרח על ראש הנבט נפתח. מתאים גם בישיבה על כיסא או כיסא גלגלים.",
   hold:"להחזיק",s5:"5 שניות",s10:"10 שניות",exact:"כמה מדויק",easy:"סלחני",medium:"בינוני",exactv:"מדויק",
-  upright:"בדיקת גב זקוף",on:"פועל",off:"כבוי",
+  upright:"בדיקת גב זקוף",help:"אנימציות עזר",
+  g3:"★ אנימציות עזר: אם הילד לא מצליח להחזיק תנוחה אפילו שנייה אחת, אחרי 10 שניות מופיעה דמות שקופה שמראה איפה הידיים צריכות להיות. אחרי עוד 10 שניות היא גם מדגימה את התנועה, מפרק אחרי מפרק.",on:"פועל",off:"כבוי",
   g2:"★ הניחו את הטלפון במרחק של מטר וחצי עד שני מטרים, כך שהראש ושתי הידיים נכנסים למסך גם כשהידיים פרושות לצדדים. בדיקת הגב הזקוף מונעת מהטיה של הגוף להיחשב.",
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי כלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0",
   over:"איזה חיקוי!",copied:"תנוחות",skip:"לדלג",again:"עוד פעם",
@@ -149,7 +153,7 @@ const UI={
 };
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let lang=LS.get('bamboo-lang','en');if(!UI[lang])lang='en';
-let holdSec=+LS.get('sp-hold','5')||5, exact=LS.get('sp-exact','medium'), upright=LS.get('sp-up','on');
+let holdSec=+LS.get('sp-hold','5')||5, exact=LS.get('sp-exact','medium'), upright=LS.get('sp-up','on'), helpOn=LS.get('sp-help','off');   // 30 Dec: helping animations, off unless a grown-up turns them on
 const $=id=>document.getElementById(id);
 
 /* ============ POSES ============
@@ -180,7 +184,7 @@ const ROUND=6;
 function setLang(l){queueMicrotask(soundLabels);
   lang=l;LS.set('bamboo-lang',l);const u=UI[l];
   document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
-  for(const k of ['title','sub','play','privacy','grown','g1','hold','exact','upright','g2','legal','over','copied','again'])$('t-'+k).textContent=u[k];
+  for(const k of ['title','sub','play','privacy','grown','g1','hold','exact','upright','help','g2','g3','legal','over','copied','again'])$('t-'+k).textContent=u[k];
   $('t-privacy2').textContent=u.privacy;
   const lab={ '5':u.s5,'10':u.s10,easy:u.easy,medium:u.medium,exact:u.exactv,on:u.on,off:u.off};
   document.querySelectorAll('.seg button').forEach(b=>b.textContent=lab[b.dataset.v]);
@@ -193,10 +197,12 @@ function syncSeg(){
   document.querySelectorAll('#seg-hold button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===holdSec));
   document.querySelectorAll('#seg-exact button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===exact));
   document.querySelectorAll('#seg-up button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===upright));
+  document.querySelectorAll('#seg-help button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===helpOn));
 }
 document.querySelectorAll('#seg-hold button').forEach(b=>b.onclick=()=>{holdSec=+b.dataset.v;LS.set('sp-hold',holdSec);syncSeg()});
 document.querySelectorAll('#seg-exact button').forEach(b=>b.onclick=()=>{exact=b.dataset.v;LS.set('sp-exact',exact);syncSeg()});
 document.querySelectorAll('#seg-up button').forEach(b=>b.onclick=()=>{upright=b.dataset.v;LS.set('sp-up',upright);syncSeg()});
+document.querySelectorAll('#seg-help button').forEach(b=>b.onclick=()=>{helpOn=b.dataset.v;LS.set('sp-help',helpOn);syncSeg()});
 $('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
 syncSound=bindSound(()=>SOUND_TXT[soundLang()]);soundLabels();
 
@@ -235,7 +241,8 @@ const sp={L:[-80,-85],R:[-80,-85],tL:[-80,-85],tR:[-80,-85],hop:0,squash:0,bloom
 const PAL=[['#FF9FB0','#FFB3C4','#FFD84D'],['#FFD84D','#FFE680','#F2903A'],['#B99CFF','#CDB8FF','#FFD84D'],
   ['#FF7A6B','#FF9A8C','#FFE680'],['#7FC8FF','#A5D9FF','#FFD84D'],['#FFFFFF','#F3EEE4','#FFC23D']];
 const DECO_AT=[[0,-99],[-20,-92],[20,-92],[-11,-14],[11,-26],[-11,-30]];   // hair, both sides of the head, along the stalk
-function setSproutTarget(p){const f=a=>a==='rest'?[-45,-150]:a;sp.tL=f(POSES[p].L).slice();sp.tR=f(POSES[p].R).slice();}
+const shown=a=>a==='rest'?[-45,-150]:a;   // how a resting arm is drawn: hand on the hip
+function setSproutTarget(p){const f=shown;sp.tL=f(POSES[p].L).slice();sp.tR=f(POSES[p].R).slice();}
 /* 28 Dec: angles always stay within -180..180. They used to pile up full turns (an arm at -60 could be stored as 300),
    and then a relaxed arm was never recognised again until the arm happened to turn back the other way. */
 const wrapA=a=>((a+180)%360+360)%360-180;
@@ -404,6 +411,7 @@ function track(now){
   const nL=ang(a,-1),nR=ang(b,1),k=kid.ok?.5:1;
   kid.L=[angLerp(kid.L[0],nL[0],k),angLerp(kid.L[1],nL[1],k)];kid.R=[angLerp(kid.R[0],nR[0],k),angLerp(kid.R[1],nR[1],k)];
   kid.hands={L:{x:a.w.x,y:a.w.y},R:{x:b.w.x,y:b.w.y},sw:Math.hypot(b.s.x-a.s.x,b.s.y-a.s.y)};
+  bodyFrom(a,b,nose,Math.abs(P(7).x-P(8).x));
   const roll=Math.atan2(b.s.y-a.s.y,b.s.x-a.s.x)/D2R,mid=(a.s.x+b.s.x)/2;
   // 'sit up tall' only for a clear lean (shoulders tilted > 20° or head well off the middle) that lasts over a second;
   // raising one arm lifts that shoulder a little, which used to trigger it
@@ -419,6 +427,74 @@ function armMatch(target,actual){
     return up<-Math.sin(REST_LOW[exact]*D2R)&&up+fore*.85<0;}
   const d=(x,y)=>Math.abs(wrapA(x-y));
   return d(target[0],actual[0])<tol&&d(target[1],actual[1])<tol;   // 14 Nov: one tolerance for every limb segment (no per-body-part weighting)
+}
+
+/* ============ HELPING ANIMATIONS (30 Dec, Edgar) — off by default ============
+   'Failed' = the child never holds the pose for 1 second in a row. After 10 s of that: a see-through figure (head outline,
+   trunk, arms) on the child's own body shows where the arms go. After 10 s more: the arms also show the way there from
+   resting, one joint at a time — right shoulder, right elbow, left shoulder, left elbow. Mirror view: the player's right is
+   the right side of the screen. Holding for 1 s starts the 10 s again; the figure stays until the pose is done. */
+const HELP_WAIT=10,HELP_HOLD=1;
+const help={t:0,lvl:0,streak:0,fade:0,clock:0};
+function helpReset(){help.t=0;help.lvl=0;help.streak=0;help.clock=0;}
+function helpUpdate(dt,seen,matched){
+  if(helpOn!=='on'){help.lvl=0;return;}
+  help.streak=matched?help.streak+dt:0;
+  if(help.streak>=HELP_HOLD)help.t=0;else if(seen)help.t+=dt;
+  if(help.t>=HELP_WAIT&&help.lvl<2){help.lvl++;help.t=0;help.clock=0;}
+  if(help.streak>.3)help.clock=0;else help.clock+=dt;
+}
+/* the child's body, smoothed: middle of the shoulders, shoulder width, nose height, head size (from the ears) and arm lengths (in shoulder widths) */
+const body={ok:false,x:0,y:0,sw:1,hy:.6,hr:.42,ua:.68,fa:.6};
+function bodyFrom(a,b,nose,ears){
+  const sw=Math.hypot(b.s.x-a.s.x,b.s.y-a.s.y),x=(a.s.x+b.s.x)/2,y=(a.s.y+b.s.y)/2,k=body.ok?.2:1,mix=(p,q,m)=>p+(q-p)*m,cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  if(sw<8)return;
+  body.x=mix(body.x,x,k);body.y=mix(body.y,y,k);body.sw=mix(body.sw,sw,k*.6+(body.ok?0:.4));body.hy=mix(body.hy,cl((y-nose.y)/sw,.35,1.1),k*.5);body.hr=mix(body.hr,cl(ears/sw*.76,.3,.6),k*.3);
+  if(sw>body.sw*.9)for(const p of [a,b]){   // an arm pointing at the camera looks short, so only longer readings count
+    const u=cl(Math.hypot(p.e.x-p.s.x,p.e.y-p.s.y)/sw,.6,1.05),f=cl(Math.hypot(p.w.x-p.e.x,p.w.y-p.e.y)/sw,.55,.95);
+    if(u>body.ua)body.ua=mix(body.ua,u,.08);if(f>body.fa)body.fa=mix(body.fa,f,.08);}
+  body.ok=true;
+}
+/* where the two arms are at time t of the loop, and which joint is moving */
+const RESTING=[-85,-85];
+function helpArms(pose,t){
+  const out={L:RESTING.slice(),R:RESTING.slice(),joint:null},P={L:shown(POSES[pose].L),R:shown(POSES[pose].R)},far=(a,b)=>Math.abs(wrapA(b-a))>10;
+  const steps=[];for(const s of ['R','L']){if(far(RESTING[0],P[s][0]))steps.push([s,0]);if(far(P[s][0],P[s][1]))steps.push([s,1]);}   // a straight arm has no elbow step
+  const MOVE=1.2,GAP=.35,LEAD=.7,STAY=2.2,total=LEAD+steps.length*(MOVE+GAP)+STAY;t%=total;
+  out.alpha=Math.min(1,t/.35,(total-t)/.35);t-=LEAD;
+  steps.forEach(([s,j],i)=>{const q=Math.max(0,Math.min(1,(t-i*(MOVE+GAP))/MOVE)),e=q*q*(3-2*q);if(q<=0)return;
+    if(j===0){out[s][0]=angLerp(RESTING[0],P[s][0],e);out[s][1]=out[s][0];}   // shoulder: the whole arm swings
+    else out[s][1]=angLerp(P[s][0],P[s][1],e);                               // elbow: only the forearm
+    if(q<1)out.joint=[s,j];});
+  return out;
+}
+const hc=document.createElement('canvas'),hg=hc.getContext('2d');
+function drawHelp(R,dt){
+  const on=help.lvl>0&&(state==='hold');help.fade=Math.max(0,Math.min(1,help.fade+(on?dt*2.5:-dt*4)));
+  if(help.fade<=0||!cur)return;
+  const B=mode==='camera'?body:{ok:true,x:R.x+R.w/2,y:R.y+R.h*.46,sw:Math.min(R.h*.24,R.w*.2),hy:.62,hr:.42,ua:.85,fa:.75};if(!B.ok)return;
+  const w=Math.round(R.w*DPR),h=Math.round(R.h*DPR);if(hc.width!==w||hc.height!==h){hc.width=w;hc.height=h;}
+  const g=hg,S=B.sw,o=Math.max(3,S*.05),aw=S*.27;
+  const start=()=>{g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);g.setTransform(DPR,0,0,DPR,(B.x-R.x)*DPR,(B.y-R.y)*DPR);g.lineCap=g.lineJoin='round';};
+  const armPts=(side,a)=>{const v=armVec(side,a[0]),q=armVec(side,a[1]),x=side*S*.5,ex=x+v.x*B.ua*S,ey=v.y*B.ua*S;return [x,0,ex,ey,ex+q.x*B.fa*S,ey+q.y*B.fa*S,ex+q.x*(B.fa+.14)*S,ey+q.y*(B.fa+.14)*S];};
+  const arm=(side,a,col,extra)=>{const p=armPts(side,a);g.strokeStyle=g.fillStyle=col;g.lineWidth=aw+extra*2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[2],p[3]);g.lineTo(p[4],p[5]);g.stroke();
+    g.beginPath();g.arc(p[6],p[7],S*.17+extra,0,7);g.fill();};
+  const trunk=(col,extra)=>{g.fillStyle=g.strokeStyle=col;g.lineWidth=S*.24+extra*2;const t=new Path2D();t.moveTo(-S*.46,S*.04);t.quadraticCurveTo(0,-S*.12,S*.46,S*.04);t.quadraticCurveTo(S*.4,S*.7,S*.36,S*1.35);t.lineTo(-S*.36,S*1.35);t.quadraticCurveTo(-S*.4,S*.7,-S*.46,S*.04);t.closePath();g.stroke(t);g.fill(t);
+    g.lineWidth=S*.26+extra*2;g.beginPath();g.moveTo(0,0);g.lineTo(0,-S*.3);g.stroke();};
+  const put=al=>{ctx.save();ctx.globalAlpha=al*help.fade;ctx.drawImage(hc,R.x,R.y,R.w,R.h);ctx.restore();};
+  const show=help.lvl===2&&help.streak<=.3,P=POSES[cur];
+  ctx.save();const cp=new Path2D();cp.roundRect(R.x,R.y,R.w,R.h,26);ctx.clip(cp);
+  // the figure in its final pose. The head is only an outline, so the child's face stays visible
+  start();for(const [c,e] of [[INK,o],['#9BE37C',0]]){trunk(c,e);arm(-1,shown(P.L),c,e);arm(1,shown(P.R),c,e);}
+  {const hr=S*B.hr,hy=-S*B.hy-hr*.12,hd=new Path2D();hd.ellipse(0,hy,hr*.84,hr,0,0,7);g.globalCompositeOperation='destination-out';g.fill(hd);g.globalCompositeOperation='source-over';
+    g.strokeStyle=INK;g.lineWidth=o*3.4;g.stroke(hd);g.strokeStyle='#9BE37C';g.lineWidth=o*1.6;g.stroke(hd);}
+  put(show?.42:.6);
+  // the moving arms, one joint at a time
+  if(show){const A=helpArms(cur,help.clock);start();
+    for(const [side,k] of [[-1,'L'],[1,'R']]){arm(side,A[k],INK,o);arm(side,A[k],'#FFD84D',0);}
+    if(A.joint){const [k,j]=A.joint,p=armPts(k==='L'?-1:1,A[k]);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=o;g.beginPath();g.arc(p[j*2],p[j*2+1],S*.105,0,7);g.fill();g.stroke();}   // white dot: the joint that moves now
+    put(.88*A.alpha);}
+  ctx.restore();
 }
 
 /* finger fallback */
@@ -437,7 +513,7 @@ function pickRound(){
 }
 function nextPose(){
   if(done>=ROUND){endGame();return;}
-  cur=queue[done];prog=0;sp.bloom=0;setSproutTarget(cur);state='intro';introT=tNow;SFX.boing();sp.hop=.001;showBubble();updCount();
+  cur=queue[done];prog=0;helpReset();sp.bloom=0;setSproutTarget(cur);state='intro';introT=tNow;SFX.boing();sp.hop=.001;showBubble();updCount();
 }
 /* skip: another pose takes its place (the round still has 6); the skipped one goes to the back of the line */
 $('skip').onclick=()=>{if(state!=='intro'&&state!=='hold')return;queue.push(queue.splice(done,1)[0]);matchNow=false;msg('');nextPose();};
@@ -499,6 +575,7 @@ function frame(now){
       }
     } else matched=pressing;
     matchNow=matched;
+    helpUpdate(dt,mode!=='camera'||(kid.ok&&now-kid.lastSeen<600),matched);
     if(matched){prog+=dt/holdSec;tick+=dt;if(tick>.5){tick=0;SFX.tick(prog);}}
     else prog=Math.max(0,prog-dt/holdSec*.6);
     sp.bloom=prog;
@@ -537,6 +614,7 @@ function render(now,dt){
     const green=(state==='hold'&&matchNow)||(state==='celebrate'&&tNow-celebT<1.2);
     if(green){ctx.save();ctx.shadowColor='#7DEB5E';ctx.shadowBlur=22+Math.sin(tNow*8)*6;ctx.lineWidth=10;ctx.strokeStyle='#5FD14A';ctx.stroke(p2);ctx.restore();}   // frame glows green while the pose is right
     ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.stroke(p2);
+    drawHelp(camR,dt);
     if(kid.ok&&kid.hands&&(state==='hold'||state==='celebrate')){const s=Math.max(22,kid.hands.sw*.32);
       const okAll=state==='celebrate',ring=okAll?1:(matchNow?prog:0);
       drawHandLeaf(kid.hands.L.x,kid.hands.L.y,okAll||kid.okL,s,tNow,0,ring);drawHandLeaf(kid.hands.R.x,kid.hands.R.y,okAll||kid.okR,s,tNow,1,ring);}
