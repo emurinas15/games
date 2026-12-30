@@ -29,9 +29,9 @@ function st(c, p, fill, w = LW) { sticker(c, p, fill, w); }
 export function drawBird(c, x, y, r, o = {}) {
   const pal = PAL[o.pal || 'crow'], t = o.t || 0, dir = o.dir || 1, mood = o.mood || 'sly';
   const fl = Math.sin(t * (o.fs || 11)), th = -2.72 + fl * .82;
-  c.save(); c.translate(x, y - fl * r * .06); c.globalAlpha *= o.alpha ?? 1; c.scale(dir * r, r); c.rotate(o.tilt || 0);
+  c.save(); c.translate(x, y - (o.wa != null ? 0 : fl * r * .06)); c.globalAlpha *= o.alpha ?? 1; c.scale(dir * r, r); c.rotate(o.tilt || 0);
   const wing = (px, py, a, col, len) => { c.save(); c.translate(px, py); c.rotate(a); c.scale(len, -1); st(c, WING, col); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = .05; c.lineCap = 'round'; c.stroke(WINGLINE); c.restore(); };
-  if (mood !== 'phew') wing(.16, -.3, th + .5, pal.dark, .95); // the far wing
+  if (mood !== 'phew') wing(.16, -.3, o.wb ?? th + .5, pal.dark, .95); // the far wing
   TAIL.forEach((p, i) => st(c, p, i ? pal.body : pal.dark));
   // little feet
   c.lineCap = 'round'; c.lineJoin = 'round';
@@ -45,13 +45,14 @@ export function drawBird(c, x, y, r, o = {}) {
   // cheek
   c.fillStyle = 'rgba(255,140,165,.75)'; c.fill(ell(.42, -.36, .11, .075));
   // beak
-  const open = mood === 'shock' || mood === 'eat' && Math.sin(t * 14) > 0 || mood === 'laugh';
-  if (open) { c.save(); c.translate(.8, -.4); c.rotate(.32); c.translate(-.8, .4); st(c, BEAKL, pal.beak2, .07); c.restore(); c.save(); c.translate(.8, -.5); c.rotate(-.18); c.translate(-.8, .5); st(c, BEAKU, pal.beak, .07); c.restore(); }
+  const open = mood === 'shock' || mood === 'eat' && Math.sin(t * 14) > 0 || mood === 'laugh' || mood === 'nya';
+  if (open) { c.save(); c.translate(.8, -.4); c.rotate(.32); c.translate(-.8, .4); st(c, BEAKL, pal.beak2, .07); c.restore();
+    if (mood === 'nya') { const w = Math.sin(t * 16) * .05, q = P(''); q.moveTo(.9, -.42); q.bezierCurveTo(1.02, -.3, .98 + w, -.1, 1.06 + w, .02); q.bezierCurveTo(1.14 + w, .14, 1.34 + w, .06, 1.3 + w, -.08); q.bezierCurveTo(1.27 + w, -.24, 1.2, -.34, 1.16, -.44); q.closePath(); st(c, q, '#FF7F98', .06); } c.save(); c.translate(.8, -.5); c.rotate(-.18); c.translate(-.8, .5); st(c, BEAKU, pal.beak, .07); c.restore(); }
   else { st(c, BEAKL, pal.beak2, .07); st(c, BEAKU, pal.beak, .07); }
   // eye
   const ex = .54, ey = -.64;
   c.strokeStyle = INK; c.lineCap = 'round';
-  if (mood === 'angel' || mood === 'laugh') { c.lineWidth = .075; c.beginPath(); mood === 'angel' ? c.arc(ex, ey - .04, .13, .15 * Math.PI, .85 * Math.PI) : c.arc(ex, ey + .08, .13, 1.15 * Math.PI, 1.85 * Math.PI); c.stroke(); }
+  if (mood === 'angel' || mood === 'laugh' || mood === 'nya') { c.lineWidth = .075; c.beginPath(); mood === 'angel' ? c.arc(ex, ey - .04, .13, .15 * Math.PI, .85 * Math.PI) : c.arc(ex, ey + .08, .13, 1.15 * Math.PI, 1.85 * Math.PI); c.stroke(); }
   else {
     const R = mood === 'shock' ? .24 : .2, e = ell(ex, ey, R, R);
     c.fillStyle = '#fff'; c.fill(e); c.lineWidth = .06; c.stroke(e);
@@ -62,7 +63,7 @@ export function drawBird(c, x, y, r, o = {}) {
   // the near wing
   if (mood === 'phew') { wing(.0, -.3, -1.5 + Math.sin(t * 9) * .12, pal.dark, .78);   // wiping its brow
     c.fillStyle = '#8FD8FF'; for (const [dx, dy, s] of [[.98, -1.02, .09], [.16, -1.3, .07]]) { const d = P(''); d.moveTo(dx, dy - s * 1.6); d.quadraticCurveTo(dx + s * 1.5, dy + s * .6, dx, dy + s); d.quadraticCurveTo(dx - s * 1.5, dy + s * .6, dx, dy - s * 1.6); st(c, d, '#8FD8FF', .045); } }
-  else wing(-.02, -.18, th, pal.dark, 1);
+  else wing(-.02, -.18, o.wa ?? th, pal.dark, o.wa != null ? .85 : 1);
   if (o.crown) { c.save(); c.translate(.44, -.98); c.rotate(-.12); crown(c, .42); c.restore(); }
   c.restore();
   if (o.halo) halo(c, x + dir * r * .46 + (o.haloFall || 0) * dir * r * .5, y - r * 1.3 + (o.haloFall || 0) ** 2 * r * 2.6, r * .42, (o.haloFall || 0) * 1.4 * dir + Math.sin(t * 2) * .06, 1 - Math.max(0, (o.haloFall || 0) - .6) * 2.5);
@@ -182,17 +183,31 @@ export function drawVillage(c, W, H, t, dusk = false) {
     const wi = P(''); wi.moveTo(-s * .2, s * .32); wi.lineTo(-s * .2, s * .06); wi.quadraticCurveTo(0, -s * .14, s * .2, s * .06); wi.lineTo(s * .2, s * .32); wi.closePath(); sticker(c, wi, dusk ? '#FFE27A' : '#fff', lw * .8); c.restore(); }
   hill(.88, 2, 7, dusk ? '#8F7BA6' : '#96CF7E');
 }
-/* after five escapes: the crows' party, with everybody else's things on */
+/* after five escapes: the village at dusk with a string of lanterns. The crows themselves dance on top of the result window (drawTaunt) */
 export function drawParty(c, W, H, t) {
-  drawVillage(c, W, H, t, true); const land = W > H * 1.05, r = land ? Math.min(H * .12, W * .056) : Math.min(W * .092, H * .075), by = land ? H * .5 : H * .24;
-  // string of little lanterns
+  drawVillage(c, W, H, t, true); const r = Math.min(H * .12, W * .09);
   c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, H * .1); c.quadraticCurveTo(W / 2, H * .22, W, H * .1); c.stroke();
   for (let i = 1; i < 9; i++) { const k = i / 9, x = W * k, y = H * .1 + 2 * k * (1 - k) * H * .12 + 8; sticker(c, ell(x, y + r * .16, r * .16, r * .2, Math.sin(t * 2 + i) * .15), ['#FFD84D', '#FF9FB0', '#8FE3FF', '#9ADB78'][i % 4], 2.5); }
-  const hop = i => -Math.abs(Math.sin(t * 5 + i * 1.1)) * r * .3, xs = land ? [.09, .245, .77, .92] : [.12, .36, .66, .88];
-  const br = (x0, x1, y) => { const p = P(''); p.moveTo(x0, y + r * .95); p.quadraticCurveTo((x0 + x1) / 2, y + r * 1.25, x1, y + r * .95); p.quadraticCurveTo(x1 + r * .2, y + r * 1.15, x1, y + r * 1.25); p.quadraticCurveTo((x0 + x1) / 2, y + r * 1.6, x0, y + r * 1.3); p.closePath(); sticker(c, p, '#A06A3E', 4); };
-  if (land) { br(-20, W * .33, by); br(W * .69, W + 20, by); } else br(-20, W + 20, by);
-  drawBird(c, W * xs[0], by + hop(0), r, { t, fs: 5, mood: 'laugh', wear: 'necklace', dir: 1 });
-  drawBird(c, W * xs[1], by + hop(1), r, { t: t + 1, fs: 5, mood: 'eat', loot: 'falafel', dir: 1 });
-  drawBird(c, W * xs[2], by + hop(2), r * 1.12, { t, fs: 5, mood: 'smug', pal: 'king', crown: true, dir: -1 });
-  drawBird(c, W * xs[3], by + hop(3), r * .92, { t: t + 2, fs: 5, mood: 'laugh', loot: 'icecream', dir: -1 });
 }
+/* the crows' cheeky dance on the edge of the window: hop together → "nya nya" (tongue out, wings waving by the head) → hop →
+   each one holds its loot out to the player and pulls it back → they roll with laughter. Loops until the page is left. */
+export const TAUNT = [['hop', 2.2], ['nya', 2.6], ['hop', 1.5], ['show', 3], ['laugh', 2.4]];
+export function tauntAt(t) { let q = t % TAUNT.reduce((a, m) => a + m[1], 0), i = 0; while (q >= TAUNT[i][1]) q -= TAUNT[i++][1]; return { move: TAUNT[i][0], q, k: q / TAUNT[i][1], round: i }; }
+export function drawTaunt(c, x0, x1, top, r, t, loot, calm = 1) {
+  const { move, q, k } = tauntAt(t), w = x1 - x0, soft = Math.min(1, k * 6, (1 - k) * 6);   // eases in and out of each move
+  [[.18, 1, 'crow', 0], [.82, -1, 'crow', 2], [.5, 1, 'king', 1]].forEach(([fx, d0, pal, i]) => {
+    const R = r * (pal === 'king' ? 1.14 : 1), have = loot[i] || LOOT[i], land = ease2(Math.min(1, Math.max(0, (t0(t) - i * .14) / .5)));
+    let x = x0 + w * fx, y = top - R * .84, dir = d0, tilt = 0, sq = 0, wa = -2.72, wb = -2.3, mood = 'smug', hold = true;
+    const beat = Math.PI * 2 * 1.9 * q;
+    if (move === 'hop') { const h = Math.abs(Math.sin(beat / 2 + (i === 1 ? Math.PI / 2 : 0))); y -= h * R * .34 * calm * soft; sq = (1 - h) * .07 * soft; tilt = Math.sin(beat / 2) * .13 * calm * soft; wa += (.25 - h * 1.05) * -1 * soft * calm; wb += (.25 - h * 1.05) * -1 * soft * calm; if (Math.floor(q / 1.05) % 2) dir = -dir; }
+    else if (move === 'nya') { mood = 'nya'; hold = false; const s = Math.sin(beat * .5); x += s * R * .12 * calm; tilt = s * .16 * calm - .1; const f = Math.sin(t * 22 + i) * .3 * calm; wa = -2.72 + 1.0 * soft + f * soft; wb = -2.3 + 1.05 * soft - f * soft; sq = Math.abs(s) * .04; }
+    else if (move === 'show') { const a = (k * 3.4 - i * .8), on = a > 0 && a < 1.3, e = on ? Math.sin(Math.min(1, a / .5) * Math.PI / 2) * (a > .8 ? Math.max(0, 1 - (a - .8) / .1) : 1) : 0;   // here you are… no!
+      tilt = .34 * e; x += dir * R * .1 * e; y += R * .03 * e; if (on && a > .85) { mood = 'smug'; y -= Math.sin((a - .85) / .45 * Math.PI) * R * .3 * calm; tilt = -.16; } wa = -2.72 - .5 * e; wb = -2.3 - .4 * e; }
+    else { mood = 'laugh'; hold = false; const s = Math.sin(t * 19 + i); tilt = (-.3 + s * .05 * calm) * soft; y += s * R * .025 * calm; wa = -2.72 - 1.55 * soft + s * .08; wb = -2.3; sq = s * .02; }
+    y = y - (1 - land) * R * 3.2; if (land < 1) { wa = -2.72 + Math.sin(t * 24) * .8; wb = wa + .5; }
+    // while the beak is busy the loot stands next to them on the edge of the window
+    if (!hold) drawLoot(c, have, x0 + w * fx + d0 * R * (i === 1 ? -1.15 : -.98), top - R * .44, R * .42, 0);
+    c.save(); c.translate(x, top); c.scale(1 + sq, 1 - sq); drawBird(c, 0, y - top, R, { t, pal, mood, dir, tilt: tilt, wa, wb, crown: pal === 'king', loot: hold ? have : null }); c.restore();
+  });
+}
+const ease2 = k => 1 - Math.pow(1 - k, 3) * Math.cos(k * 5), t0 = t => t;

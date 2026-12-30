@@ -31,11 +31,14 @@
 .tvask{z-index:12;max-width:420px}.tvask p{font:600 18px Fredoka,sans-serif;margin:0 0 12px}.tvask .btn{font-size:24px}
 #sw-n{font:900 20px Grandstander,Fredoka,sans-serif;min-width:34px;text-align:center}
 #start-wave{flex:1;min-width:120px;accent-color:#5DB760}
+#dance{position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none}
+#end{transform-origin:50% 100%}
 body.casting .toast{visibility:hidden}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<canvas id="dance" hidden></canvas>
 <video id="v" playsinline muted></video>
 
 <div class="top">
@@ -99,7 +102,7 @@ import {openTvSync,tvDefault} from '../shared/tvsync.js';
 import {setupHowTo,ease,seg} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
 import {drawReachKid,drawHandGlow} from '../notes/art.js';
-import {LOOT,PAL,drawBird,lootSpot,drawLoot,drawOwner,drawKing,drawChest,drawNest,feather,drawVillage,drawParty} from './art.js';
+import {LOOT,PAL,drawBird,lootSpot,drawLoot,drawOwner,drawKing,drawChest,drawNest,feather,drawVillage,drawParty,drawTaunt,tauntAt} from './art.js';
 
 const UI={
  en:{title:"Stop That Crow!",sub:"The crows took everyone's things. Get them back!",play:"Play",game:"Game",gameS:"Until 5 crows get away",practice:"Practice",practiceS:"Nothing to lose",
@@ -112,7 +115,7 @@ const UI={
   legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0",
   tv:"TV delay",tvOff:"Off",tvq:v=>"Playing on the TV? The TV shows the game a little late, so the TV delay is now on: "+v+" s, the usual for this kind of device. For a perfect match, measure your TV (20 seconds).",tvYes:"📏 Measure my TV",tvOk:"OK",tvNo:"Not on a TV",tvMeasure:"📏 Measure the TV delay",tvNow:v=>"📏 Measure the TV delay (now "+v+" s)",tvSet:v=>"TV delay: "+v+" s ✓",
   ready:"Getting ready…",nocam:"No camera here. Use your finger.",aria:"Game area",go:"Go!",back:"Come back to the picture",
-  hey:"Hey!",hey2:"I did nothing!",phew:"Phew!",thanks:["Thank you!","My hero!","Yay!","Phew, thanks!"],notThem:"Leave this bird alone",escaped:"3 wrong birds: one crow got away",
+  hey:"Hey!",hey2:"I did nothing!",phew:"Phew!",taunt:{hop:"Can’t catch us!",nya:"Nya nya nya!",show:"Want it? Oops!",laugh:"Ha ha! Try again!"},thanks:["Thank you!","My hero!","Yay!","Phew, thanks!"],notThem:"Leave this bird alone",escaped:"3 wrong birds: one crow got away",
   king:"Both hands on the chest!",kingWin:"The treasure is back!",kingBack:"One thing came back from the nest!",wave:n=>"Wave "+n,
   news:{1:"Touch the crows!",2:"Two at a time",3:"They fly across",4:"Not the blue and red birds!",5:"The Crow King is coming!",6:"Small crows",7:"A halo? Leave that crow alone! 😇",8:"Loops and swoops",9:"Watch the halo… it may slip off!",10:"The Crow King is back!",11:"These ones jump aside!",12:"Everything together!"},
   over:"The crows are having a party!",overP:"Well done!",saved:n=>n===1?"1 thing saved":n+" things saved",best:n=>"Best: ❤️ "+n,newBest:"New record! ⭐",wrong:n=>"Innocent birds touched: "+n,playagain:"Play again",menu:"Back"},
@@ -126,7 +129,7 @@ const UI={
   legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי הכלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0",
   tv:"השהיית טלוויזיה",tvOff:"כבוי",tvq:v=>"משחקים מול הטלוויזיה? הטלוויזיה מראה את המשחק קצת באיחור, אז השהיית הטלוויזיה פועלת עכשיו: "+v+" שנ׳, הרגיל לסוג המכשיר הזה. להתאמה מדויקת, מדדו את הטלוויזיה שלכם (20 שניות).",tvYes:"📏 למדוד את הטלוויזיה",tvOk:"אוקיי",tvNo:"לא משחקים מול טלוויזיה",tvMeasure:"📏 למדוד את השהיית הטלוויזיה",tvNow:v=>"📏 למדוד את השהיית הטלוויזיה (עכשיו "+v+" שנ׳)",tvSet:v=>"השהיית טלוויזיה: "+v+" שנ׳ ✓",
   ready:"מתכוננים…",nocam:"אין כאן מצלמה. השתמשו באצבע.",aria:"אזור המשחק",go:"יוצאים!",back:"חזרו לתמונה",
-  hey:"היי!",hey2:"לא עשיתי כלום!",phew:"אופס!",thanks:["תודה!","איזה גיבורים!","יש!","הצלתם אותי!"],notThem:"בציפור הזאת לא נוגעים",escaped:"3 ציפורים תמימות: עורב אחד ברח",
+  hey:"היי!",hey2:"לא עשיתי כלום!",phew:"אופס!",taunt:{hop:"לא תפסתם אותנו!",nya:"נה נה נה!",show:"רוצים? אופס!",laugh:"חה חה! נסו שוב!"},thanks:["תודה!","איזה גיבורים!","יש!","הצלתם אותי!"],notThem:"בציפור הזאת לא נוגעים",escaped:"3 ציפורים תמימות: עורב אחד ברח",
   king:"שתי ידיים על התיבה!",kingWin:"האוצר חזר!",kingBack:"חפץ אחד חזר מהקן!",wave:n=>"גל "+n,
   news:{1:"געו בעורבים!",2:"שניים ביחד",3:"הם חוצים את המסך",4:"לא בציפורים הכחולות והאדומות!",5:"מלך העורבים מגיע!",6:"עורבים קטנים",7:"עורב עם הילה? לא נוגעים! 😇",8:"סיבובים וצלילות",9:"שימו לב להילה… אולי היא תיפול!",10:"מלך העורבים חזר!",11:"אלה קופצים הצידה!",12:"הכול ביחד!"},
   over:"העורבים עושים מסיבה!",overP:"כל הכבוד!",saved:n=>n===1?"חפץ אחד ניצל":n+" חפצים ניצלו",best:n=>"שיא: ❤️ "+n,newBest:"שיא חדש! ⭐",wrong:n=>"נגיעות בציפורים תמימות: "+n,playagain:"עוד פעם",menu:"חזרה"}
@@ -452,8 +455,21 @@ function quit(){state='menu';musicStop();$('toast').classList.remove('on');$('st
 function finish(early){
   if(state!=='play')return;state='party';overT=0;king=null;news=null;$('stopx').classList.remove('on');
   let nb=false,b=0;if(mode==='game'){b=+LS.get(bestKey(),'0')||0;nb=score>b;if(nb){LS.set(bestKey(),String(score));}}
-  lastRes={score,saved,secs:gT,wrong:wrongAll,best:Math.max(b,score),nb:nb&&b>0,mode,party:mode==='game'&&!early,wave};
+  lastRes={score,saved,secs:gT,wrong:wrongAll,loot:[...nest],best:Math.max(b,score),nb:nb&&b>0,mode,party:mode==='game'&&!early,wave};
   if(lastRes.party)FX.laugh();else SFX.chime();
+}
+/* 30 Dec (Edgar): the crows dance ON TOP of the result window, like the monkeys in Banana Head, and tease the player a little.
+   Their own see-through canvas lies over the window. On a low screen the window shrinks a bit to leave them room. */
+const dcv=$('dance'),dctx=dcv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches?.3:1;let danceT=0,lastMove='';
+function cardRoom(){const e=$('end'),h=e.offsetHeight,room=Math.max(140,H*.38),k=lastRes&&lastRes.party?clamp((H-14-room)/Math.max(1,h),.55,1):1;e.style.transform=`translateX(-50%) scale(${k})`;}
+function dance(dt){
+  const on=state==='over'&&lastRes&&lastRes.party&&!$('end').hidden;dcv.hidden=!on;if(!on){danceT=0;lastMove='';return;}
+  danceT+=dt;cardRoom();const b=$('end').getBoundingClientRect(),bar=52,r=clamp(Math.min(b.width/10.2,(b.top-bar)/4.1),18,74);
+  if(dcv.width!==cv.width||dcv.height!==cv.height){dcv.width=cv.width;dcv.height=cv.height;}
+  const m=tauntAt(danceT),key=m.round+m.move;if(key!==lastMove){lastMove=key;if(danceT<12){if(m.move==='laugh')FX.laugh();if(m.move==='nya')[0,.3,.6].forEach((q,i)=>caw(.1,1.15+(i%2)*.2,q,.2));}}   // they are only loud the first time round
+  for(const c of casting?[dctx,ctx]:[dctx]){c.setTransform(DPR,0,0,DPR,0,0);if(c===dctx)c.clearRect(0,0,W,H);
+    drawTaunt(c,b.left+8,b.right-8,b.top+3,r,danceT,lastRes.loot,calm);
+    const a=Math.min(1,m.q*5,(1-m.k)*8);if(danceT>.8){c.save();c.globalAlpha=Math.max(0,a);bubble(UI[lang].taunt[m.move],W/2,b.top-r*3.75,clamp(r*.38,13,24),'#FFE3E8',c);c.restore();}}
 }
 function fillEnd(){const u=UI[lang],R=lastRes;$('t-over').textContent=R.party?u.over:u.overP;$('final').textContent=R.score;
   $('endsub').innerHTML='';for(const x of [u.saved(R.saved)+' · ⏱ \u2066'+fmtTime(R.secs)+'\u2069',R.mode==='game'?(R.nb?u.newBest:u.best(R.best)):'',R.wrong?u.wrong(R.wrong):''])if(x){const d=document.createElement('div');d.textContent=x;$('endsub').appendChild(d);}}
@@ -489,7 +505,7 @@ function frame(now){
     if(tNow-seenT<1){gT+=dt;if(gT>=wEnd&&!king)nextWave();spawn();birds=birds.filter(b=>stepBird(b,dt));if(king)stepKing(dt);else if(state==='play')touchBirds();
       if(mode==='practice'&&gT>=mins*60)finish();}}
   else if(state==='party'){overT+=dt;birds=birds.filter(b=>!b.gone||stepBird(b,dt));if(overT>1.6){state='over';$('end').hidden=false;fillEnd();musicStop();}}
-  stepBits(dt);render();requestAnimationFrame(frame);
+  stepBits(dt);render();dance(dt);requestAnimationFrame(frame);
 }
 const GRAT=['❤️','🥰','😍','🤗','💛','🙏'];
 function stepBits(dt){
@@ -581,7 +597,7 @@ function icons(){
     {dur:3.6,cap:{en:'5 crows got away? The game is over',he:'5 עורבים ברחו? המשחק נגמר'},draw(c,w,h,t,k){const n=Math.min(5,Math.floor(k*7.5)),nw=Math.min(w*.6,h*1.1);drawNest(c,w/2-nw/2,h*.4,nw,['ring','falafel','watch','necklace','icecream'].slice(0,n),t,n<5?.4:0);if(n>=5){drawBird(c,w*.12,h*.55,h*.1,{t,mood:'laugh',dir:1});drawBird(c,w*.88,h*.55,h*.1,{t,mood:'laugh',dir:-1});}}}
   ]});
 }
-window.__C=()=>({state,gT,wave,score,shown,saved,nest,birds,king,F,hands,wrongAll,W,H});window.__bird=(k,n)=>makeBird(k,level(n));window.__reach=reachable;window.__adv=(b,dt)=>{tNow+=dt;return stepBird(b,dt);};window.__clear=()=>{birds=[];hands=[];nest=[];};window.__side=wantSide;window.__drop=drop;window.__king=()=>kingCome();window.__cam=f=>{sim=f;camOK=true;};
+window.__C=()=>({state,gT,wave,score,shown,saved,nest,birds,king,F,hands,wrongAll,W,H});window.__bird=(k,n)=>makeBird(k,level(n));window.__reach=reachable;window.__adv=(b,dt)=>{tNow+=dt;return stepBird(b,dt);};window.__clear=()=>{birds=[];hands=[];nest=[];};window.__side=wantSide;window.__drop=drop;window.__king=()=>kingCome();window.__over=l=>{F=F||defaultFrame();mode='game';state='play';nest=l;score=88;saved=52;gT=137;finish();overT=9;$('start').hidden=true;};window.__cam=f=>{sim=f;camOK=true;};
 setLang(lang);icons();document.fonts&&document.fonts.ready.then(icons);requestAnimationFrame(frame);
 </script>
 </body>
