@@ -59,6 +59,8 @@ export function drawCrayon(c, x, y, s, col, len = 1, lift = 0, rot = .62) {
   });
 }
 
+/* how much the sad faces of the picture have cheered up: 0 = sad, 1 = big smile (follows the child's line) */
+let CHEER = 0; export const cheer = () => CHEER; export const withCheer = (k, fn) => { const o = CHEER; CHEER = clamp(k, 0, 1); try { fn(); } finally { CHEER = o; } };
 /* ---- faces ---- mood: happy sad shock grumpy sleep joy cool wink dizzy */
 export function eyes(c, x, y, gap, r, mood = 'happy', t = 0) {
   const blink = (t * 1000 | 0) % 3700 < 130 && mood !== 'shock';
@@ -68,14 +70,17 @@ export function eyes(c, x, y, gap, r, mood = 'happy', t = 0) {
     if (mood === 'shock') { O(c, ex, y, r * 1.35, r * 1.5, '#fff', r * .36); O(c, ex, y, r * .45, r * .5, INK, 0); continue; }
     if (mood === 'dizzy') { O(c, ex, y, r * 1.3, r * 1.3, '#fff', r * .34); const p = new Path2D(); for (let i = 0; i < 26; i++) { const a = i * .5 + t * 5 * d, q = r * i / 26; p[i ? 'lineTo' : 'moveTo'](ex + Math.cos(a) * q, y + Math.sin(a) * q); } L(c, p, INK, r * .24); continue; }
     O(c, ex, y, r * .85, r * 1.05, INK, 0); O(c, ex - r * .25, y - r * .4, r * .34, r * .38, '#fff', 0); O(c, ex + r * .3, y + r * .35, r * .16, r * .18, '#fff', 0);
-    if (mood === 'grumpy') L(c, new Path2D(`M${ex - r * 1.2} ${y - r * (1.25 - d * .55)} L${ex + r * 1.2} ${y - r * (1.25 + d * .55)}`.replace(/--/g, '')), INK, r * .5);
-    if (mood === 'sad') L(c, new Path2D(`M${ex - r} ${y - r * (1.6 + d * .4)} L${ex + r} ${y - r * (1.6 - d * .4)}`), INK, r * .36);
+    if (mood === 'grumpy' || mood === 'sad') {   // the brows level out, lift and fade as things get better
+      const k = CHEER, q = 1 - clamp((k - .5) / .3, 0, 1); if (q <= 0) continue; const sad = mood === 'sad', tilt = (sad ? .4 : -.55) * (1 - Math.min(1, k * 1.5)), h = (sad ? 1.6 : 1.25) + k * .6;
+      c.save(); c.globalAlpha *= q; L(c, new Path2D(`M${ex - r * (sad ? 1 : 1.2)} ${y - r * (h + d * tilt)} L${ex + r * (sad ? 1 : 1.2)} ${y - r * (h - d * tilt)}`), INK, r * (sad ? .36 : .5)); c.restore(); }
   }
 }
 export function mouth(c, x, y, w, mood = 'happy') {
   const lw = Math.max(3, w * .17);
   if (mood === 'shock') return O(c, x, y + w * .15, w * .28, w * .4, '#7A2E3A', lw);
   if (mood === 'joy') return F(c, new Path2D(`M${x - w * .6} ${y - w * .1} Q${x} ${y + w * .1} ${x + w * .6} ${y - w * .1} Q${x + w * .45} ${y + w * .75} ${x} ${y + w * .75} Q${x - w * .45} ${y + w * .75} ${x - w * .6} ${y - w * .1}Z`), '#C9485B', lw);
+  if ((mood === 'sad' || mood === 'grumpy') && CHEER > 0) { const k = ease(CHEER / .75), o = clamp((CHEER - .8) / .2, 0, 1); if (o > 0) { const d = w * lerp(.3, .75, o); return F(c, new Path2D(`M${x - w * .55} ${y - w * .05} Q${x} ${y + w * .12} ${x + w * .55} ${y - w * .05} Q${x + w * .42} ${y + d} ${x} ${y + d} Q${x - w * .42} ${y + d} ${x - w * .55} ${y - w * .05}Z`), '#C9485B', lw); }
+    return L(c, new Path2D(`M${x - w * .48} ${y + w * lerp(.3, 0, k)} Q${x} ${y + w * lerp(-.2, .55, k)} ${x + w * .48} ${y + w * lerp(.3, 0, k)}`), INK, lw); }
   if (mood === 'sad' || mood === 'grumpy') return L(c, new Path2D(`M${x - w * .45} ${y + w * .3} Q${x} ${y - w * .2} ${x + w * .45} ${y + w * .3}`), INK, lw);
   if (mood === 'dizzy') return L(c, new Path2D(`M${x - w * .6} ${y + w * .1} q${w * .2} ${-w * .3} ${w * .4} 0 t${w * .4} 0 t${w * .4} 0`), INK, lw);
   L(c, new Path2D(`M${x - w * .5} ${y} Q${x} ${y + w * .55} ${x + w * .5} ${y}`), INK, lw);
@@ -115,12 +120,12 @@ export function head(c, kind, mood = 'happy', t = 0) {
   cheeks(c, 0, kind === 'hippo' ? 24 : 20, kind === 'sheep' ? 36 : kind === 'hippo' ? 48 : 52, 11);
   eyes(c, 0, ey, eg, er, mood, t);
   if (kind === 'elephant') { const w = Math.sin(t * 2) * 8; F(c, new Path2D(`M-17 8 C-20 50 ${-10 + w} 74 ${16 + w} 82 Q${34 + w} 84 ${32 + w} 68 C${16 + w} 62 16 46 17 8`), g); L(c, 'M-15 30 L8 32 M-13 46 L10 46', 'rgba(43,33,24,.35)', 4); }
-  else if (kind === 'duck' || kind === 'penguin' || kind === 'owl') { if (mood === 'joy' || mood === 'shock') F(c, 'M-24 12 Q0 0 24 12 Q18 44 0 44 Q-18 44 -24 12Z', '#FF9A3C'); else F(c, kind === 'duck' ? 'M-32 16 Q0 -4 32 16 Q22 36 0 36 Q-22 36 -32 16Z' : 'M-16 10 Q0 0 16 10 Q8 30 0 32 Q-8 30 -16 10Z', '#FF9A3C', 7); if (kind === 'duck') L(c, 'M-28 18 Q0 24 28 18', INK, 4); }
+  else if (kind === 'duck' || kind === 'penguin' || kind === 'owl') { if (mood === 'joy' || mood === 'shock' || (CHEER > .7 && (mood === 'sad' || mood === 'grumpy'))) F(c, 'M-24 12 Q0 0 24 12 Q18 44 0 44 Q-18 44 -24 12Z', '#FF9A3C'); else F(c, kind === 'duck' ? 'M-32 16 Q0 -4 32 16 Q22 36 0 36 Q-22 36 -32 16Z' : 'M-16 10 Q0 0 16 10 Q8 30 0 32 Q-8 30 -16 10Z', '#FF9A3C', 7); if (kind === 'duck') L(c, 'M-28 18 Q0 24 28 18', INK, 4); }
   else { if (kind !== 'frog' && kind !== 'hippo') F(c, 'M-9 10 Q0 5 9 10 Q6 20 0 21 Q-6 20 -9 10Z', kind === 'mouse' || kind === 'bunny' || kind === 'cat' ? '#FF8FA0' : INK, kind === 'hedgehog' ? 0 : 0); mouth(c, 0, kind === 'frog' ? 10 : kind === 'hippo' ? 34 : 27, kind === 'frog' ? 54 : kind === 'sheep' ? 22 : 28, mood); }
 }
 /* the whole animal. o: mood, t, arms 'down'|'up'|'side', legs false = no feet, acc = accessory id */
 export function critter(c, kind, x, y, s = 1, o = {}) {
-  const K = KIND[kind], t = o.t || 0;
+  const K = KIND[kind], t = o.t || 0; if (CHEER > .55 && (o.mood === 'sad' || o.mood === 'grumpy')) y -= Math.abs(Math.sin(t * 6)) * 26 * s * (CHEER - .55);   // little hops when it's nearly there
   return at(c, x, y, s, o.r || 0, () => {
     const br = 1 + Math.sin(t * 2.6) * .012; c.scale(1 / br, br);
     if (kind === 'cat' || kind === 'mouse') L(c, `M52 -22 Q104 -30 96 -76`, INK, 22), L(c, `M52 -22 Q104 -30 96 -76`, kind === 'mouse' ? '#FFB9C4' : K.col, 10);

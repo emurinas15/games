@@ -98,7 +98,7 @@ import {INK,$,LS,S,audio,tone,SFX,bindSound,camLoad,timeoutP,lockOn,loadSamples,
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,seg as sg} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
-import {F,L,O,at,crayon,ptsPath,scribble,drawCrayon,critter,clamp,lerp,ease,pop} from './pen.js';
+import {F,L,O,at,crayon,ptsPath,scribble,drawCrayon,critter,withCheer,clamp,lerp,ease,pop} from './pen.js';
 import {PICS} from './pics.js';
 import {makeSilly,makeDuo,bbox} from './silly.js';
 
@@ -504,7 +504,8 @@ function render(dt){
   if(!cur)return;const a=cur.a0?Math.max(.001,tNow-cur.a0):0;let msg='',mc='#fff';
   onPage(c=>{
     if(cur.kind==='pic'){const k=pop((tNow-cur.t0)/.4);c.save();c.translate(500,500);c.scale(k,k);c.translate(-500,-500);
-      drawPic(c,cur.pic,tNow,a,c=>{});
+      if(!a){const n=players.length,go=players.reduce((q,P)=>q+P.pen.s/(P.pen.line.length-1),0)/n,off=players.some(P=>P.pen.st==='draw'&&!P.pen.on&&P.pen.offT>.4);cur.cheer=(cur.cheer||0)+(go*(off?.65:1)-(cur.cheer||0))*(1-Math.exp(-dt/.25));}   // the sad face cheers up with the line; off the line it gets a little worried
+      withCheer(a?0:cur.cheer,()=>drawPic(c,cur.pic,tNow,a,c=>{}));
       if(!a){players.forEach(P=>cutLine(c,P.pen.line,P.pen.s,tNow));players.forEach(P=>penInk(c,P.pen));}
       c.restore();}
     else if(cur.kind==='silly'&&a>THINK)cur.silly.draw(c,a-THINK);
@@ -529,7 +530,7 @@ function turnPhone(){const cx=W/2,cy=H*.42,s=Math.min(W,H)*.22,k=(tNow%2.4)/2.4,
 
 /* the crayon draws a picture by itself: menu + how to play. k 0..1 = how much of the line, a = seconds alive */
 const lineOf=(m=>p=>m.get(p.id)||(m.set(p.id,samplePath(p.d)),m.get(p.id)))(new Map());
-function autoPic(c,p,t,k,a,hand=true){const P=lineOf(p),n=Math.floor(clamp(k,0,1)*(P.length-1));drawPic(c,p,t,a);if(!a){cutLine(c,P,n,t);if(n>0)crayon(c,ptsPath(P.slice(0,n+1)),p.col,22);const e=P[n];if(hand){heldCrayon(c,e.x,e.y,p.col,{ring:k>0&&k<1?k:null,lift:k<=0?14:0,g:k>0&&k<1?1:0,t});}}}
+function autoPic(c,p,t,k,a,hand=true){const P=lineOf(p),n=Math.floor(clamp(k,0,1)*(P.length-1));withCheer(a?0:k,()=>drawPic(c,p,t,a));if(!a){cutLine(c,P,n,t);if(n>0)crayon(c,ptsPath(P.slice(0,n+1)),p.col,22);const e=P[n];if(hand){heldCrayon(c,e.x,e.y,p.col,{ring:k>0&&k<1?k:null,lift:k<=0?14:0,g:k>0&&k<1?1:0,t});}}}
 const DEMO=['roof','neck','sun','present','heart','umbrella'];
 function drawDemo(){
   const r=$('start').getBoundingClientRect(),T=7.4,i=Math.floor(tNow/T)%DEMO.length,q=tNow%T,k=ease((q-.4)/2.8),a=q>3.3?q-3.3:0,side=r.width&&W>r.width*1.9,box=side?[{x:12,y:64,w:r.left-24,h:H-80},{x:r.right+12,y:64,w:W-r.right-24,h:H-80}]:[{x:0,y:56,w:W,h:Math.max(90,(r.top||H)-62)}];

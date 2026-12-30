@@ -2,7 +2,7 @@
    still(c,t,a)  things that don't move      back(c,t,a)  behind the missing shape      front(c,t,a)  over it
    a = seconds since the shape was finished (0 = not yet).   mv(t,a) = how the picture moves once it is alive.
    area = what gets coloured in (default: the line itself, closed).  tube = the line becomes a thick band.  */
-import { INK, F, L, O, at, shine, eyes, mouth, cheeks, face, critter, head, zzz, notes, puff, drops, clamp, lerp, ease, pop, KIND } from './pen.js';
+import { INK, F, L, O, at, shine, eyes, mouth, cheeks, face, critter, head, zzz, notes, puff, drops, cheer, clamp, lerp, ease, pop, KIND } from './pen.js';
 
 const grass = (c, y = 890) => { L(c, `M-900 ${y} Q-600 ${y + 26} -300 ${y} T300 ${y} T900 ${y - 4} T1500 ${y} T2000 ${y}`, '#6DBB5C', 14); for (const x of [60, 180, 820, 940]) L(c, `M${x} ${y - 6} l-10 -24 M${x + 10} ${y - 6} l4 -30 M${x + 20} ${y - 6} l14 -22`, '#6DBB5C', 7); };
 const cloudlet = (c, x, y, s) => at(c, x, y, s, 0, () => F(c, 'M-70 30 C-120 28 -112 -30 -66 -26 C-60 -72 6 -78 22 -40 C64 -62 104 -26 82 2 C102 30 70 34 60 30Z', '#fff', 8));
@@ -44,7 +44,7 @@ export const PICS = [
     d: 'M208 690 C208 170 792 170 792 690',
     still(c) { grass(c, 930); },
     back(c, t, a) { if (!a) return; const k = ease(a / .9); ['#FF6B6B', '#FFA24A', '#FFE05C', '#8AD36F', '#6CCBEE', '#A98BEA'].forEach((q, i) => { const s = 1 - i * .083; c.save(); c.translate(500, 690); c.scale(s, s); c.translate(-500, -690); c.setLineDash([1300 * k, 2000]); L(c, 'M208 690 C208 170 792 170 792 690', q, 46); c.restore(); }); },
-    front(c, t, a) { for (const [x, d] of [[200, 0], [800, 1]]) at(c, x, 730 + Math.sin(t * 2 + d) * 6, 1.45, 0, () => { F(c, 'M-86 40 C-140 34 -128 -34 -74 -30 C-64 -82 10 -88 26 -46 C74 -70 116 -28 92 6 C116 38 78 44 68 40Z', '#fff'); face(c, -4, -8, 54, a ? 'joy' : 'happy', t + d); });
+    front(c, t, a) { for (const [x, d] of [[200, 0], [800, 1]]) at(c, x, 730 + Math.sin(t * 2 + d) * 6, 1.45, 0, () => { F(c, 'M-86 40 C-140 34 -128 -34 -74 -30 C-64 -82 10 -88 26 -46 C74 -70 116 -28 92 6 C116 38 78 44 68 40Z', '#fff'); face(c, -4, -8, 54, a ? 'joy' : 'sad', t + d); });
       if (a > 1) { const k = ((a - 1) * .42) % 1, th = Math.PI * (1 - k), x = 500 - Math.cos(Math.PI * k) * 292, y = 690 - Math.sin(Math.PI * k) * 396; if (k < .97) critter(c, 'duck', x, y + 6, .62, { t, mood: 'joy', arms: 'up', r: (k - .5) * 1.9, legs: false }); } } },
 
   { id: 'smile', lv: 1, col: '#C9485B', open: 1, area: 'M236 520 C300 790 700 790 764 520 Q500 620 236 520Z', fill: '#8E2F40', en: 'Brushed all 48 teeth. Even the wobbly one!', he: 'צחצחתי את כל 48 השיניים. גם את המתנדנדת!',
@@ -56,14 +56,14 @@ export const PICS = [
 
   { id: 'sun', lv: 1, col: '#FFC52E', closed: 1, en: 'Hot, hot, hot! Even the sun needs shade.', he: 'חם, חם, חם! אפילו השמש צריכה צל.',
     d: 'M500 232 C640 232 748 340 748 480 C748 620 640 728 500 728 C360 728 252 620 252 480 C252 340 360 232 500 232Z',
-    still(c, t, a) { F(c, 'M-1400 1000 Q60 760 420 900 Q760 990 2400 850 L2400 1500 L-1400 1500Z', '#FFE3A6'); critter(c, 'penguin', 160, 900, .8, { t, mood: a ? 'shock' : 'happy', arms: a ? 'up' : 'down' }); if (a) for (let i = 0; i < 3; i++) { const k = (a * .8 + i / 3) % 1; at(c, 120 + i * 40, 730 - Math.sin(k * 3) * 40, .8, 0, () => F(c, 'M0 -16 Q14 6 0 12 Q-14 6 0 -16Z', '#8FD3F5', 5)); } },
+    still(c, t, a) { F(c, 'M-1400 1000 Q60 760 420 900 Q760 990 2400 850 L2400 1500 L-1400 1500Z', '#FFE3A6'); critter(c, 'penguin', 160, 900, .8, { t, mood: a ? 'shock' : 'sad', arms: a ? 'up' : 'down' }); if (a) for (let i = 0; i < 3; i++) { const k = (a * .8 + i / 3) % 1; at(c, 120 + i * 40, 730 - Math.sin(k * 3) * 40, .8, 0, () => F(c, 'M0 -16 Q14 6 0 12 Q-14 6 0 -16Z', '#8FD3F5', 5)); } },
     back(c, t, a) { at(c, 500, 480, 1, a ? a * .5 : Math.sin(t) * .04, () => { for (let i = 0; i < 12; i++) at(c, 0, 0, 1, i * Math.PI / 6, () => F(c, i % 2 ? 'M-24 -286 Q-6 -330 6 -368 Q20 -330 26 -286 Q0 -276 -24 -286Z' : 'M-30 -284 Q-20 -350 4 -410 Q24 -350 32 -284 Q0 -272 -30 -284Z', i % 2 ? '#FFB13D' : '#FFD84D')); }); },
     front(c, t, a) { if (a > .5) { shine(c, 370, 350, 60, 28, -.7); cheeks(c, 500, 550, 150, 32); eyes(c, 500, 470, 84, 26, 'joy', t); mouth(c, 500, 565, 92, 'joy'); const k = ease((a - 1.1) / .4); if (k > 0) at(c, 500, lerp(150, 462, k), 2.3, 0, () => { L(c, 'M-86 -14 L-66 -8 M86 -14 L66 -8 M-30 -10 L30 -10', INK, 6); for (const d of [-1, 1]) { F(c, `M${d * 37 - 30} -18 L${d * 37 + 30} -18 Q${d * 37 + 30} 26 ${d * 37} 26 Q${d * 37 - 30} 26 ${d * 37 - 30} -18Z`, '#3B3350', 5); shine(c, d * 37 - 9, -6, 9, 4, -.6, .7); } }); } } },
 
   { id: 'balloon', lv: 2, col: '#FF6B8A', closed: 1, en: 'Careful with those spikes!', he: 'זהירות עם הקוצים!',
     d: 'M500 690 C370 640 288 540 288 412 C288 290 384 206 500 206 C616 206 712 290 712 412 C712 540 630 640 500 690Z',
     mv: (t, a) => ({ y: -Math.abs(Math.sin(a * 1.1)) * 46 * ease(a - .8), r: Math.sin(a * 1.7) * .03 * ease(a - .8) }), still(c) { grass(c, 960); cloudlet(c, 130, 300, 1); cloudlet(c, 880, 220, .8); },
-    back(c, t) { L(c, 'M500 700 Q486 750 566 790', INK, 6); critter(c, 'hedgehog', 500, 950, .72, { t, mood: 'happy', arms: 'up', legs: true }); },
+    back(c, t, a) { L(c, 'M500 700 Q486 750 566 790', INK, 6); critter(c, 'hedgehog', 500, 950, .72, { t, mood: a ? 'happy' : 'sad', arms: 'up', legs: true }); },
     front(c, t, a) { F(c, 'M500 686 L524 716 L476 716Z', '#FF6B8A'); if (a > .7) { shine(c, 390, 310, 42, 70, .5); critter(c, 'hedgehog', 500, 950, .72, { t, mood: 'shock', arms: 'up' }); eyes(c, 500, 410, 62, 22, 'shock', t); mouth(c, 500, 480, 54, 'dizzy'); } } },
 
   { id: 'shell', lv: 2, col: '#4FA36B', open: 1, area: 'M214 640 C224 250 776 250 786 640 Q500 690 214 640Z', fill: '#6CC08A', en: 'Finally! It was cold in these pyjamas.', he: 'סוף סוף! היה קר בפיג׳מה הזאת.',
@@ -99,7 +99,7 @@ export const PICS = [
       const s = t * 60 % 200; c.save(); c.translate(-s - 500, 0); c.scale(1.9, 1); c.translate(150, 0); F(c, 'M-300 850 q50 -40 100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 L1200 1500 L-300 1500Z', '#7FCDEF'); c.restore(); } },
 
   { id: 'present', lv: 2, col: '#5FC8E8', closed: 1, en: 'Surprise! I have been in here since Tuesday.', he: 'הפתעה! אני פה בפנים מיום שלישי.',
-    d: 'M268 350 L732 350 L732 800 L268 800Z', still(c) { grass(c, 830); },
+    d: 'M268 350 L732 350 L732 800 L268 800Z', still(c, t, a) { grass(c, 830); critter(c, 'mouse', 880, 832, .72, { t, mood: a > 1.2 ? 'shock' : a ? 'joy' : 'sad', arms: a > 1.2 ? 'up' : 'down' }); },
     back(c, t, a) { const k = clamp((a - 1.1) / .5, 0, 1); if (k > 0) critter(c, 'frog', 500, 470 - Math.sin(k * Math.PI * .5) * 100 - Math.abs(Math.sin(t * 4)) * 16, 1.35, { t, mood: 'joy', arms: 'up', legs: false }); },
     front(c, t, a) { const k = clamp((a - 1.1) / .5, 0, 1); if (a > .5) { F(c, 'M458 350 h84 v450 h-84Z', '#FFD84D'); for (const [x, y] of [[340, 460], [640, 520], [340, 700], [650, 720]]) O(c, x, y, 20, 20, '#fff', 0); }
       const bow = () => { F(c, 'M0 0 C-60 -110 -190 -90 -160 -10 C-140 40 -50 30 0 0 C60 -110 190 -90 160 -10 C140 40 50 30 0 0Z', '#FF6B6B'); O(c, 0, -4, 32, 28, '#FF9FA9'); }; if (a > .5) at(c, 500 + k * 250, 350 - Math.sin(k * Math.PI) * 190 - (1 - k) * 0 + k * 60 + (k === 1 ? 0 : 0), 1, k * .5, () => { F(c, 'M-262 -46 H262 V16 H-262Z', '#8FDCF2'); c.fillStyle = '#FFD84D'; c.fillRect(-42, -41, 84, 52); at(c, 0, -50, 1, 0, bow); }); else at(c, 500, 296 + Math.sin(t * 2) * 8, 1, 0, bow); puff(c, 500, 330, 130, (a - 1.1) / .6); } },
@@ -123,8 +123,8 @@ export const PICS = [
 
   { id: 'cloud', lv: 3, col: '#8FC7F2', closed: 1, fill: '#CDE9FB', en: 'Shower time! Who took my rubber duck?', he: 'זמן מקלחת! מי לקח לי את הברווז?',
     d: 'M290 620 C170 612 176 452 286 448 C270 306 436 256 502 350 C572 246 744 296 722 440 C842 440 846 612 726 620Z',
-    still(c, t, a) { grass(c, 960); const g = ease((a - 1) / 1.2); if (a > .6) for (let i = 0; i < 9; i++) { const k = (a * .9 + i * .29) % 1; L(c, `M${320 + i * 46} ${640 + k * 260} l-6 34`, '#8FD3F5', 10); }
-      at(c, 500, 950, 1, 0, () => { const h = lerp(80, 190, g); L(c, `M0 -60 Q${lerp(70, 0, g)} ${-60 - h * .7} ${lerp(80, 0, g)} ${-60 - h * lerp(.5, 1, g)}`, '#5FA94A', 14); at(c, lerp(84, 0, g), -60 - h * lerp(.45, 1, g), .62 * lerp(.8, 1.15, g), lerp(1, 0, g), () => { for (let i = 0; i < 7; i++) at(c, 0, 0, 1, i * .9, () => O(c, 0, -58, 26, 36, '#FF9FC6', 8)); O(c, 0, 0, 44, 44, '#FFD84D'); face(c, 0, -4, 46, g > .5 ? 'joy' : 'sad', t); }); F(c, 'M-70 -70 L70 -70 L50 10 L-50 10Z', '#E08A5C'); F(c, 'M-80 -92 L80 -92 L80 -60 L-80 -60Z', '#E08A5C'); }); },
+    still(c, t, a) { grass(c, 960); const g = Math.max(ease((a - 1) / 1.2), a ? .5 : cheer() * .5); if (a > .6) for (let i = 0; i < 9; i++) { const k = (a * .9 + i * .29) % 1; L(c, `M${320 + i * 46} ${640 + k * 260} l-6 34`, '#8FD3F5', 10); }
+      at(c, 500, 950, 1, 0, () => { const h = lerp(80, 190, g); L(c, `M0 -60 Q${lerp(70, 0, g)} ${-60 - h * .7} ${lerp(80, 0, g)} ${-60 - h * lerp(.5, 1, g)}`, '#5FA94A', 14); at(c, lerp(84, 0, g), -60 - h * lerp(.45, 1, g), .62 * lerp(.8, 1.15, g), lerp(1, 0, g), () => { for (let i = 0; i < 7; i++) at(c, 0, 0, 1, i * .9, () => O(c, 0, -58, 26, 36, '#FF9FC6', 8)); O(c, 0, 0, 44, 44, '#FFD84D'); face(c, 0, -4, 46, a && g > .5 ? 'joy' : 'sad', t); }); F(c, 'M-70 -70 L70 -70 L50 10 L-50 10Z', '#E08A5C'); F(c, 'M-80 -92 L80 -92 L80 -60 L-80 -60Z', '#E08A5C'); }); },
     front(c, t, a) { if (a > .5) { shine(c, 360, 400, 46, 22, -.4, .8); face(c, 500, 480, 150, a > 1 ? 'joy' : 'happy', t); at(c, 500, 330, 1.2 * pop((a - .9) / .3), -.1, () => { F(c, 'M-80 20 C-110 -80 110 -80 80 20 Q0 40 -80 20Z', '#FF9FC6'); for (const [x, y] of [[-34, -20], [10, -36], [44, -8], [-4, 4]]) O(c, x, y, 9, 9, '#fff', 0); }); } } },
 
   { id: 'heart', lv: 3, col: '#FF6B6B', closed: 1, en: 'Best. Pillow. Ever.', he: 'הכרית. הכי. טובה.',
@@ -139,7 +139,7 @@ export const PICS = [
 
   { id: 'star', lv: 3, col: '#FFC52E', closed: 1, en: 'Psst! Turn the light down, I am sleeping.', he: 'פססט! תנמיכו את האור, אני ישן.',
     d: star5(300, 142, 500, 490) + 'Z', mv: () => ({}),
-    still(c, t, a) { at(c, 860, 220, 1, .2, () => { F(c, 'M20 -100 C-70 -90 -100 30 -30 80 C20 114 80 90 96 60 C20 70 -30 -10 20 -100Z', '#FFF0B3'); }); for (const [x, y] of [[120, 180], [200, 360], [880, 480], [830, 640]]) at(c, x, y, .16 + .04 * Math.sin(t * 4 + x), 0, () => F(c, star5(100, 44, 0, 0) + 'Z', '#FFE88A', 26)); L(c, 'M-1400 960 Q0 880 420 920', INK, 48); L(c, 'M-1400 960 Q0 880 420 920', '#B9794A', 30); },
+    still(c, t, a) { at(c, 860, 220, 1, .2, () => { F(c, 'M20 -100 C-70 -90 -100 30 -30 80 C20 114 80 90 96 60 C20 70 -30 -10 20 -100Z', '#FFF0B3'); at(c, -36, 14, .46, .1, () => face(c, 0, 0, 82, a ? 'joy' : 'sad', t)); }); for (const [x, y] of [[120, 180], [200, 360], [880, 480], [830, 640]]) at(c, x, y, .16 + .04 * Math.sin(t * 4 + x), 0, () => F(c, star5(100, 44, 0, 0) + 'Z', '#FFE88A', 26)); L(c, 'M-1400 960 Q0 880 420 920', INK, 48); L(c, 'M-1400 960 Q0 880 420 920', '#B9794A', 30); },
     front(c, t, a) { if (a > .5) { shine(c, 440, 380, 30, 16, -.8); face(c, 500, 490, 130, a % 2.4 > 1.9 ? 'wink' : 'joy', t); const k = .5 + .5 * Math.sin(t * 5); for (let i = 0; i < 5; i++) at(c, 500, 490, 1, i * Math.PI * .4 + Math.PI / 5, () => L(c, `M0 ${-250 - k * 14} L0 ${-300 - k * 30}`, '#FFC52E', 13)); }
       at(c, 200, 905, 1, 0, () => { critter(c, 'owl', 0, 0, .95, { t, mood: a > .6 ? (a > 1.4 ? 'grumpy' : 'shock') : 'sleep' }); at(c, 0, -190, .95, 0, () => { F(c, 'M-60 14 Q-30 -80 60 -70 Q120 -56 110 10 Q90 -30 50 -20 Q58 0 60 14 Q0 30 -60 14Z', '#5FB7F0'); O(c, 110, 18, 17, 17, '#fff', 7); }); }); if (!a) zzz(c, 300, 660, 54, t); } }
 ];
