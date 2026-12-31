@@ -113,6 +113,7 @@ import {goFull} from '../shared/kit.js';
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,ease} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
+import {tidyHands} from '../shared/hands.js';
 import {NOTE_COL,drawNote,drawMiniNote,drawHandGlow,twinkle,drawLadder,drawReachKid,drawBackdrop,clusterOffsets,clusterHalfW,hexA} from './art.js';
 
 /* ================= SONGS =================
@@ -415,7 +416,8 @@ function readHands(P,dt){
     if(!camFresh)return;   // no new camera picture this frame: keep exactly where the hand is in the picture on screen
     // no lag: a "one-euro" filter — steady when the hand is still, follows instantly when it moves fast
     const nh=[];P.filt=P.filt||{};
-    for(const h of p.hands){const f=P.filt[h.id];
+    // 31 Dec: an arm crossing the body no longer mixes up the hands (shared/hands.js)
+    for(const h of tidyHands(P.ht||(P.ht={}),p.hands,U(P),performance.now()/1000,{fast:14,keep:.2})){const f=P.filt[h.id];
       if(!f||tNow-f.t>.3){P.filt[h.id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};nh.push({id:h.id,x:h.x,y:h.y});continue;}
       const te=Math.max(1/120,tNow-f.t),al=fc=>{const r=2*Math.PI*fc*te;return r/(r+1);};
       const ad=al(1);f.dx+=((h.x-f.x)/te-f.dx)*ad;f.dy+=((h.y-f.y)/te-f.dy)*ad;
@@ -698,7 +700,7 @@ function icons(){
   ]});
 }
 
-window.__P=()=>players;window.__T=()=>({TG,ti,cur,state});
+window.__P=()=>players;window.__cam=fn=>{camOK=true;tracker={detectForVideo:fn};};window.__T=()=>({TG,ti,cur,state});
 window.__setup=()=>{camOK=true;players=lanes().map((_,k)=>makePlayer(k));guide.reset();guides.forEach(g=>g.reset());state='setup';$('start').hidden=true;};window.__sim=a=>{people=a;};
 setLang(lang);icons();
 document.fonts&&document.fonts.ready.then(icons);

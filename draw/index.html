@@ -98,6 +98,7 @@ import {INK,$,LS,S,audio,tone,SFX,bindSound,camLoad,timeoutP,lockOn,loadSamples,
 import {setupCast} from '../shared/cast.js';
 import {setupHowTo,seg as sg} from '../shared/howto.js';
 import {makeGuide} from '../shared/guide.js';
+import {tidyHands} from '../shared/hands.js';
 import {F,L,O,at,crayon,ptsPath,scribble,drawCrayon,critter,withCheer,clamp,lerp,ease,pop} from './pen.js';
 import {PICS} from './pics.js';
 import {makeSilly,makeDuo,bbox} from './silly.js';
@@ -215,28 +216,12 @@ function followBody(P,p,dt){
   if(dx>.6||dy>.5||size)R.t=(R.t||0)+dt;else if(!R.go)R.t=0;if(R.t>1.2)R.go=1;
   if(R.go){const q=1-Math.exp(-dt*2),k=size?1+(Math.min(Math.abs(a-1),Math.abs(b-1))*Math.sign(a-1))*q:1;R.cx+=(p.cx-R.cx)*q;R.sy+=(p.sy-R.sy)*q;R.sw*=k;R.hs*=k;if(dx<.08&&dy<.08&&!size){R.go=0;R.t=0;}}
 }
-/* Which hand is which. When an arm crosses the body, the tracker sometimes swaps left and right, puts both hands on one spot, or loses one for a moment.
-   Every hand keeps its own path: a swap is swapped back, a sudden jump is ignored until it proves to be real */
-function tidyHands(P,p){
-  const S=P.ref.sw,H=P.ht||(P.ht={}),c={L:p.hands.find(h=>h.id==='L'),R:p.hands.find(h=>h.id==='R')},D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),fresh=h=>h&&tNow-h.t<.9,
-    pred=h=>{const d=Math.min(.1,tNow-h.t);return {x:h.x+h.vx*d,y:h.y+h.vy*d};},out=[];
-  if(c.L&&c.R&&fresh(H.L)&&fresh(H.R)){const l=pred(H.L),r=pred(H.R),same=D(c.L,l)+D(c.R,r),swap=D(c.L,r)+D(c.R,l);
-    if(swap<same*.7&&same-swap>S*.3){H.sw=H.sw||tNow;if(tNow-H.sw>1.3&&D(c.L,c.R)>S*.8){H.sw=0;H.L=H.R=null;}else{const q=c.L;c.L=c.R;c.R=q;}}else H.sw=0;}
-  for(const id of ['L','R']){const q=c[id],o=c[id==='L'?'R':'L'],h=H[id];
-    if(!q){if(h&&tNow-h.t<.6)out.push({id,x:h.x,y:h.y});continue;}
-    if(!fresh(h)){H[id]={x:q.x,y:q.y,vx:0,vy:0,t:tNow,bad:0};out.push({id,x:q.x,y:q.y});continue;}
-    const dt=Math.max(.01,tNow-h.t),e=pred(h),d=D(q,e),stuck=o&&D(q,o)<S*.24&&d>S*.38,jump=stuck||d>S*(.4+7*Math.min(dt,.12));
-    if(jump){if(!h.bad||Math.hypot(q.x-h.bx,q.y-h.by)>S*.5)h.bad=tNow;h.bx=q.x;h.by=q.y;if(tNow-h.bad<(stuck?.8:.17)){out.push({id,x:h.x,y:h.y});continue;}h.vx=h.vy=0;}
-    else{h.vx=h.vx*.5+(q.x-h.x)/dt*.5;h.vy=h.vy*.5+(q.y-h.y)/dt*.5;}
-    h.x=q.x;h.y=q.y;h.t=tNow;h.bad=0;out.push({id,x:q.x,y:q.y});}
-  return out;
-}
 function readHands(P,dt){
   P.prev=P.hands.map(h=>({...h}));
   if(camOK){const p=personFor(P.k);P.p=p;if(!p){P.hands=[];return;}P.seenT=tNow;if(!camFresh)return;
     followBody(P,p,dt);
     const V=view(P),nh=[];
-    for(const h0 of tidyHands(P,p)){const h={id:h0.id,...V.f(h0)},f=P.filt[h.id];if(!f||tNow-f.t>.3){P.filt[h.id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};nh.push(h);continue;}
+    for(const h0 of tidyHands(P.ht||(P.ht={}),p.hands,P.ref.sw,tNow)){const h={id:h0.id,...V.f(h0)},f=P.filt[h.id];if(!f||tNow-f.t>.3){P.filt[h.id]={x:h.x,y:h.y,dx:0,dy:0,t:tNow};nh.push(h);continue;}
       const te=Math.max(1/120,tNow-f.t),al=q=>{const r=2*Math.PI*q*te;return r/(r+1);},ad=al(1);f.dx+=((h.x-f.x)/te-f.dx)*ad;f.dy+=((h.y-f.y)/te-f.dy)*ad;const a=al(1.7+.005*Math.hypot(f.dx,f.dy));f.x+=(h.x-f.x)*a;f.y+=(h.y-f.y)*a;f.t=tNow;nh.push({id:h.id,x:f.x,y:f.y});}
     for(const o of P.hands)if(!nh.some(h=>h.id===o.id)&&P.filt[o.id]&&tNow-P.filt[o.id].t<.25)nh.push(o);
     P.hands=nh;
