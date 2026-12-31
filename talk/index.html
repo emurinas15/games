@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Blob Talk · Bamboo Physio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;900&family=Fredoka:wght@500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+html,body{background:#141B4D}
+.nums{position:fixed;right:10px;bottom:calc(var(--safe-b) + 40px);background:rgba(255,255,255,.92);border:2px solid var(--ink);border-radius:12px;padding:3px 9px;font:600 13px Fredoka,sans-serif;z-index:5;display:none;direction:ltr}
+.nums.on{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:2px 0 10px}
+.chip{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:7px 14px 6px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{background:#FFE58A}
+.chip[aria-pressed="true"]::before{content:"✓ "}
+.chip:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.chip.rec{background:#FF8A80}
+.clip{display:flex;border:3px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.clip button{border:0;background:transparent;font:700 16px Fredoka,sans-serif;color:var(--ink);min-height:40px;padding:4px 12px;cursor:pointer}
+.clip button+button{border-inline-start:2px solid var(--ink);background:#FFECEA;min-width:42px}
+.clip button.sure{background:#FF8A80}
+.btn2{display:block;margin:10px auto 0;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 18px;font:700 16px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.stopx{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:7;width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid var(--ink);font:900 20px Fredoka,sans-serif;box-shadow:0 3px 0 var(--ink);display:none;cursor:pointer}
+.stopx.on{display:block}
+.rec-ov{position:fixed;inset:0;z-index:45;background:#141B4D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.rec-ov canvas{width:min(320px,80vw);height:min(280px,46vh)}
+.rec-ov p{margin:0;color:#fff;font:700 24px/1.25 Fredoka,sans-serif;text-align:center;min-height:60px;max-width:420px}
+.rec-ov .btn{width:min(320px,86vw)}
+.rec-ov .btn.red{background:#E5483B}
+.rec-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.rec-row .btn2{margin:0;font-size:18px;padding:9px 20px}
+/* HappenLand visual guidelines: big, bold, high-contrast words on the dark screen */
+.msg{font-size:28px;border-width:4px;width:max-content;max-width:calc(100vw - 136px)}
+.count{font-size:150px}
+.pill b{font-size:32px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted></video>
+
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 33 C 10 20, 20 9, 34 6 C 33 20, 24 31, 8 33 Z" fill="#7DCB6B" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 30 C 17 23, 23 16, 29 11" fill="none" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/></svg><span>Bamboo Physio</span></div>
+  <div class="tr"><button class="snd" id="snd" aria-pressed="false">🔊</button>
+  <div class="lang"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-he" aria-pressed="false">עב</button></div></div>
+</div>
+
+<div class="hud" id="hud">
+  <div class="pill"><b id="score" dir="ltr">0</b><small id="t-sent"></small></div>
+  <div class="pill"><b id="held">0</b><small id="t-held"></small></div>
+</div>
+
+<div class="msg" id="msg"></div>
+<div class="count" id="count"></div>
+<div class="toast" id="toast"></div>
+<div class="nums" id="nums"></div>
+<button class="stopx" id="stopx" aria-label="Stop">✕</button>
+
+<div class="card home kid" id="start">
+  <h1 id="t-title"></h1>
+  <p class="sub" id="t-sub"></p>
+  <div class="chips" id="who"><button class="chip" data-v="blob"></button><button class="chip" data-v="mine"></button></div>
+  <div class="chips" id="clips" hidden></div>
+  <button class="btn" id="play"><span id="t-play"></span></button>
+  <p class="note" id="t-privacy"></p>
+  <details id="grown">
+    <summary id="t-grown"></summary>
+    <div class="g-body">
+      <p id="t-g1"></p>
+      <div class="g-row"><span id="t-goal"></span>
+        <div class="seg" id="goal-seg"><button data-v="low"></button><button data-v="mid"></button><button data-v="high"></button></div></div>
+      <div class="g-row"><span id="t-level"></span>
+        <div class="seg" id="level-seg"><button data-v="10"></button><button data-v="20"></button><button data-v="30"></button></div></div>
+      <div class="g-row"><span id="t-round"></span>
+        <div class="seg" id="round-seg"><button data-v="5"></button><button data-v="10"></button><button data-v="20"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-per"></span>
+        <div class="seg" id="per-seg"><button data-v="one"></button><button data-v="all"></button></div></div>
+      <div class="g-row"><span id="t-drop"></span>
+        <div class="seg" id="drop-seg"><button data-v="wait"></button><button data-v="finish"></button></div></div>
+      <div class="g-row"><span id="t-dist"></span>
+        <div class="seg" id="dist-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <div class="g-row"><span id="t-shownums"></span>
+        <div class="seg" id="nums-seg"><button data-v="1"></button><button data-v="0"></button></div></div>
+      <p id="t-g2"></p>
+      <p id="t-g3"></p>
+      <p id="t-g4"></p>
+      <p class="mini" id="t-legal"></p>
+    </div>
+  </details>
+</div>
+
+<div class="card" id="end" hidden>
+  <h1 id="t-over"></h1>
+  <div class="big-score"><span id="final">0</span><small id="t-sent2"></small></div>
+  <p class="best-line" id="held-line"></p>
+  <button class="btn" id="again"><span id="t-again"></span></button>
+  <button class="btn2" id="menu"></button>
+</div>
+
+<div class="rec-ov" id="rec" hidden>
+  <canvas id="rc"></canvas>
+  <p id="rec-msg"></p>
+  <button class="btn red" id="rec-stop"></button>
+  <div class="rec-row" id="rec-after"><button class="btn2" id="rec-hear"></button><button class="btn2" id="rec-redo"></button></div>
+  <button class="btn" id="rec-keep"></button>
+  <button class="btn2" id="rec-x"></button>
+</div>
+
+<script type="module">
+/* Blob Talk — Edgar 31 Dec 2026.
+   Same head mechanics as Lift the Song / Banana Head, but EVERY HEAD LIFT MAKES A BLOB TALK: it says one sentence, in
+   order. Two sources: Edgar's own pre-recorded sentences (VOICES below; until he records them the blob babbles), or
+   sentences recorded on this device by the child, a parent, a friend… (shared/mic.js; kept only on this device).
+   Head drops in the middle → the blob stops and waits; lifting again goes on from half a second before the stop.
+   When a sentence is over the head has to come down and up again for the next one (Settings: or keep talking).
+   The blob is a placeholder: the character is not decided yet. To change it, replace drawBlob() only.
+   Screen: HappenLand visual guidelines, as in Lift the Song (one big thing, deep calm blue, nothing flashing). */
+import {INK,$,LS,S,audio,SFX,bindSound,ell,sticker,startFaceTracker,coverMap,playSample,loadSamples,drawKid} from '../shared/kit.js';
+import {goFull,camLoad} from '../shared/kit.js';
+import {makeGuide} from '../shared/guide.js';
+import {SEE,setupSee} from '../shared/see.js';
+import {setupHowTo,seg,bigStar} from '../shared/howto.js';
+import {listClips,addClip,delClip,startRec,prepVoice,shape} from '../shared/mic.js';
+const guide=makeGuide('face',{},{target:{size:r=>Math.min(r.w*.42,r.h*.26),sizeMin:.5,sizeMax:2.1,dx:.22,dy:.2}});
+
+/* ================= EDGAR'S SENTENCES =================
+   Put the recordings in talk/voices/ and list the file names here, in the order they should be said, per language. */
+const VOICES={en:[],he:[]};
+const MAXCLIPS=8,MAXSEC=20;
+
+/* ================= TEXT ================= */
+const UI={
+ en:{title:"Blob Talk",sub:"Lift your head and Blob talks!",play:"Play",other:"Change the voice",blob:"🟡 Blob's voice",mine:"🎙️ Our voices",record:"● Record",
+  privacy:"The camera is used only to play. Voice recordings stay on this device, are never sent, and ✕ deletes them.",grown:"For grown-ups",
+  g1:"Each time the child lifts the head, Blob says a sentence. If the head drops in the middle, Blob stops and waits; lifting again continues from just before the stop. For the next sentence the head comes down and lifts again. Choose \"Our voices\" to record your own sentences: the child, a parent, a brother or sister, a friend. A familiar voice is a good reason to lift.",
+  goal:"How high",low:"A little",mid:"Straight",high:"Up",level:"Head tilt allowed",round:"Sentences in a round",
+  per:"Each lift plays",one:"One sentence",all:"One after another",drop:"When the head drops",wait:"Stop and wait",finish:"Finish the sentence",
+  dist:"Distance check",shownums:"Show numbers",on:"On",off:"Off",mute:"Sound on or off",
+  g2:"★ Stand the phone upright at the child's eye level, about 30–50 cm away, so the whole face and a little space above the head are in the picture. How high is measured against looking straight at the phone: a phone that is too low makes it easier, too high makes it harder.",
+  g3:"★ Short sentences suit children who tire quickly. For a child who can lift only for a moment, choose \"Finish the sentence\". For longer holds, choose \"One after another\": Blob keeps talking as long as the head is up.",
+  g4:"★ Up to 8 recordings, 20 seconds each. They are kept in this browser on this device only; clearing the browser's data deletes them. The microphone is on only while you record, never during the game. Show numbers (for the therapist): game estimates, not measurements.",
+  legal:"A home practice game by Bamboo Physio. Not a medical device. © 2026 Bamboo Physio · Instrument sounds: FluidR3_GM by Frank Wen, CC BY 3.0",
+  sent:"sentences",held:"seconds up",over:"Blob said it all! Yay!",again:"Play again",heldis:n=>`Head up for ${n} seconds`,
+  ready:"Getting ready…",up:"Lift your head up!",rest:"Rest… then lift again!",level2:"Head straight!",closer:"Come a little closer",back:"Move back a little",poke:"Sit back and lift your head",
+  nocam:"No camera here. Drag up and down to lift the head, sideways to tilt it.",aria:"Game area",yay:"Yay!",
+  r_wait:"Opening the microphone…",r_talk:"Say something! Blob is listening",r_stop:"■ Done",r_ok:"Blob can say it now!",r_hear:"▶ Listen",r_redo:"↻ Again",r_keep:"✓ Keep",r_x:"Cancel",
+  r_none:"Blob didn't hear anything. Try again, a little louder",r_deny:"The microphone is blocked. Allow it for this page in the browser settings, then try again.",r_fail:"The microphone didn't open. Close other apps that use it and try again.",
+  r_mem:"This browser can't save it: the recording lasts until the page closes.",play1:"Play recording",del:"Delete recording",sure:"Sure?"},
+ he:{title:"הבלוב המדבר",sub:"מרימים את הראש והבלוב מדבר!",play:"שחקו",other:"החלפת קול",blob:"🟡 הקול של הבלוב",mine:"🎙️ הקולות שלנו",record:"● הקלטה",
+  privacy:"המצלמה משמשת רק למשחק. הקלטות הקול נשארות במכשיר הזה, לא נשלחות לשום מקום, ו־✕ מוחק אותן.",grown:"למבוגרים",
+  g1:"בכל פעם שהילד מרים את הראש, הבלוב אומר משפט. אם הראש יורד באמצע, הבלוב עוצר ומחכה; בהרמה הבאה הוא ממשיך מרגע לפני העצירה. כדי לשמוע את המשפט הבא מורידים את הראש ומרימים שוב. בחרו ״הקולות שלנו״ כדי להקליט משפטים משלכם: הילד, הורה, אח או אחות, חבר. קול מוכר הוא סיבה טובה להרים את הראש.",
+  goal:"כמה גבוה",low:"קצת",mid:"ישר",high:"למעלה",level:"הטיית ראש מותרת",round:"משפטים בסיבוב",
+  per:"כל הרמה משמיעה",one:"משפט אחד",all:"משפט אחרי משפט",drop:"כשהראש יורד",wait:"עוצר ומחכה",finish:"מסיים את המשפט",
+  dist:"בדיקת מרחק",shownums:"להציג מספרים",on:"פועל",off:"כבוי",mute:"הפעלת או השתקת קול",
+  g2:"★ העמידו את הטלפון ישר בגובה העיניים של הילד, במרחק של כ־30–50 ס״מ, כך שכל הפנים ומעט מקום מעל הראש נראים בתמונה. הגובה נמדד ביחס למבט ישר אל הטלפון: טלפון נמוך מדי מקל, גבוה מדי מקשה.",
+  g3:"★ משפטים קצרים מתאימים לילדים שמתעייפים מהר. לילד שמצליח להרים רק לרגע בחרו ״מסיים את המשפט״. להחזקה ארוכה יותר בחרו ״משפט אחרי משפט״: הבלוב ממשיך לדבר כל עוד הראש למעלה.",
+  g4:"★ עד 8 הקלטות, 20 שניות כל אחת. הן נשמרות רק בדפדפן הזה במכשיר הזה; מחיקת נתוני הדפדפן מוחקת אותן. המיקרופון פועל רק בזמן ההקלטה, אף פעם לא במשחק. להציג מספרים (למטפל): הערכות של המשחק, לא מדידות.",
+  legal:"משחק תרגול ביתי של Bamboo Physio. לא מכשיר רפואי. © 2026 Bamboo Physio · צלילי הכלים: FluidR3_GM מאת Frank Wen, ‏CC BY 3.0",
+  sent:"משפטים",held:"שניות למעלה",over:"הבלוב אמר הכול! יש!",again:"עוד פעם",heldis:n=>`הראש היה למעלה ${n} שניות`,
+  ready:"מתכוננים…",up:"הרימו את הראש!",rest:"נחים… ואז מרימים שוב!",level2:"ראש ישר!",closer:"התקרבו קצת",back:"התרחקו קצת",poke:"שבו זקוף ותרימו את הראש",
+  nocam:"אין כאן מצלמה. גררו למעלה ולמטה כדי להרים את הראש, ולצדדים כדי להטות אותו.",aria:"אזור המשחק",yay:"יש!",
+  r_wait:"פותחים את המיקרופון…",r_talk:"דברו! הבלוב מקשיב",r_stop:"■ סיימתי",r_ok:"עכשיו הבלוב יכול להגיד את זה!",r_hear:"▶ להקשיב",r_redo:"↻ שוב",r_keep:"✓ לשמור",r_x:"ביטול",
+  r_none:"הבלוב לא שמע כלום. נסו שוב, קצת יותר חזק",r_deny:"המיקרופון חסום. אשרו אותו לדף הזה בהגדרות הדפדפן ונסו שוב.",r_fail:"המיקרופון לא נפתח. סגרו אפליקציות אחרות שמשתמשות בו ונסו שוב.",
+  r_mem:"הדפדפן הזה לא יכול לשמור: ההקלטה תישאר עד שהדף ייסגר.",play1:"השמעת הקלטה",del:"מחיקת הקלטה",sure:"בטוח?"}
+};
+
+/* ================= SETTINGS ================= */
+const GOAL={low:-14,mid:-5,high:5};   // as Banana Head: head-lift goal in degrees, 0 = looking straight at the camera; talks from goal − 10°
+const DIST={min:20,max:65},HFOV=62,IRIS=1.17;
+const QS=new URLSearchParams(location.search),BOT=QS.has('bot');   // ?bot = lifts and drops by itself (testing), &round=N
+const pick=(k,d,list)=>{const v=LS.get(k,d);return list.includes(v)?v:d;};
+let lang=pick('bamboo-lang','en',['en','he']);
+let goal=pick('bt-goal','mid',['low','mid','high']),level=+pick('bt-level','30',['10','20','30']),round=+pick('bt-round','10',['5','10','20','0']);
+let per=pick('bt-per','one',['one','all']),drop=pick('bt-drop','wait',['wait','finish']),who=pick('bt-who','blob',['blob','mine']);
+let distOn=LS.get('bt-dist','1')==='1',numsOn=LS.get('bt-nums','0')==='1';
+if(QS.has('round'))round=+QS.get('round');
+S.track='none';
+const syncSound=bindSound(()=>UI[lang]);
+function toast(s,ms=4500){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toast.id);toast.id=setTimeout(()=>t.classList.remove('on'),ms);}
+
+function segs(){
+  const u=UI[lang],mark=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));
+  document.querySelectorAll('#goal-seg button,#per-seg button,#drop-seg button,#who button').forEach(b=>b.textContent=u[b.dataset.v]);
+  document.querySelectorAll('#level-seg button').forEach(b=>b.textContent=b.dataset.v+'°');
+  document.querySelectorAll('#round-seg button').forEach(b=>b.textContent=b.dataset.v==='0'?'∞':b.dataset.v);
+  document.querySelectorAll('#dist-seg button,#nums-seg button').forEach(b=>b.textContent=u[b.dataset.v==='1'?'on':'off']);
+  mark('goal-seg',goal);mark('level-seg',level);mark('round-seg',round);mark('per-seg',per);mark('drop-seg',drop);mark('who',who);mark('dist-seg',+distOn);mark('nums-seg',+numsOn);
+}
+let msgKey='';
+function setLang(l){
+  lang=l;LS.set('bamboo-lang',l);const u=UI[l];
+  document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';document.querySelector('.top').dir='ltr';
+  for(const k of ['title','sub','play','privacy','grown','g1','goal','level','round','per','drop','dist','shownums','g2','g3','g4','legal','sent','held','over','again'])$('t-'+k).textContent=u[k];
+  $('t-sent2').textContent=u.sent;$('menu').textContent=u.other;document.title=u.title+' · Bamboo Physio';
+  $('rec-stop').textContent=u.r_stop;$('rec-hear').textContent=u.r_hear;$('rec-redo').textContent=u.r_redo;$('rec-keep').textContent=u.r_keep;$('rec-x').textContent=u.r_x;
+  $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-he').setAttribute('aria-pressed',l==='he');
+  $('c').setAttribute('aria-label',u.aria);
+  segs();buildClips();syncSound();if(msgKey)msg(msgKey);if(!$('end').hidden)fillEnd();
+}
+$('lang-en').onclick=()=>setLang('en');$('lang-he').onclick=()=>setLang('he');
+const bindSeg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);SFX.tink();segs();});
+bindSeg('goal-seg',v=>{goal=v;LS.set('bt-goal',v);});
+bindSeg('level-seg',v=>{level=+v;LS.set('bt-level',v);});
+bindSeg('round-seg',v=>{round=+v;LS.set('bt-round',v);});
+bindSeg('per-seg',v=>{per=v;LS.set('bt-per',v);});
+bindSeg('drop-seg',v=>{drop=v;LS.set('bt-drop',v);});
+bindSeg('dist-seg',v=>{distOn=v==='1';LS.set('bt-dist',v);});
+bindSeg('nums-seg',v=>{numsOn=v==='1';LS.set('bt-nums',v);});
+document.querySelectorAll('#who button').forEach(b=>b.onclick=async()=>{who=b.dataset.v;LS.set('bt-who',who);audio();hush();segs();buildClips();
+  if(who==='blob'){const l=await sentences();if(who==='blob'&&state==='menu'&&l[0])say(l[0]);}});
+
+/* ================= CANVAS ================= */
+const cv=$('c'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener('resize',resize);resize();
+const BG='#141B4D';   // HappenLand / Easy to see deep blue
+
+/* ================= THE VOICE =================
+   say(v,from) plays one prepared voice from `from` seconds; hush() stops it softly and returns where it was. */
+const V={v:null,src:null,g:null,t0:0,from:0};
+function say(v,from=0){
+  const a=audio();if(!a||!v)return;hush();
+  const src=a.createBufferSource(),g=a.createGain(),t=a.currentTime+.02;src.buffer=v.buf;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v.gain,t+(from?.05:.01));
+  src.connect(g);g.connect(S.BUS.master);src.start(t,v.start+from,Math.max(.05,v.dur-from));
+  Object.assign(V,{v,src,g,t0:t,from});
+}
+function at(){return V.v?Math.max(V.from,V.from+S.AC.currentTime-V.t0):0;}
+function hush(){
+  if(!V.v)return 0;const p=at(),{src,g}=V,a=S.AC;V.v=null;
+  g.gain.cancelScheduledValues(a.currentTime);g.gain.setTargetAtTime(0,a.currentTime,.03);try{src.stop(a.currentTime+.25);}catch(e){}
+  return p;
+}
+const spoken=()=>V.v&&at()>=V.v.dur;
+const loudness=()=>{if(!V.v)return 0;const e=V.v.env;return e[Math.floor(at()/.02)]||0;};
+
+/* placeholder until Edgar's sentences are recorded: five little made-up babbles (no words) */
+let babbles=null;
+function makeBabbles(a){
+  const F=[[750,1250],[480,2050],[340,2400],[520,950],[360,800]],sr=a.sampleRate,out=[];   // a e i o u
+  const lines=[[[0,1],[3,1.15],[1,1.1],[0,.95]],[[4,1],[0,1.2],[4,1],[0,1.25],[2,1.45]],[[3,1.2],[3,1.05],[1,1.2],[0,1.1],[3,.9]],[[1,1],[1,1.1],[0,1.3],[2,1.2],[3,1]],[[0,1.3],[4,1.1],[0,1.3],[4,1.1],[0,1.4],[3,.95]]];
+  for(const L of lines){
+    const syl=.23,buf=a.createBuffer(1,Math.ceil(sr*(L.length*syl+.25)),sr),d=buf.getChannelData(0);let ph=0,s=[0,0,0,0];
+    for(let i=0;i<d.length;i++){
+      const t=i/sr,k=Math.min(L.length-1,Math.floor(t/syl)),u=t/syl-k,[vw,p]=L[k],nx=L[Math.min(L.length-1,k+1)][1],m=Math.max(0,Math.min(1,(u-.6)/.4));
+      const f0=215*(p+(nx-p)*m)*(1+.012*Math.sin(t*34));ph=(ph+f0/sr)%1;
+      const env=u<1?Math.sin(Math.PI*Math.min(1,Math.max(0,u)))**.55:Math.max(0,1-(u-1)*3),x=(ph<.4?Math.sin(Math.PI*ph/.4)**2:0)-.2+(Math.random()-.5)*.03;
+      let y=0;for(let j=0;j<2;j++){const f=F[vw][j]*(.75+.25*Math.min(1,u*5)),r=Math.exp(-Math.PI*(j?120:85)/sr),c=2*r*Math.cos(2*Math.PI*f/sr),z=x*(1-r)+c*s[j*2]-r*r*s[j*2+1];s[j*2+1]=s[j*2];s[j*2]=z;y+=z*(j?.6:1);}
+      d[i]=y*env;
+    }
+    out.push(shape(buf));
+  }
+  return out.filter(Boolean);
+}
+const cache={};
+async function sentences(){   // the list of voices for this round
+  const a=audio();if(!a)return [];
+  if(who==='mine'){const r=await Promise.all(clips.map(c=>c.v||prepVoice(a,c.buf).then(v=>c.v=v).catch(()=>null)));return r.filter(Boolean);}
+  const names=VOICES[lang];
+  if(names.length){cache[lang]=cache[lang]||Promise.all(names.map(n=>fetch('voices/'+n).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>prepVoice(a,b)).catch(()=>null)));
+    const r=(await cache[lang]).filter(Boolean);if(r.length)return r;delete cache[lang];}
+  return babbles=babbles||makeBabbles(a);
+}
+/* soft wooden notes: an invitation while Blob waits, and a happy run at the end */
+function notes(){const a=S.AC;if(a)loadSamples(a,{marimba:[60,67],xylophone:[72,74,76,77,79,81,83,84]});}
+function invite(){const a=S.AC;if(!a)return;playSample(a,'marimba',60,a.currentTime+.02,.4,S.BUS.master,.5);playSample(a,'marimba',67,a.currentTime+.24,.4,S.BUS.master,.8);}
+function hooray(){const a=S.AC;if(!a)return;const t=a.currentTime+.05;[72,74,76,77,79,81,83,84].forEach((m,i)=>playSample(a,'xylophone',m,t+i*.08,.6,S.BUS.master,.6));[76,79,84].forEach(m=>playSample(a,'xylophone',m,t+.72,.7,S.BUS.master,1.6));}
+
+/* ================= OUR RECORDINGS ================= */
+let clips=[],sureId=null;
+listClips().then(l=>{clips=l;buildClips();});
+function buildClips(){
+  const box=$('clips'),u=UI[lang];box.hidden=who!=='mine';box.innerHTML='';
+  clips.forEach((c,i)=>{
+    const d=document.createElement('div');d.className='clip';
+    const p=document.createElement('button'),x=document.createElement('button');p.type=x.type='button';
+    p.textContent='▶ '+(i+1);p.setAttribute('aria-label',u.play1+' '+(i+1));
+    p.onclick=async()=>{const a=audio();try{c.v=c.v||await prepVoice(a,c.buf);}catch(e){}if(state==='menu')say(c.v);};
+    const sure=sureId===c.id;x.textContent=sure?u.sure:'✕';x.className=sure?'sure':'';x.setAttribute('aria-label',u.del+' '+(i+1));
+    x.onclick=async()=>{
+      if(sureId!==c.id){sureId=c.id;buildClips();clearTimeout(buildClips.id);buildClips.id=setTimeout(()=>{sureId=null;buildClips();},3500);return;}
+      sureId=null;hush();try{await delClip(c.id);clips=clips.filter(k=>k!==c);}catch(e){}buildClips();};
+    d.append(p,x);box.appendChild(d);});
+  if(clips.length<MAXCLIPS){const b=document.createElement('button');b.type='button';b.className='chip rec';b.id='rec-open';b.textContent=u.record;b.onclick=openRec;box.appendChild(b);}
+}
+const R={on:false,job:null,run:0,lvl:0,smooth:0,take:null,step:''};
+function recStep(step,key){R.step=step;$('rec-msg').textContent=UI[lang][key];$('rec-stop').hidden=step!=='rec';$('rec-after').hidden=step!=='ok'&&step!=='bad';$('rec-hear').hidden=$('rec-keep').hidden=step!=='ok';}
+async function openRec(){
+  const a=audio();if(!a)return;hush();$('rec').hidden=false;R.on=true;R.take=null;R.lvl=0;recStep('wait','r_wait');
+  const run=++R.run;
+  try{
+    const job=await startRec(a,{max:MAXSEC,onLevel:v=>{if(run===R.run)R.lvl=v;},onEnd:async o=>{
+      if(run!==R.run)return;R.job=null;R.lvl=0;let v=null;try{v=await prepVoice(a,o.buf);}catch(e){}
+      if(run!==R.run)return;if(!v)return recStep('bad','r_none');
+      R.take={...o,v};recStep('ok','r_ok');say(v);}});
+    if(run!==R.run)return job.cancel();   // closed while the permission question was open
+    R.job=job;recStep('rec','r_talk');
+  }catch(e){if(run===R.run)recStep('bad',e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'r_deny':'r_fail');}
+}
+function closeRec(){R.run++;if(R.job){R.job.cancel();R.job=null;}hush();R.on=false;$('rec').hidden=true;}
+$('rec-stop').onclick=()=>{if(R.job)R.job.stop();};
+$('rec-hear').onclick=()=>{if(R.take)say(R.take.v);};
+$('rec-redo').onclick=openRec;
+$('rec-x').onclick=closeRec;
+$('rec-keep').onclick=async()=>{const k=R.take;if(!k)return;R.take=null;closeRec();const r=await addClip(k.buf,k.type);clips.push({id:r.id,buf:k.buf,type:k.type,v:k.v});if(!r.saved)toast(UI[lang].r_mem);SFX.star();buildClips();};
+
+/* ================= TRACKING (Banana Head's, unchanged) ================= */
+const video=$('v');
+let mode='demo',tracker=null,camOK=false,camTried=false,lastVT=-1;
+const head={ok:false,lastSeen:0,lift:0,roll:0,cm:40,face:null};
+function track(now){
+  if(!tracker||video.readyState<2||video.currentTime===lastVT)return;lastVT=video.currentTime;
+  let res;try{res=tracker.detectForVideo(video,now);}catch(e){return;}
+  const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];if(!lm){head.ok=false;return;}
+  const vw=video.videoWidth||640,vh=video.videoHeight||480,m=coverMap(video,W,H);
+  const P=i=>({x:m.ox+(1-lm[i].x)*vw*m.s,y:m.oy+lm[i].y*vh*m.s});
+  const avg=(i,j)=>{const a=P(i),b=P(j);return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
+  const dy=(lm[152].y-lm[10].y)*vh,dz=(lm[10].z-lm[152].z)*vw,lift=Math.atan2(dz,dy)*180/Math.PI;
+  let eL=avg(33,133),eR=avg(263,362);if(eL.x>eR.x)[eL,eR]=[eR,eL];
+  const roll=Math.atan2(eR.y-eL.y,eR.x-eL.x)*180/Math.PI;
+  let cm=head.cm;
+  if(lm.length>476){const iw=(i,j)=>Math.hypot((lm[i].x-lm[j].x)*vw,(lm[i].y-lm[j].y)*vh);const ip=(iw(469,471)+iw(474,476))/2;
+    if(ip>2){const f=(vw/2)/Math.tan(HFOV*Math.PI/360);cm=f*IRIS/ip;}}
+  const T=P(10),B=P(152),s1=P(234),s2=P(454);
+  const F={cx:(T.x+B.x)/2,cy:(T.y+B.y)/2,ry:Math.hypot(B.x-T.x,B.y-T.y)/2,rx:Math.hypot(s2.x-s1.x,s2.y-s1.y)/2,rot:roll*Math.PI/180};
+  const k=head.ok?.25:1;
+  head.lift+=(lift-head.lift)*k;head.roll+=(roll-head.roll)*k;head.cm+=(cm-head.cm)*(head.ok?.12:1);
+  if(!head.face)head.face={...F};else{const q=head.ok?.35:1;for(const key in F)head.face[key]+=(F[key]-head.face[key])*q;}
+  head.ok=true;head.lastSeen=now;
+}
+let drag={on:false},fakeLift=-30,fakeRoll=0;
+cv.addEventListener('pointerdown',e=>{drag={on:true,x0:e.clientX,y0:e.clientY,v0:fakeLift,r0:fakeRoll};});
+cv.addEventListener('pointermove',e=>{if(!drag.on)return;fakeLift=Math.max(-45,Math.min(15,drag.v0+(drag.y0-e.clientY)/H*120));fakeRoll=Math.max(-45,Math.min(45,drag.r0+(e.clientX-drag.x0)/W*120));});
+addEventListener('pointerup',()=>{drag.on=false;});
+
+
+/* ================= GAME ================= */
+let state='menu',tNow=0,said=0,held=0,countT=0,startCm=0,cmSamples=[],partyT=0;
+/* G: the sentence we are in. pos = where it stopped, need = the head must come down before the next sentence,
+   off = how long the head has been out of position, down = how long it has really been down */
+let G={list:[],i:0,pos:0,need:false,off:0,down:0,gap:0,wait:0,hint:4,up:false,busy:false};
+let wake=0,mouth=0;
+function msg(k){const m=$('msg');if(k){m.textContent=UI[lang][k];m.classList.add('on')}else m.classList.remove('on');msgKey=k;}
+let starting=false;
+async function play(){
+  if(starting)return;goFull();const a=audio();hush();
+  if(who==='mine'&&!clips.length){openRec();return;}
+  starting=true;notes();SFX.go();
+  const list=await sentences();starting=false;
+  if(!list.length){toast(UI[lang].r_none);return;}
+  $('start').hidden=true;$('end').hidden=true;$('stopx').classList.add('on');
+  said=0;held=0;fakeLift=-30;fakeRoll=0;wake=0;G={list,i:0,pos:0,need:false,off:0,down:0,gap:0,wait:0,hint:4,up:false,busy:false};
+  hudText();$('hud').classList.add('on');
+  if(BOT){mode='finger';state='count';countT=tNow;return;}
+  if(!camTried){
+    camTried=true;msg('ready');state='ready';
+    try{tracker=await camLoad(()=>startFaceTracker(video));camOK=true;mode='camera';}
+    catch(e){camTried=false;mode='finger';msg('');toast(UI[lang].nocam,5000);}
+    if(state!=='ready')return;   // stopped meanwhile
+  } else mode=camOK?'camera':'finger';
+  guide.reset();cmSamples=[];
+  if(mode==='finger'){state='count';countT=tNow;} else {state='ready';msg('');}
+}
+$('play').onclick=play;$('again').onclick=play;
+function toMenu(){hush();state='menu';msg('');$('hud').classList.remove('on');$('stopx').classList.remove('on');$('nums').classList.remove('on');$('count').style.display='none';$('count').textContent='';$('start').hidden=false;$('end').hidden=true;}
+$('menu').onclick=toMenu;$('stopx').onclick=toMenu;
+function hudText(){$('score').textContent=round?said+'/'+round:said;$('held').textContent=Math.floor(held);}
+function fillEnd(){$('final').textContent=said;$('held-line').textContent=UI[lang].heldis(Math.round(held));}
+function endGame(){state='over';$('hud').classList.remove('on');$('stopx').classList.remove('on');$('nums').classList.remove('on');fillEnd();$('end').hidden=false;}
+
+/* is the head up enough this frame? With a little give (3°) so the talking doesn't stutter at the edge. */
+function reading(lost){
+  let r;
+  if(mode==='camera')r={lift:lost?-99:head.lift,roll:head.roll,cm:head.cm};
+  else if(BOT){const c=tNow%6;r={lift:c<4?0:-35,roll:0,cm:40};}
+  else r={lift:fakeLift,roll:fakeRoll,cm:40};
+  const give=G.up?3:0;r.why='';
+  if(lost||r.lift<GOAL[goal]-10-give)r.why='up';
+  else if(mode==='camera'&&distOn){if(r.cm>DIST.max)r.why='closer';else if(r.cm<DIST.min)r.why='back';else if(startCm&&r.cm<startCm*.8)r.why='poke';}
+  if(!r.why&&Math.abs(r.roll)>level+give)r.why='level2';
+  return r;
+}
+function playStep(dt,r){
+  const ok=!r.why;
+  if(ok){G.off=0;held+=dt;}else G.off+=dt;
+  G.down=r.why==='up'?G.down+dt:0;
+  if(ok)G.up=true;else if(G.off>.25)G.up=false;                  // a quarter of a second of grace: no stutter from one shaky frame
+  if(G.down>.25)G.need=false;                                    // the head really came down: the next lift counts
+  if(G.busy&&spoken()){                                          // the sentence is over
+    hush();G.busy=false;G.pos=0;G.i=(G.i+1)%G.list.length;said++;G.wait=0;G.hint=6;G.gap=.45;G.need=per==='one'&&(G.up||G.down<=.25);
+    if(round&&said>=round){hudText();state='party';partyT=0;msg('');setTimeout(hooray,350);return;}
+  }
+  if(G.busy&&!G.up&&drop==='wait'){G.pos=Math.max(0,hush()-.5);G.busy=false;G.wait=0;G.hint=4;}   // stops and waits
+  G.gap=Math.max(0,G.gap-dt);
+  if(!G.busy&&ok&&!G.need&&!G.gap){say(G.list[G.i],G.pos);G.busy=true;}
+  if(!G.busy){G.wait+=dt;if(G.wait>=G.hint){invite();G.hint=G.wait+5;}}
+  msg(G.busy?'':G.need&&ok?(G.wait>.8?'rest':''):r.why||'');
+  if(r.why==='level2')SEE.beacon(r.roll>0?-1:1,.55);             // sound guide: beeps on the side the head leans to
+  hudText();
+  if(numsOn&&mode==='camera'){const n=$('nums');n.classList.add('on');n.textContent=`lift ${head.lift.toFixed(0)}° · tilt ${Math.abs(head.roll).toFixed(0)}° · ~${head.cm.toFixed(0)} cm`;}
+  else $('nums').classList.remove('on');
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;tNow+=dt;
+  if(mode==='camera')track(now);
+  if(state==='ready'){const F=head.face;if(mode==='camera'&&guide.update(dt,head.ok&&F?{x:F.cx,y:F.cy,size:F.rx*2}:null,{x:0,y:0,w:W,h:H})==='done'){state='count';countT=tNow;msg('');}}
+  else if(state==='count'){
+    if(mode==='camera'&&head.ok)cmSamples.push(head.cm);
+    const n=3-Math.floor(tNow-countT),el=$('count');
+    if(n>0){if(el.textContent!==String(n)){el.textContent=n;el.style.display='block';SFX.tick();}}
+    else{el.style.display='none';el.textContent='';state='play';cmSamples.sort((a,b)=>a-b);startCm=cmSamples.length?cmSamples[cmSamples.length>>1]:0;}
+  }
+  else if(state==='play')playStep(dt,reading(mode==='camera'&&(!head.ok||now-head.lastSeen>500)));
+  else if(state==='party'){partyT+=dt;if(partyT>4.2)endGame();}
+  if(state!=='play'&&V.v&&spoken())hush();                       // listening on the start card / in the recorder
+  const m=R.step==='rec'&&R.on?R.lvl:loudness();mouth+=(m-mouth)*Math.min(1,dt*(m>mouth?28:16));
+  const w=state==='play'?(G.busy||G.up?1:0):1;wake+=(w-wake)*Math.min(1,dt*5);
+  if(R.on)drawRec();
+  render();
+  requestAnimationFrame(frame);
+}
+
+/* ================= DRAWING ================= */
+/* the placeholder character. (x,y) = middle, r = size, o: t time, open 0..1 mouth, wake 0..1 eyes, happy, listen, col */
+function drawBlob(c,x,y,r,o){
+  const {t,open=0,wake=1,happy=0,listen=0,col='#FFC93C'}=o,lw=Math.max(3,r*.055),N=9;
+  const sq=1+open*.07+Math.sin(t*1.7)*.018-(1-wake)*.1;          // stretches up as it talks, sinks a little when it dozes
+  c.save();c.translate(x,y+r*.8);if(happy)c.translate(0,-Math.abs(Math.sin(t*5))*r*.3*happy);
+  c.fillStyle='rgba(0,0,0,.25)';if(!happy)c.fill(ell(0,r*.02,r*.95,r*.12));
+  c.rotate(happy?Math.sin(t*5)*.13*happy:Math.sin(t*.9)*.025);c.scale(1/Math.sqrt(sq),sq);c.translate(0,-r*.8);
+  const pts=[];for(let i=0;i<N;i++){const a=i/N*Math.PI*2+.35,k=1+.055*Math.sin(t*1.3+i*2.1)+.05*Math.sin(i*3.7+1);
+    let py=Math.sin(a)*r*.92*k;if(py>r*.62)py=r*.62+(py-r*.62)*.45;pts.push([Math.cos(a)*r*(1.0+.1*Math.sin(a))*k,py]);}
+  const p=new Path2D(),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];p.moveTo(...mid(pts[N-1],pts[0]));
+  for(let i=0;i<N;i++)p.quadraticCurveTo(...pts[i],...mid(pts[i],pts[(i+1)%N]));p.closePath();
+  c.lineJoin='round';c.strokeStyle='#fff';c.lineWidth=lw*3.2;c.stroke(p);sticker(c,p,col,lw);
+  c.save();c.clip(p);c.fillStyle='rgba(43,33,24,.1)';c.fill(ell(r*.12,r*.98,r*1.2,r*.5));c.fillStyle='rgba(255,255,255,.55)';c.fill(ell(-r*.42,-r*.58,r*.24,r*.12,-.55));c.restore();
+  for(const s of [-1,1]){
+    c.fillStyle='rgba(255,110,130,.55)';c.fill(ell(s*r*.58,r*.14,r*.15,r*.095));
+    const ex=s*r*.33,ey=-r*.17,er=r*.15*(listen?1.12:1),blink=Math.max(0,1-Math.abs((t%4.3)-4.1)/.09),op=wake*(1-blink);
+    if(op<.3||happy>.5){c.strokeStyle=INK;c.lineWidth=lw*1.15;c.lineCap='round';c.beginPath();if(happy>.5)c.arc(ex,ey+er*.4,er*.85,Math.PI*1.12,Math.PI*1.88);else c.arc(ex,ey-er*.25,er*.85,Math.PI*.15,Math.PI*.85);c.stroke();}
+    else{c.fillStyle=INK;c.fill(ell(ex,ey,er*.88,er*1.12*op));c.fillStyle='#fff';c.fill(ell(ex-er*.25,ey-er*.4*op,er*.32,er*.36*op));c.fill(ell(ex+er*.28,ey+er*.4*op,er*.15,er*.16*op));}
+  }
+  const o2=happy>.5?.75:open,my=r*.2;
+  if(o2<.08){c.strokeStyle=INK;c.lineWidth=lw*1.1;c.lineCap='round';c.beginPath();c.arc(0,my-r*.08,r*.17,Math.PI*.2,Math.PI*.8);c.stroke();}
+  else{const mw=r*(.2+.06*o2),mh=r*(.05+.24*o2),q=new Path2D();q.moveTo(-mw,my-mh*.35);q.quadraticCurveTo(0,my-mh*.75,mw,my-mh*.35);q.bezierCurveTo(mw*1.05,my+mh*1.05,-mw*1.05,my+mh*1.05,-mw,my-mh*.35);q.closePath();
+    sticker(c,q,'#7A1F2B',lw);c.save();c.clip(q);c.fillStyle='#FF8494';c.fill(ell(0,my+mh*.8,mw*.75,mh*.55));c.restore();}
+  c.restore();
+}
+function upHint(c,x,y,s,t){   // a soft, chunky "up" arrow that floats up slowly (one cycle every 2 s)
+  const k=(t*.5)%1,yy=y-k*s*.6,a=Math.sin(k*Math.PI);
+  c.save();c.globalAlpha=.85*a;const p=new Path2D();
+  p.moveTo(x,yy-s*.55);p.lineTo(x+s*.5,yy);p.lineTo(x+s*.2,yy);p.lineTo(x+s*.2,yy+s*.45);p.lineTo(x-s*.2,yy+s*.45);p.lineTo(x-s*.2,yy);p.lineTo(x-s*.5,yy);p.closePath();
+  c.lineJoin='round';sticker(c,p,'#fff',Math.max(3,s*.09));c.restore();
+}
+
+const blobCol=()=>SEE.on?SEE.color:'#FFC93C';
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const cam=mode==='camera'&&camOK&&state!=='menu';
+  ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
+  if(cam&&state==='ready'){SEE.ghost(ctx,video,W,H,.55);guide.draw(ctx,{x:0,y:0,w:W,h:H},lang);return;}
+  if(state==='menu'||state==='over'){   // Blob sits in the free space next to the card
+    const b=$(state==='menu'?'start':'end').getBoundingClientRect(),side=b.left>W*.4,x=side?b.left/2:W/2,y0=62,y1=side?H-10:b.top-8,r=Math.min((y1-y0)*.4,(side?b.left:W)*.3,150);
+    if(r>28)drawBlob(ctx,x,(y0+y1)/2,r,{t:tNow,open:mouth,col:blobCol(),happy:0});return;}
+  if(cam)SEE.ghost(ctx,video,W,H,.22);   // the child's picture: only a faint shadow
+  else{const lf=BOT?(G.up?0:-35):fakeLift;drawKid(ctx,W,H,W/2,H*1.02,Math.min(W*.3,H*.17),(BOT?0:fakeRoll)*Math.PI/180,tNow,0,.9-Math.max(0,Math.min(1,(lf+40)/50))*1.6);}
+  const r=Math.min(W*.36,H*.23)*(SEE.on?1.12:1),x=W/2,y=H*.42;
+  if(state==='party'){
+    drawBlob(ctx,x,H*.52,r,{t:tNow,happy:1,col:blobCol()});
+    const fs=Math.min(W*.18,H*.15),k=Math.min(1,partyT/.5);ctx.save();ctx.font=`900 ${fs}px Grandstander,Fredoka,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.translate(x,H*.25);ctx.scale(.6+.4*k,.6+.4*k);ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.lineWidth=fs*.14;ctx.strokeText(UI[lang].yay,0,0);ctx.fillStyle='#FFD84D';ctx.fillText(UI[lang].yay,0,0);ctx.restore();
+    drawStars(H*.52+r*1.3);return;}
+  if(state!=='play'&&state!=='count')return;
+  if(SEE.on)SEE.halo(ctx,x,y,r*1.7);
+  drawBlob(ctx,x,y,r,{t:tNow,open:mouth,wake,col:blobCol()});
+  if(state==='play'&&!G.busy&&!G.up){if(H>480)upHint(ctx,x,y+r*1.95,r*.36,tNow);}
+  drawStars(y+r*1.25);
+}
+function drawStars(y0){   // one star per sentence, filling up under Blob
+  if(!round)return;const n=round,cols=H>480?Math.min(10,n):n,gap=Math.min(34,(W-60)/cols);
+  for(let i=0;i<n;i++)bigStar(ctx,W/2+((i%cols)-(cols-1)/2)*gap,y0+Math.floor(i/cols)*gap,gap*.4,0,i<said?'#FFD84D':'#4A538F');
+}
+function drawRec(){
+  const c2=$('rc'),b=c2.getBoundingClientRect();if(!b.width)return;if(c2.width!==Math.round(b.width*DPR)||c2.height!==Math.round(b.height*DPR)){c2.width=Math.round(b.width*DPR);c2.height=Math.round(b.height*DPR);}
+  const c=c2.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,b.width,b.height);
+  drawBlob(c,b.width/2,b.height/2,Math.min(b.width,b.height)*.36,{t:tNow,open:mouth,listen:R.step==='rec'?1:0,col:blobCol()});
+}
+
+/* ================= HOW TO PLAY ================= */
+{
+  const talk=t=>Math.abs(Math.sin(t*9))*.8;
+  function scene(c,w,h,t,lift,o={}){
+    c.fillStyle=BG;c.fillRect(0,0,w,h);
+    drawKid(c,w,h,w*.27,h*1.02,Math.min(w*.17,h*.3),0,t,0,.9-lift*1.6);
+    drawBlob(c,w*.7,h*.58,h*.24,{t,open:o.open||0,wake:o.wake??lift,happy:o.happy||0,listen:o.listen||0});
+  }
+  setupHowTo({lang:()=>lang,play:()=>play(),steps:[
+    {dur:2.6,cap:{en:'Head down — Blob is dozing 😴',he:'ראש למטה — הבלוב מנמנם 😴'},draw(c,w,h,t,k){scene(c,w,h,t,0);}},
+    {dur:3.2,cap:{en:'Lift your head — Blob talks! 💬',he:'מרימים את הראש — הבלוב מדבר! 💬'},draw(c,w,h,t,k){const l=seg(k,.05,.3);scene(c,w,h,t,l,{open:l>.9?talk(t):0});}},
+    {dur:3,cap:{en:'Rest, then lift again for more',he:'נחים, ומרימים שוב כדי לשמוע עוד'},draw(c,w,h,t,k){const l=k<.5?1-seg(k,.02,.25):seg(k,.5,.7);scene(c,w,h,t,l,{open:k>.68?talk(t):0});}},
+    {dur:3,cap:{en:'Record your own voice! 🎙️',he:'מקליטים את הקול שלכם! 🎙️'},draw(c,w,h,t,k){scene(c,w,h,t,1,{listen:1});
+      c.strokeStyle='#fff';c.lineWidth=4;c.lineCap='round';for(let i=0;i<3;i++){const a=((t*.7+i/3)%1);c.save();c.globalAlpha=Math.sin(a*Math.PI)*.9;c.beginPath();c.arc(w*.36,h*.6,w*(.06+a*.13),-.4,.4);c.stroke();c.restore();}}}
+  ]});
+}
+setupSee({onChange:()=>syncSound()});
+setLang(lang);
+if(BOT)setTimeout(play,300);
+requestAnimationFrame(frame);
+window.__B=()=>({state,said,held,i:G.i,pos:G.pos,busy:G.busy,up:G.up,need:G.need,clips:clips.length,rec:R.step,who,n:G.list.length,talking:!!V.v});
+window.__lift=v=>{fakeLift=v;};
+</script>
+</body>
+</html>
