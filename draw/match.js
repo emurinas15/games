@@ -208,7 +208,7 @@ function longOne(raw, col, R, kind) {
 const memo = [], jokes = {}, note = id => { memo.push(id); while (memo.length > 6) memo.shift(); };
 const joke = (t, R) => { const a = t.J, l = jokes[t.id]; let i = Math.floor(R() * a.length); if (a.length > 1 && i === l) i = (i + 1) % a.length; jokes[t.id] = i; return a[i]; };
 /* Edgar's rule: only a minimal correction. Below the limit = a picture; above it the doodle would have to change too much, so it becomes a doodle monster */
-const LIMIT = { closed: .1, open: .125, spiral: .3 }, ok = a => a.cost <= (a.e.closed ? LIMIT.closed : LIMIT.open);
+const LIMIT = { closed: .135, open: .17, spiral: .3 }, ok = a => a.cost <= (a.e.closed ? LIMIT.closed : LIMIT.open);
 export function makeSilly(raw, col, R = Math.random, force = {}) {
   if (force.body) return creature(raw, col, R, force);
   if (TANGLE.some(t => t.id === force.pic)) return tangle(raw, col, R, force.pic);
